@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23070707'/%3E%3Cpath d='M30,30 L70,50 L30,70 Z' fill='%238f0707'/%3E%3C/svg%3E" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MEDIA KIT // VIRALYTICS</title>
+    <meta name="description" content="What we need from you. Brand deployment kit and use-case requirements for the Viralytics clipping network." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  </head>
+  <body>
+    <!-- Texture overlays -->
+    <div class="grain-overlay" id="grain"></div>
+    <div class="vhs-scanlines" id="scanlines"></div>
+    <div class="vhs-scanline-bar" id="scanline-bar"></div>
+
+    <canvas id="cursor-canvas" style="position:fixed; top:0; left:0; pointer-events:none; z-index:9998;"></canvas>
+    <div class="custom-cursor" id="custom-cursor"></div>
+    <div class="custom-cursor-dot" id="custom-cursor-dot"></div>
+
+    <header>
+      <a href="./index.html" class="logo-container" style="text-decoration: none;">
+        <div class="logo-icon"></div>
+        <span class="glitch-text aberration-hover" data-text="VIRALYTICS" style="font-family: var(--font-display); font-size: 1.5rem; color: #fff; font-weight: 700; letter-spacing: 1px;">VIRALYTICS</span>
+      </a>
+      <nav class="nav-links" id="nav-links">
+        <a href="./index.html#method" class="nav-link">The Method</a>
+        <a href="./index.html#proof" class="nav-link">The Numbers</a>
+        <a href="./index.html#why-choose" class="nav-link">The Advantage</a>
+      </nav>
+      <div class="discord-badge">
+        <div class="discord-pulse"></div>
+        <span>NETWORK LIVE 24/7</span>
+      </div>
+      <button class="mobile-nav-toggle" id="mobile-nav-toggle" aria-label="Toggle navigation">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+    </header>
+
+    <section id="campaign-intro" style="padding-bottom: 20px; min-height: fit-content; background: transparent;">
+      <div class="campaign-intro-header">
+        <span class="mono-text">// BRAND DEPLOYMENT KIT</span>
+        <h1 style="font-size: clamp(2.5rem, 6vw, 4.5rem);">WHAT WE NEED<br/>FROM YOU.</h1>
+        <p class="campaign-intro-sub" style="max-width: 700px;">
+          The definitive resource for brands. Before a campaign can launch into the clipping network, we need raw assets. Review the universal requirements and find your deployment profile.
+        </p>
+      </div>
+    </section>
+
+    <section id="universal-requirements" class="fin-card" style="max-width: 1200px; margin: 0 auto 60px; background: transparent; border: none; min-height: fit-content; padding: 20px 5%;">
+      <div class="fin-badge" style="margin-bottom: 24px;">// WHAT EVERY BRAND SENDS US</div>
+      <div class="faq-grid" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px;">
+        
+        <div class="fin-card faq-card" style="background: rgba(20,20,25,0.7); border-left: 2px solid var(--amber);">
+          <span class="mono-text" style="color: var(--amber); font-size: 0.65rem;">01. ASSETS</span>
+          <h4 style="margin: 8px 0;">Brand Assets</h4>
+          <p>Logo files, brand guidelines/colors (if available), and high-res product photos or footage.</p>
+        </div>
+
+        <div class="fin-card faq-card" style="background: rgba(20,20,25,0.7); border-left: 2px solid var(--amber);">
+          <span class="mono-text" style="color: var(--amber); font-size: 0.65rem;">02. SOURCE</span>
+          <h4 style="margin: 8px 0;">Raw Content</h4>
+          <p>Podcast VOD/audio, product demos, screen recordings, interviews, or existing long-form video.</p>
+        </div>
+
+        <div class="fin-card faq-card" style="background: rgba(20,20,25,0.7); border-left: 2px solid var(--amber);">
+          <span class="mono-text" style="color: var(--amber); font-size: 0.65rem;">03. MESSAGING</span>
+          <h4 style="margin: 8px 0;">Key Messaging</h4>
+          <p>What's the hook? What makes this worth watching? Include any mandatory compliance language.</p>
+        </div>
+
+        <div class="fin-card faq-card" style="background: rgba(20,20,25,0.7); border-left: 2px solid var(--amber);">
+          <span class="mono-text" style="color: var(--amber); font-size: 0.65rem;">04. TARGETS</span>
+          <h4 style="margin: 8px 0;">Audience & Platforms</h4>
+          <p>Who are we reaching? Which platforms matter most? (TikTok / Reels / Shorts / X).</p>
+        </div>
+
+        <div class="fin-card faq-card" style="background: rgba(20,20,25,0.7); border-left: 2px solid var(--amber);">
+          <span class="mono-text" style="color: var(--amber); font-size: 0.65rem;">05. TRACKING</span>
+          <h4 style="margin: 8px 0;">Tracking & Limits</h4>
+          <p>Provide UTM links, promo codes, and a list of restricted topics or claims to avoid.</p>
+        </div>
+
+      </div>
+    </section>
+
+    <section id="deployment-profiles" style="max-width: 1200px; margin: 0 auto 80px; padding: 40px 5%; min-height: fit-content; background: transparent;">
+      <div class="campaign-intro-header" style="text-align: left; padding: 0; margin-bottom: 40px; align-items: flex-start;">
+        <span class="mono-text" style="color: var(--gold-leaf);">// DEPLOYMENT PROFILES</span>
+        <h2 style="font-size: 2rem;">USE-CASE BREAKDOWN.</h2>
+      </div>
+
+      <div class="clipper-wall-grid" style="grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 24px;">
+        
+        <!-- Profile 1: Podcasters -->
+        <div class="fin-card" style="display: flex; flex-direction: column; gap: 16px;">
+          <div style="width: 60px; height: 60px; overflow: hidden; border-radius: 4px; border: 1px solid var(--blood-red);">
+            <img src="/assets/icons/icon_podcaster_1786946245179.jpg" alt="Podcaster Icon" style="width: 100%; height: 100%; object-fit: cover;" />
+          </div>
+          <h3 style="font-family: var(--font-display); font-size: 1.4rem; color: #fff; margin: 0;">PODCASTERS</h3>
+          <div style="background: rgba(0,0,0,0.3); padding: 12px; border-left: 1px solid var(--blood-red);">
+            <span class="mono-text" style="font-size: 0.65rem; color: #888; display: block; margin-bottom: 6px;">// NEEDS</span>
+            <p style="font-size: 0.85rem; margin: 0; color: #ccc;">Raw episode audio/video (full length), episode timestamps for standout moments, guest bios if relevant.</p>
+          </div>
+          <div>
+            <span class="mono-text" style="font-size: 0.65rem; color: var(--gold-leaf); display: block; margin-bottom: 6px;">// WHY IT WORKS</span>
+            <p style="font-size: 0.9rem; margin: 0;">Clip density from long-form is high. Hook-driven moments convert exceptionally well.</p>
+          </div>
+        </div>
+
+        <!-- Profile 2: SaaS -->
+        <div class="fin-card" style="display: flex; flex-direction: column; gap: 16px;">
+          <div style="width: 60px; height: 60px; overflow: hidden; border-radius: 4px; border: 1px solid var(--blood-red);">
+            <img src="/assets/icons/icon_saas_1786946436035.jpg" alt="SaaS Icon" style="width: 100%; height: 100%; object-fit: cover;" />
+          </div>
+          <h3 style="font-family: var(--font-display); font-size: 1.4rem; color: #fff; margin: 0;">AI / SAAS FOUNDERS</h3>
+          <div style="background: rgba(0,0,0,0.3); padding: 12px; border-left: 1px solid var(--blood-red);">
+            <span class="mono-text" style="font-size: 0.65rem; color: #888; display: block; margin-bottom: 6px;">// NEEDS</span>
+            <p style="font-size: 0.85rem; margin: 0; color: #ccc;">Product demo screen recordings, key feature list, target ICP description, existing testimonials.</p>
+          </div>
+          <div>
+            <span class="mono-text" style="font-size: 0.65rem; color: var(--gold-leaf); display: block; margin-bottom: 6px;">// WHY IT WORKS</span>
+            <p style="font-size: 0.9rem; margin: 0;">Problem/solution hooks and "watch this feature" clips perform incredibly well for software.</p>
+          </div>
+        </div>
+
+        <!-- Profile 3: Apparel -->
+        <div class="fin-card" style="display: flex; flex-direction: column; gap: 16px;">
+          <div style="width: 60px; height: 60px; overflow: hidden; border-radius: 4px; border: 1px solid var(--blood-red);">
+            <img src="/assets/icons/icon_apparel_1786946967813.jpg" alt="Apparel Icon" style="width: 100%; height: 100%; object-fit: cover;" />
+          </div>
+          <h3 style="font-family: var(--font-display); font-size: 1.4rem; color: #fff; margin: 0;">APPAREL & E-COM</h3>
+          <div style="background: rgba(0,0,0,0.3); padding: 12px; border-left: 1px solid var(--blood-red);">
+            <span class="mono-text" style="font-size: 0.65rem; color: #888; display: block; margin-bottom: 6px;">// NEEDS</span>
+            <p style="font-size: 0.85rem; margin: 0; color: #ccc;">Product photography, unboxing footage, drop/launch dates, discount codes if running a promo.</p>
+          </div>
+          <div>
+            <span class="mono-text" style="font-size: 0.65rem; color: var(--gold-leaf); display: block; margin-bottom: 6px;">// WHY IT WORKS</span>
+            <p style="font-size: 0.9rem; margin: 0;">Visual-first content paired with high urgency (drop dates, limited stock) drives immediate conversions.</p>
+          </div>
+        </div>
+
+        <!-- Profile 4: Apps -->
+        <div class="fin-card" style="display: flex; flex-direction: column; gap: 16px;">
+          <div style="width: 60px; height: 60px; overflow: hidden; border-radius: 4px; border: 1px solid var(--blood-red);">
+            <img src="/assets/icons/icon_mobileapp_1786946920921.jpg" alt="Mobile App Icon" style="width: 100%; height: 100%; object-fit: cover;" />
+          </div>
+          <h3 style="font-family: var(--font-display); font-size: 1.4rem; color: #fff; margin: 0;">MOBILE APPS</h3>
+          <div style="background: rgba(0,0,0,0.3); padding: 12px; border-left: 1px solid var(--blood-red);">
+            <span class="mono-text" style="font-size: 0.65rem; color: #888; display: block; margin-bottom: 6px;">// NEEDS</span>
+            <p style="font-size: 0.85rem; margin: 0; color: #ccc;">App screen recordings, onboarding flow footage, core value prop, direct install tracking link.</p>
+          </div>
+          <div>
+            <span class="mono-text" style="font-size: 0.65rem; color: var(--gold-leaf); display: block; margin-bottom: 6px;">// WHY IT WORKS</span>
+            <p style="font-size: 0.9rem; margin: 0;">Fast "before/after" or "watch what this app does" formats are high-converting for installs.</p>
+          </div>
+        </div>
+
+        <!-- Profile 5: Info Products -->
+        <div class="fin-card" style="display: flex; flex-direction: column; gap: 16px;">
+          <div style="width: 60px; height: 60px; overflow: hidden; border-radius: 4px; border: 1px solid var(--blood-red);">
+            <img src="/assets/icons/icon_infoproduct_1786946990692.jpg" alt="Info Product Icon" style="width: 100%; height: 100%; object-fit: cover;" />
+          </div>
+          <h3 style="font-family: var(--font-display); font-size: 1.4rem; color: #fff; margin: 0;">COURSES / INFO</h3>
+          <div style="background: rgba(0,0,0,0.3); padding: 12px; border-left: 1px solid var(--blood-red);">
+            <span class="mono-text" style="font-size: 0.65rem; color: #888; display: block; margin-bottom: 6px;">// NEEDS</span>
+            <p style="font-size: 0.85rem; margin: 0; color: #ccc;">Curriculum highlights, student success screenshots, authoritative talking-head advice.</p>
+          </div>
+          <div>
+            <span class="mono-text" style="font-size: 0.65rem; color: var(--gold-leaf); display: block; margin-bottom: 6px;">// WHY IT WORKS</span>
+            <p style="font-size: 0.9rem; margin: 0;">Showcasing immediate value and actionable advice builds trust, leading straight to enrollment.</p>
+          </div>
+        </div>
+
+        <!-- Profile 6: Creators -->
+        <div class="fin-card" style="display: flex; flex-direction: column; gap: 16px;">
+          <div style="width: 60px; height: 60px; overflow: hidden; border-radius: 4px; border: 1px solid var(--blood-red);">
+            <img src="/assets/icons/icon_creator_1786947512270.jpg" alt="Creator Icon" style="width: 100%; height: 100%; object-fit: cover;" />
+          </div>
+          <h3 style="font-family: var(--font-display); font-size: 1.4rem; color: #fff; margin: 0;">PERSONAL BRANDS</h3>
+          <div style="background: rgba(0,0,0,0.3); padding: 12px; border-left: 1px solid var(--blood-red);">
+            <span class="mono-text" style="font-size: 0.65rem; color: #888; display: block; margin-bottom: 6px;">// NEEDS</span>
+            <p style="font-size: 0.85rem; margin: 0; color: #ccc;">Vlog footage, raw talking-head clips, personal stories, lifestyle B-roll.</p>
+          </div>
+          <div>
+            <span class="mono-text" style="font-size: 0.65rem; color: var(--gold-leaf); display: block; margin-bottom: 6px;">// WHY IT WORKS</span>
+            <p style="font-size: 0.9rem; margin: 0;">Authentic, unpolished storytelling creates parasocial alignment. Trust equals reach.</p>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- Process Reminder Section -->
+    <section id="process-reminder" style="max-width: 1000px; margin: 0 auto 80px; padding: 40px 5%; text-align: center; min-height: fit-content; background: transparent;">
+      <span class="mono-text" style="color: #666; display: block; margin-bottom: 20px;">// THE DISPATCH PIPELINE</span>
+      
+      <div style="display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 20px;">
+        <div class="fin-badge" style="padding: 10px 16px;">1. BRAND ASSETS IN</div>
+        <span style="color: var(--blood-red);">→</span>
+        <div class="fin-badge" style="padding: 10px 16px;">2. CLIPPERS EDIT</div>
+        <span style="color: var(--blood-red);">→</span>
+        <div class="fin-badge" style="padding: 10px 16px; border-color: var(--gold-leaf); color: var(--amber);">3. VIEWS OUT</div>
+      </div>
+      
+      <p style="margin-top: 24px; font-size: 0.9rem; color: #aaa;">
+        For a full breakdown of how our network operates, review the <a href="./index.html#onboarding-flow" style="color: var(--gold-leaf); text-decoration: underline; text-underline-offset: 3px;">Join. Post. Cash Out.</a> protocol on the homepage.
+      </p>
+    </section>
+
+    <!-- Closing CTA -->
+    <section id="final-cta" style="text-align: center; max-width: 800px; margin: 0 auto 100px; padding: 40px 5%; min-height: fit-content; background: transparent;">
+      <span class="mono-text" style="color: var(--amber); display: block; margin-bottom: 16px;">// SECURE A QUOTE</span>
+      <h2 style="font-size: clamp(2rem, 5vw, 3rem); margin-bottom: 30px;">READY TO LAUNCH?</h2>
+      <a href="/book-a-campaign.html" class="btn-3d btn-gold btn-magnet" style="display: inline-flex; font-size: 1.1rem; padding: 14px 40px;">
+        LAUNCH A CAMPAIGN
+      </a>
+    </section>
+
+    <footer style="margin-top: 0; padding-top: 40px;">
+      <div class="footer-bottom-bar">
+        <span class="copyright">© 2026 VIRALYTICS.GG // NYC DIVISION</span>
+        <span class="footer-est-tag">EST. 2026</span>
+        <span class="footer-flavor">UNAUTHORIZED COPY PROHIBITED</span>
+      </div>
+    </footer>
+
+    <script type="module" src="/src/media-kit.js"></script>
+  </body>
+</html>

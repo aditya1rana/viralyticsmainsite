@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+.zcode/
+diff.txt
+gui-test-screenshots/

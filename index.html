@@ -27,7 +27,7 @@
         <div class="logo-icon"></div>
         <span class="glitch-text aberration-hover" data-text="VIRALYTICS" style="font-family: var(--font-display); font-size: 1.5rem; color: #fff; font-weight: 700; letter-spacing: 1px;">VIRALYTICS</span>
       </a>
-      <nav class="nav-links">
+      <nav class="nav-links" id="nav-links">
         <a href="#method" class="nav-link">The Method</a>
         <a href="#proof" class="nav-link">The Numbers</a>
         <a href="#why-choose" class="nav-link">The Advantage</a>
@@ -36,6 +36,11 @@
         <div class="discord-pulse"></div>
         <span>NETWORK LIVE 24/7</span>
       </div>
+      <button class="mobile-nav-toggle" id="mobile-nav-toggle" aria-label="Toggle navigation">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
     </header>
 
     <!-- 4. Hero Section -->
@@ -64,8 +69,8 @@
           </div>
 
           <div class="btn-group">
-            <a href="#final-cta" class="btn-3d btn-red btn-magnet" id="btn-hero-call">Book a Call</a>
-            <a href="#final-cta" class="btn-3d btn-gold btn-magnet" id="btn-hero-camp">Launch a Campaign</a>
+            <a href="./media-kit.html" class="btn-3d btn-red btn-magnet" id="btn-hero-call">Get the Media Kit</a>
+            <a href="/book-a-campaign" class="btn-3d btn-gold btn-magnet nav-to-campaign" id="btn-hero-camp">Launch a Campaign</a>
           </div>
 
           <!-- Stenciled Monochrome Social Certification Strip -->
@@ -188,6 +193,103 @@
         <!-- Will be dynamically populated for smooth continuous animation -->
       </div>
     </div>
+
+    <!-- NEW: Two-Sided Value Prop Split -->
+    <section id="two-paths">
+      <div class="two-paths-header">
+        <span class="mono-text">// TWO PATHS INTO THE NETWORK</span>
+        <h2>PICK A LANE.</h2>
+        <p class="two-paths-intro">Same network. Two ways in. Clippers earn off verified reach. Brands buy performance they can actually measure. No applications. No retainers. No corporate fluff.</p>
+      </div>
+
+      <div class="two-paths-grid">
+        <!-- FOR CLIPPERS -->
+        <div class="value-path depth-panel" data-path="clippers">
+          <div class="value-path-stamp">
+            <span class="value-path-codename">// FILE: CLIPPER-RECRUIT.CHANNEL</span>
+            <span class="value-path-stamp-icon" aria-hidden="true">>_</span>
+          </div>
+          <div class="value-path-stamp-graphic" aria-hidden="true">
+            <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"/></svg>
+            <span class="value-path-stamp-label">CLIPPER ACCESS</span>
+          </div>
+          <h3 class="value-path-title">FOR CLIPPERS</h3>
+          <ul class="value-path-points">
+            <li><span class="mono-text">[01]</span> Paid per verified view — no invoices, no chase.</li>
+            <li><span class="mono-text">[02]</span> No application gatekeeping. Join the network directly.</li>
+            <li><span class="mono-text">[03]</span> Briefs, assets & payout tracked in the Discord hive.</li>
+          </ul>
+          <a href="https://discord.gg/buFyvaFXnk" target="_blank" rel="noopener noreferrer" class="btn-3d btn-red btn-magnet value-path-cta">Enter The Network</a>
+        </div>
+
+        <!-- FOR BRANDS -->
+        <div class="value-path depth-panel" data-path="brands">
+          <div class="value-path-stamp">
+            <span class="value-path-codename">// FILE: BRAND-DISPATCH.CHANNEL</span>
+            <span class="value-path-stamp-icon" aria-hidden="true">[ ]</span>
+          </div>
+          <div class="value-path-stamp-graphic value-path-stamp-graphic--gold" aria-hidden="true">
+            <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>
+            <span class="value-path-stamp-label">BRAND DISPATCH</span>
+          </div>
+          <h3 class="value-path-title">FOR BRANDS</h3>
+          <ul class="value-path-points">
+            <li><span class="mono-text">[01]</span> Performance-based reach — pay per verified view, not retainer.</li>
+            <li><span class="mono-text">[02]</span> No fixed monthly fees. Scope quoted per campaign.</li>
+            <li><span class="mono-text">[03]</span> Custom campaign quote, dispatched to the network.</li>
+          </ul>
+          <a href="/book-a-campaign" class="btn-3d btn-gold btn-magnet value-path-cta nav-to-campaign">Launch a Campaign</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- NEW: Network Stats Bar -->
+    <section id="network-stats">
+      <div class="net-stats-band">
+        <div class="net-stats-header">
+          <span class="mono-text">// LIVE NETWORK TELEMETRY</span>
+          <span class="net-stats-est">EST. 2026 // NYC DIVISION</span>
+        </div>
+        <div class="net-stats-grid">
+          <div class="net-stat">
+            <div class="net-stat-display">
+              <div class="net-stat-value text-led" id="net-stat-clippers">48</div>
+              <div class="net-stat-indicator">▲ ONLINE</div>
+            </div>
+            <span class="led-label">Clippers Online</span>
+          </div>
+          <div class="net-stat">
+            <div class="net-stat-display">
+              <div class="net-stat-value red-glow text-led" id="net-stat-campaigns">12</div>
+              <div class="net-stat-indicator red-glow">▲ ACTIVE</div>
+            </div>
+            <span class="led-label">Campaigns Executed</span>
+          </div>
+          <div class="net-stat">
+            <div class="net-stat-display">
+              <div class="net-stat-value gold-glow text-led" id="net-stat-uptime">24/7</div>
+              <div class="net-stat-indicator gold-glow">▲ READY</div>
+            </div>
+            <span class="led-label">Network Uptime</span>
+          </div>
+        </div>
+        <p class="net-stats-disclaimer mono-text">// PLACEHOLDER TELEMETRY // LIVE SYNC COMING ONLINE</p>
+      </div>
+    </section>
+
+    <!-- NEW: Trusted-By Logo Marquee -->
+    <section id="operators">
+      <div class="operators-header">
+        <span class="mono-text">// OPERATORS IN THE NETWORK</span>
+        <h2>TRUSTED BY THE FEED.</h2>
+        <p class="operators-intro" style="font-family: var(--font-mono); letter-spacing: 2px; color: var(--gold-leaf); font-size: 0.85rem;">// EARLY PARTNERS</p>
+      </div>
+      <div class="logo-marquee" id="logo-marquee">
+        <div class="logo-marquee-track" id="logo-marquee-track">
+          <!-- logos injected by main.js for seamless loop -->
+        </div>
+      </div>
+    </section>
 
     <!-- 4.5. Educational Section: What Is Clipping (Field Manual / Dossier) -->
     <section id="what-is-clipping">
@@ -317,7 +419,7 @@
 
           <div class="ledger-cta-footer">
             <span class="mono-text">// READY TO SECURE A CUSTOM CAMPAIGN QUOTE?</span>
-            <a href="#final-cta" class="btn-3d btn-red btn-magnet" style="margin-left: auto; padding: 10px 22px; font-size: 0.82rem;">Book a Call for Custom Rates</a>
+            <a href="./media-kit.html" class="btn-3d btn-red btn-magnet" style="margin-left: auto; padding: 10px 22px; font-size: 0.82rem;">Get the Media Kit</a>
           </div>
         </div>
       </div>
@@ -397,6 +499,93 @@
       </div>
     </section>
 
+    <!-- NEW: Clipper Dossier Wall -->
+    <section id="clipper-wall">
+      <div class="clipper-wall-header">
+        <span class="mono-text">// INTERCEPTED PERSONNEL FILES</span>
+        <h2>THE NETWORK.</h2>
+        <p class="clipper-wall-intro">Codenames only.</p>
+      </div>
+
+      <div class="clipper-wall-grid">
+        <!-- Clipper 1 -->
+        <div class="clipper-dossier-card">
+          <div class="clipper-avatar" aria-hidden="true">
+            <div class="clipper-avatar-silhouette">
+              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg>
+            </div>
+            <span class="clipper-redacted-bar">[REDACTED]</span>
+          </div>
+          <div class="clipper-dossier-body">
+            <span class="clipper-codename">CLIPPER_ALPHA</span>
+            <span class="clipper-specialty">// HOOK SPECIALIST</span>
+            <span class="clipper-stat">47 CLIPS DEPLOYED</span>
+          </div>
+        </div>
+
+        <!-- Clipper 2 -->
+        <div class="clipper-dossier-card">
+          <div class="clipper-avatar" aria-hidden="true">
+            <div class="clipper-avatar-silhouette">
+              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg>
+            </div>
+            <span class="clipper-redacted-bar">[REDACTED]</span>
+          </div>
+          <div class="clipper-dossier-body">
+            <span class="clipper-codename">CLIPPER_ONYX</span>
+            <span class="clipper-specialty">// PODCAST CUTS</span>
+            <span class="clipper-stat">38 CLIPS DEPLOYED</span>
+          </div>
+        </div>
+
+        <!-- Clipper 3 -->
+        <div class="clipper-dossier-card">
+          <div class="clipper-avatar" aria-hidden="true">
+            <div class="clipper-avatar-silhouette">
+              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg>
+            </div>
+            <span class="clipper-redacted-bar">[REDACTED]</span>
+          </div>
+          <div class="clipper-dossier-body">
+            <span class="clipper-codename">CLIPPER_VEX</span>
+            <span class="clipper-specialty">// STREAM HIGHLIGHTS</span>
+            <span class="clipper-stat">61 CLIPS DEPLOYED</span>
+          </div>
+        </div>
+
+        <!-- Clipper 4 -->
+        <div class="clipper-dossier-card">
+          <div class="clipper-avatar" aria-hidden="true">
+            <div class="clipper-avatar-silhouette">
+              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg>
+            </div>
+            <span class="clipper-redacted-bar">[REDACTED]</span>
+          </div>
+          <div class="clipper-dossier-body">
+            <span class="clipper-codename">CLIPPER_KILO</span>
+            <span class="clipper-specialty">// SHORTS RETENTION</span>
+            <span class="clipper-stat">52 CLIPS DEPLOYED</span>
+          </div>
+        </div>
+
+        <!-- Clipper 5 -->
+        <div class="clipper-dossier-card">
+          <div class="clipper-avatar" aria-hidden="true">
+            <div class="clipper-avatar-silhouette">
+              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg>
+            </div>
+            <span class="clipper-redacted-bar">[REDACTED]</span>
+          </div>
+          <div class="clipper-dossier-body">
+            <span class="clipper-codename">CLIPPER_REMY</span>
+            <span class="clipper-specialty">// REELS EDITING</span>
+            <span class="clipper-stat">44 CLIPS DEPLOYED</span>
+          </div>
+        </div>
+      </div>
+      <p class="clipper-wall-disclaimer mono-text">// PLACEHOLDER DOSSIERS // REAL CLIPPER PROFILES LIVE TRACKING COMING ONLINE</p>
+    </section>
+
     <!-- Ripped paper banner decoration -->
     <div class="ripped-banner">
       <div class="ripped-edge-top"></div>
@@ -442,6 +631,151 @@
           <span class="led-label">Campaign Execution Pipeline</span>
         </div>
       </div>
+    </section>
+
+    <!-- NEW: Tabbed How It Works (terminal mode-switch) -->
+    <section id="how-it-works">
+      <div class="how-works-header">
+        <span class="mono-text">// DUAL-TRACK OPERATING PROTOCOL</span>
+        <h2>HOW IT RUNS.</h2>
+        <p class="how-works-intro">Same dispatch engine, two operator modes. Switch the terminal to see either side of the network.</p>
+      </div>
+
+      <!-- Terminal mode-switch -->
+      <div class="term-tabs" role="tablist" aria-label="How it works — operator mode">
+        <button class="term-tab is-active" role="tab" aria-selected="true" data-tab="clippers" id="tab-clippers">
+          <span class="term-tab-prompt">~/viralytics$</span>
+          <span class="term-tab-cmd">run.clippers</span>
+          <span class="term-tab-cursor">_</span>
+        </button>
+        <button class="term-tab" role="tab" aria-selected="false" data-tab="brands" id="tab-brands">
+          <span class="term-tab-prompt">~/viralytics$</span>
+          <span class="term-tab-cmd">run.brands</span>
+          <span class="term-tab-cursor">_</span>
+        </button>
+      </div>
+
+      <!-- FOR CLIPPERS panel -->
+      <div class="how-works-panel is-active" data-panel="clippers" role="tabpanel" aria-labelledby="tab-clippers">
+        <div class="dossier-steps">
+          <div class="dossier-step">
+            <span class="step-badge">PHASE 01</span>
+            <h4>JOIN THE NETWORK</h4>
+            <p>No application. Hit the Discord, accept the brief channel, get vetted by a clip lead.</p>
+          </div>
+          <div class="dossier-step">
+            <span class="step-badge">PHASE 02</span>
+            <h4>CONNECT ACCOUNTS</h4>
+            <p>Bind your TikTok / Reels / Shorts handles so the bot can crawl verified view metrics.</p>
+          </div>
+          <div class="dossier-step">
+            <span class="step-badge">PHASE 03</span>
+            <h4>POST CLIPS</h4>
+            <p>Pull briefs, edit your hook angle, drop the live link back into the channel for tracking.</p>
+          </div>
+          <div class="dossier-step">
+            <span class="step-badge">PHASE 04</span>
+            <h4>GET PAID</h4>
+            <p>Payouts release automatically on verified view thresholds. No invoices. No follow-up.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- FOR BRANDS panel -->
+      <div class="how-works-panel" data-panel="brands" role="tabpanel" aria-labelledby="tab-brands" hidden>
+        <div class="dossier-steps">
+          <div class="dossier-step">
+            <span class="step-badge">PHASE 01</span>
+            <h4>DROP ASSETS</h4>
+            <p>Upload master footage, podcasts, or product demos into the Viralytics vault.</p>
+          </div>
+          <div class="dossier-step">
+            <span class="step-badge">PHASE 02</span>
+            <h4>SET CAMPAIGN PARAMETERS</h4>
+            <p>Target platforms, hook angles, view thresholds & budget — custom-quoted per scope.</p>
+          </div>
+          <div class="dossier-step">
+            <span class="step-badge">PHASE 03</span>
+            <h4>NETWORK DISPATCH</h4>
+            <p>Brief pushed to the Discord hive. Clippers produce dozens of unique edits in parallel.</p>
+          </div>
+          <div class="dossier-step">
+            <span class="step-badge">PHASE 04</span>
+            <h4>TRACK RESULTS</h4>
+            <p>Verified view ledger draws down vault budget per 1k impressions. You pay for reach.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- NEW: Active Dispatch Log (live campaign cards) -->
+    <section id="dispatch-log">
+      <div class="dispatch-log-header">
+        <span class="mono-text">// CAMPAIGNS IN PROGRESS</span>
+        <h2>ACTIVE DISPATCH LOG.</h2>
+        <p class="dispatch-log-intro">Live campaigns open to the network. Rates & thresholds below — illustrative placeholders until tracking goes live.</p>
+      </div>
+
+      <div class="dispatch-grid">
+        <!-- Campaign 1 -->
+        <div class="dispatch-card depth-panel">
+          <div class="dispatch-card-top">
+            <div class="dispatch-thumb" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"/></svg>
+            </div>
+            <span class="dispatch-status">ACTIVE // 6 DAYS LEFT</span>
+          </div>
+          <h3 class="dispatch-name">APEX PODCAST CLIP SWARM</h3>
+          <div class="dispatch-meta">
+            <span class="dispatch-rate">UP TO $40 PER 100K VIEWS</span>
+            <div class="dispatch-platforms">
+              <span class="dispatch-platform-badge">TIKTOK</span>
+              <span class="dispatch-platform-badge">REELS</span>
+              <span class="dispatch-platform-badge">SHORTS</span>
+            </div>
+            <span class="dispatch-threshold">MIN THRESHOLD: 10K VERIFIED VIEWS</span>
+          </div>
+        </div>
+
+        <!-- Campaign 2 -->
+        <div class="dispatch-card depth-panel">
+          <div class="dispatch-card-top">
+            <div class="dispatch-thumb" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>
+            </div>
+            <span class="dispatch-status">ACTIVE // 12 DAYS LEFT</span>
+          </div>
+          <h3 class="dispatch-name">AETHER AI DEMO FLOOD</h3>
+          <div class="dispatch-meta">
+            <span class="dispatch-rate">UP TO $25 PER 100K VIEWS</span>
+            <div class="dispatch-platforms">
+              <span class="dispatch-platform-badge">TIKTOK</span>
+              <span class="dispatch-platform-badge">SHORTS</span>
+            </div>
+            <span class="dispatch-threshold">MIN THRESHOLD: 5K VERIFIED VIEWS</span>
+          </div>
+        </div>
+
+        <!-- Campaign 3 -->
+        <div class="dispatch-card depth-panel">
+          <div class="dispatch-card-top">
+            <div class="dispatch-thumb" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m10 15 5-3-5-3v6"/><path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.56 49.56 0 0 1-16.2 0A2 2 0 0 1 2.5 17"/></svg>
+            </div>
+            <span class="dispatch-status">ACTIVE // 4 DAYS LEFT</span>
+          </div>
+          <h3 class="dispatch-name">KINETIX APPAREL DROP</h3>
+          <div class="dispatch-meta">
+            <span class="dispatch-rate">UP TO $30 PER 100K VIEWS</span>
+            <div class="dispatch-platforms">
+              <span class="dispatch-platform-badge">TIKTOK</span>
+              <span class="dispatch-platform-badge">REELS</span>
+            </div>
+            <span class="dispatch-threshold">MIN THRESHOLD: 15K VERIFIED VIEWS</span>
+          </div>
+        </div>
+      </div>
+      <p class="dispatch-log-disclaimer mono-text">// PLACEHOLDER DISPATCH LOG // LIVE CAMPAIGN SYNC COMING ONLINE</p>
     </section>
 
     <!-- 7. Why Brands Choose Us (Editorial Layout) -->
@@ -544,6 +878,148 @@
       </div>
     </section>
 
+    <!-- NEW: Clipper Onboarding Flow (visual, non-functional) -->
+    <section id="onboarding-flow">
+      <div class="onboard-flow-header">
+        <span class="mono-text">// CLIPPER ONBOARDING SEQUENCE</span>
+        <h2>JOIN. POST. CASH OUT.</h2>
+        <p class="onboard-flow-intro">Full path from sign-up to first payout. Mock UI only — no real OAuth, no real account binding. Live tracking coming online.</p>
+      </div>
+
+      <span class="onboard-simulation-stamp" aria-hidden="true">SIMULATION // LIVE TRACKING COMING ONLINE</span>
+
+      <div class="onboard-stepper">
+        <!-- Step 1 -->
+        <div class="onboard-step">
+          <div class="onboard-step-head">
+            <span class="onboard-step-num">STEP 01</span>
+            <span class="onboard-step-title">JOIN A CAMPAIGN</span>
+          </div>
+          <div class="onboard-step-panel">
+            <div class="onboard-mock-campaigns" aria-hidden="true">
+              <div class="onboard-campaign-row">
+                <span class="onboard-campaign-name">APEX PODCAST CLIP SWARM</span>
+                <span class="onboard-campaign-pill">UP TO $40/100K</span>
+              </div>
+              <div class="onboard-campaign-row is-selected">
+                <span class="onboard-campaign-name">AETHER AI DEMO FLOOD</span>
+                <span class="onboard-campaign-pill">UP TO $25/100K</span>
+              </div>
+              <div class="onboard-campaign-row">
+                <span class="onboard-campaign-name">KINETIX APPAREL DROP</span>
+                <span class="onboard-campaign-pill">UP TO $30/100K</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 2 -->
+        <div class="onboard-step">
+          <div class="onboard-step-head">
+            <span class="onboard-step-num">STEP 02</span>
+            <span class="onboard-step-title">CONNECT ACCOUNTS</span>
+          </div>
+          <div class="onboard-step-panel">
+            <div class="onboard-account-rows" aria-hidden="true">
+              <div class="onboard-account-row">
+                <span class="onboard-account-label">TIKTOK HANDLE</span>
+                <span class="onboard-account-status onboard-status-verified">VERIFIED</span>
+              </div>
+              <div class="onboard-account-row">
+                <span class="onboard-account-label">REELS HANDLE</span>
+                <span class="onboard-account-status onboard-status-verified">VERIFIED</span>
+              </div>
+              <div class="onboard-account-row">
+                <span class="onboard-account-label">SHORTS HANDLE</span>
+                <span class="onboard-account-status onboard-status-pending">PENDING</span>
+              </div>
+              <div class="onboard-account-row">
+                <span class="onboard-account-label">X HANDLE</span>
+                <span class="onboard-account-status onboard-status-pending">PENDING</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 3 -->
+        <div class="onboard-step">
+          <div class="onboard-step-head">
+            <span class="onboard-step-num">STEP 03</span>
+            <span class="onboard-step-title">PAYOUT METHOD</span>
+          </div>
+          <div class="onboard-step-panel">
+            <div class="onboard-payout-options" aria-hidden="true">
+              <div class="onboard-payout-card is-selected">
+                <span class="onboard-payout-label">PAYPAL</span>
+                <span class="onboard-payout-note">// DIRECT DEPOSIT</span>
+              </div>
+              <div class="onboard-payout-card">
+                <span class="onboard-payout-label">USDC</span>
+                <span class="onboard-payout-note">// ON-CHAIN</span>
+              </div>
+              <div class="onboard-payout-card">
+                <span class="onboard-payout-label">USDT</span>
+                <span class="onboard-payout-note">// ON-CHAIN</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 4 -->
+        <div class="onboard-step">
+          <div class="onboard-step-head">
+            <span class="onboard-step-num">STEP 04</span>
+            <span class="onboard-step-title">POST + AUTO-TRACK</span>
+          </div>
+          <div class="onboard-step-panel">
+            <div class="onboard-live-feed" aria-hidden="true">
+              <div class="onboard-feed-row">
+                <span class="onboard-feed-tag feed-tag-ok">[VIRAL]</span>
+                <span class="onboard-feed-link">tiktok.com/@clipper_alpha/video/72...</span>
+                <span class="onboard-feed-views">42.1K VIEWS</span>
+              </div>
+              <div class="onboard-feed-row">
+                <span class="onboard-feed-tag feed-tag-warn">[TRACKING]</span>
+                <span class="onboard-feed-link">reels.com/clip/aether-demo-hook-03</span>
+                <span class="onboard-feed-views">8.7K VIEWS</span>
+              </div>
+              <div class="onboard-feed-row">
+                <span class="onboard-feed-tag feed-tag-ok">[VIRAL]</span>
+                <span class="onboard-feed-link">shorts/kinetix-drop-cut-09</span>
+                <span class="onboard-feed-views">15.3K VIEWS</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 5 -->
+        <div class="onboard-step">
+          <div class="onboard-step-head">
+            <span class="onboard-step-num">STEP 05</span>
+            <span class="onboard-step-title">CASH OUT</span>
+          </div>
+          <div class="onboard-step-panel">
+            <div class="onboard-vault-ledger" aria-hidden="true">
+              <div class="onboard-vault-topbar">
+                <span class="dot-red"></span><span class="dot-yellow"></span><span class="dot-green"></span>
+                <span class="mono-text" style="color:#888;margin-left:10px;">vault-ledger://payout-cycle.sys</span>
+              </div>
+              <table class="onboard-vault-table">
+                <thead>
+                  <tr><th>CYCLE</th><th>STATUS</th><th>AMOUNT</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>CYCLE 03</td><td><span class="onboard-vault-status ok">PAID</span></td><td>$214.40</td></tr>
+                  <tr><td>CYCLE 04</td><td><span class="onboard-vault-status pending">PENDING</span></td><td>$96.15</td></tr>
+                  <tr><td>CYCLE 05</td><td><span class="onboard-vault-status pending">PENDING</span></td><td>$51.80</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- 8. Final CTA Section -->
     <section id="final-cta">
       <span class="mono-text">// OPERATION CODE: WOLF</span>
@@ -551,72 +1027,87 @@
       <p class="cta-subtext">Stop booking marketing consultants. Get in touch to launch a clipping syndicate or secure a call with our general partners.</p>
       
       <div class="btn-group" style="justify-content: center; width: auto;">
-        <a href="mailto:partners@viralytics.net" class="btn-3d btn-red btn-magnet" id="btn-final-call">Book a Call</a>
-        <a href="mailto:campaigns@viralytics.net" class="btn-3d btn-gold btn-magnet" id="btn-final-camp">Book a Campaign</a>
+        <a href="./media-kit.html" class="btn-3d btn-red btn-magnet" id="btn-final-call">Get the Media Kit</a>
+        <a href="/book-a-campaign" class="btn-3d btn-gold btn-magnet nav-to-campaign" id="btn-final-camp">Book a Campaign</a>
       </div>
     </section>
 
-    <!-- 9. Footer -->
-    <!-- 10. Modal Form: Book a Call -->
-    <div class="modal-overlay" id="modal-call" aria-hidden="true">
-      <div class="modal-container depth-panel">
-        <button class="modal-close" id="close-modal-call" aria-label="Close modal">&times;</button>
-        
-        <div class="modal-header">
-          <span class="mono-text" style="color: var(--amber);">// REQUEST A CALL</span>
-          <h3>SCHEDULE A BRIEFING</h3>
+    <!-- NEW: Footer Mega-Menu -->
+    <footer id="site-footer">
+      <div class="footer-mega">
+        <div class="footer-col footer-brand-col">
+          <div class="footer-brand">
+            <div class="logo-icon"></div>
+            <span class="footer-logo">VIRALYTICS.GG</span>
+          </div>
+          <p class="footer-tagline">// NYC DIVISION // EST. 2026<br>UNDERGROUND CLIPPING CARTEL.</p>
+          <a href="https://discord.gg/buFyvaFXnk" target="_blank" rel="noopener noreferrer" class="footer-discord-btn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.061 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+            <span>ENTER THE NETWORK</span>
+          </a>
         </div>
 
-        <form class="modal-form" id="form-book-call">
-          <div class="form-group">
-            <label for="call-name" class="form-label">YOUR NAME *</label>
-            <input type="text" id="call-name" name="name" class="form-input" placeholder="e.g. Marcus Vance" required />
-          </div>
-
-          <div class="form-group">
-            <label for="call-email" class="form-label">BUSINESS EMAIL *</label>
-            <input type="email" id="call-email" name="email" class="form-input" placeholder="name@company.com" required />
-          </div>
-
-          <div class="form-group">
-            <label for="call-company" class="form-label">COMPANY / BRAND NAME</label>
-            <input type="text" id="call-company" name="company" class="form-input" placeholder="e.g. Apex Media / SaaS Brand" />
-          </div>
-
-          <div class="form-group">
-            <label for="call-timezone" class="form-label">PREFERRED TIMEZONE / TIMING</label>
-            <select id="call-timezone" name="timezone" class="form-select">
-              <option value="EST (New York)">EST (New York / Eastern)</option>
-              <option value="PST (Los Angeles)">PST (Los Angeles / Pacific)</option>
-              <option value="CST (Chicago)">CST (Chicago / Central)</option>
-              <option value="GMT / UTC (London)">GMT / UTC (London / Europe)</option>
-              <option value="Flexible / Asap">Flexible / As Soon As Possible</option>
-            </select>
-          </div>
-
-          <div class="form-group">
-            <label for="call-notes" class="form-label">WHAT DO YOU WANT TO DISCUSS?</label>
-            <textarea id="call-notes" name="notes" class="form-textarea" rows="3" placeholder="Tell us about your brand goals, target content, or questions..."></textarea>
-          </div>
-
-          <button type="submit" class="btn-3d btn-red btn-magnet modal-submit-btn" id="btn-submit-call">
-            SEND BRIEFING REQUEST
+        <div class="footer-col footer-accordion" data-col="product">
+          <button class="footer-col-head" type="button" aria-expanded="false">
+            <span>// PRODUCT</span>
+            <span class="footer-col-chev" aria-hidden="true">+</span>
           </button>
-        </form>
+          <ul class="footer-col-links">
+            <li><a href="#method" class="footer-link">The Method</a></li>
+            <li><a href="#proof" class="footer-link">The Numbers</a></li>
+            <li><a href="#why-choose" class="footer-link">The Advantage</a></li>
+            <li><span class="footer-link footer-link-soon">For Clippers</span><span class="footer-soon-tag">SOON</span></li>
+            <li><span class="footer-link footer-link-soon">For Brands</span><span class="footer-soon-tag">SOON</span></li>
+            <li><span class="footer-link footer-link-soon">Campaigns</span><span class="footer-soon-tag">SOON</span></li>
+          </ul>
+        </div>
 
-        <!-- On-Brand Confirmation State -->
-        <div class="modal-success-state" id="success-modal-call">
-          <span class="mono-text" style="color: var(--amber);">// TRANSMISSION CONFIRMED</span>
-          <h3>REQUEST RECEIVED</h3>
-          <p class="grit-manifesto" style="border-left-color: var(--gold-leaf); color: #ccc;">
-            Our general partners have received your briefing request. Expect a direct response within 6 hours.
-          </p>
-          <button class="btn-3d btn-gold" id="btn-close-success-call" style="margin-top: 20px; width: 100%;">
-            RETURN TO SITE
+        <div class="footer-col footer-accordion" data-col="network">
+          <button class="footer-col-head" type="button" aria-expanded="false">
+            <span>// NETWORK</span>
+            <span class="footer-col-chev" aria-hidden="true">+</span>
           </button>
+          <ul class="footer-col-links">
+            <li><a href="https://discord.gg/buFyvaFXnk" target="_blank" rel="noopener noreferrer" class="footer-link">Discord Network</a></li>
+            <li><a href="#clipper-wall" class="footer-link">Clipper Dossiers</a></li>
+            <li><a href="#dispatch-log" class="footer-link">Active Campaigns</a></li>
+            <li><a href="#operators" class="footer-link">Operators</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col footer-accordion" data-col="company">
+          <button class="footer-col-head" type="button" aria-expanded="false">
+            <span>// COMPANY</span>
+            <span class="footer-col-chev" aria-hidden="true">+</span>
+          </button>
+          <ul class="footer-col-links">
+            <li><a href="./media-kit.html" class="footer-link">Partners // Media Kit</a></li>
+            <li><a href="mailto:campaigns@viralytics.net" class="footer-link">Campaigns // Launch</a></li>
+            <li><span class="footer-link footer-link-soon">About the Network</span><span class="footer-soon-tag">SOON</span></li>
+          </ul>
+        </div>
+
+        <div class="footer-col footer-accordion" data-col="legal">
+          <button class="footer-col-head" type="button" aria-expanded="false">
+            <span>// LEGAL</span>
+            <span class="footer-col-chev" aria-hidden="true">+</span>
+          </button>
+          <ul class="footer-col-links">
+            <li><span class="footer-link footer-link-soon">Terms of Service</span><span class="footer-soon-tag">SOON</span></li>
+            <li><span class="footer-link footer-link-soon">Privacy Policy</span><span class="footer-soon-tag">SOON</span></li>
+            <li><span class="footer-link footer-link-soon">Clipper Terms</span><span class="footer-soon-tag">SOON</span></li>
+          </ul>
         </div>
       </div>
-    </div>
+
+      <div class="footer-bottom-bar">
+        <span class="copyright">© 2026 VIRALYTICS.GG // NYC DIVISION</span>
+        <span class="footer-est-tag">EST. 2026</span>
+        <span class="footer-flavor">UNAUTHORIZED COPY PROHIBITED</span>
+      </div>
+    </footer>
+
+    <!-- 9. Footer -->
 
     <!-- 11. Modal Form: Book a Campaign -->
     <div class="modal-overlay" id="modal-campaign" aria-hidden="true">
