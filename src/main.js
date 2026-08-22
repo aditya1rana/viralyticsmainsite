@@ -3,7 +3,7 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { init3DScene } from './scene3d.js';
 import { initStockTicker } from './ticker.js';
-import { initModals } from './modals.js';
+
 import { initNewSections } from './newsections.js';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -11,7 +11,7 @@ gsap.registerPlugin(ScrollTrigger);
 // Initialize child modules
 init3DScene();
 initStockTicker();
-initModals();
+
 initNewSections();
 
 import { initCursor, initMagneticButtons } from './cursor.js';

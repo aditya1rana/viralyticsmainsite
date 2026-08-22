@@ -16,7 +16,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: resolve(__dirname, 'index.html'),
-        campaign: resolve(__dirname, 'book-a-campaign.html'),
+        campaign: resolve(__dirname, 'book-a-campaign/index.html'),
         mediakit: resolve(__dirname, 'media-kit.html'),
       },
     },
