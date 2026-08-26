@@ -531,7 +531,7 @@ section {
 #hero {
   position: relative;
   min-height: auto;
-  padding-top: 110px; /* Reduced vertical gap from top nav bar */
+  padding-top: 70px; /* Reduced vertical gap as it follows #final-cta */
   padding-bottom: 70px;
   width: 100%;
   max-width: 100%;
@@ -1306,7 +1306,7 @@ section {
 /* --- FINAL CTA SECTION --- */
 #final-cta {
   background-color: #070707;
-  padding: 150px 8%;
+  padding: 150px 8% 70px;
   text-align: center;
   display: flex;
   flex-direction: column;
