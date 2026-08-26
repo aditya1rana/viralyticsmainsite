@@ -7,7 +7,7 @@
 // same inbox via FormSubmit.co with a mailto fallback.
 
 // The only campaign inbox used across the site.
-export const CAMPAIGN_INBOX = 'viralytics@insta-flow.online';
+export const CAMPAIGN_INBOX = 'viralytics.gg@gmail.com';
 
 // Build a mailto: fallback URL from the submitted form data. Assumes a `name`
 // field exists (falls back to 'New Lead'); every field is rendered as
