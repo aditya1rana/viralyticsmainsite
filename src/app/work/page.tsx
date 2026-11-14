@@ -53,7 +53,7 @@ export default function WorkPage() {
               tc="01"
               eyebrow="From the network"
               title="One clip at a time, straight from clipper pages."
-              intro="Each reel plays on its own and moves to the next. These were all published by Viralytics clippers on Instagram Reels and YouTube Shorts."
+              intro="Each reel plays on its own and moves to the next. All of them were published by Viralytics clippers, and cross-posted across Instagram Reels, TikTok and YouTube Shorts."
             />
             <Reveal delay={0.1} y={40}>
               <ReelDeck reels={reels} />
