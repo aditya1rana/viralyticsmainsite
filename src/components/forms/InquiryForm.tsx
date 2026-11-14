@@ -1,0 +1,250 @@
+"use client";
+
+import { AnimatePresence, motion } from "motion/react";
+import { ArrowUpRight, CheckCircle2, Loader2, Mail } from "lucide-react";
+import { useState, type FormEvent } from "react";
+import { site } from "@/lib/site";
+
+type Status = { kind: "idle" } | { kind: "sending" } | { kind: "sent" } | { kind: "error"; message: string };
+
+const services = [
+  "Reposting / distribution campaign",
+  "Creative clipping campaign",
+  "End-to-end campaign",
+  "Short-form clipping only",
+  "Not sure yet",
+];
+
+const supportTopics = ["Existing campaign", "Billing or invoices", "Clipper question", "Data or privacy request", "Something else"];
+
+function buildMailto(data: Record<string, string>) {
+  const subject = encodeURIComponent(`Viralytics ${data.form_type === "support" ? "support request" : "inquiry"}: ${data.name || "New"}`);
+  const body = encodeURIComponent(
+    Object.entries(data)
+      .filter(([k]) => !k.startsWith("_") && k !== "form_type")
+      .map(([k, v]) => `${k.replace(/_/g, " ").toUpperCase()}: ${v}`)
+      .join("\n"),
+  );
+  return `mailto:${site.email}?subject=${subject}&body=${body}`;
+}
+
+/**
+ * Business inquiry / support form. Submits to the Viralytics inbox via FormSubmit.
+ * Success is only shown after the endpoint confirms delivery; otherwise the visitor
+ * gets a pre-filled email instead of a fake confirmation.
+ */
+export function InquiryForm({ variant = "inquiry" }: { variant?: "inquiry" | "support" }) {
+  const [status, setStatus] = useState<Status>({ kind: "idle" });
+  const [mailto, setMailto] = useState<string | null>(null);
+
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const fd = new FormData(form);
+    const data = Object.fromEntries(Array.from(fd.entries()).map(([k, v]) => [k, String(v).trim()]));
+
+    if (data._honey) {
+      // Bot trap: humans never see this field.
+      setStatus({ kind: "sent" });
+      return;
+    }
+
+    setStatus({ kind: "sending" });
+    setMailto(buildMailto(data));
+    try {
+      const res = await fetch(`https://formsubmit.co/ajax/${site.email}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          ...data,
+          _subject: `${variant === "support" ? "Support request" : "New inquiry"} — ${data.name}${data.company ? ` (${data.company})` : ""}`,
+          _template: "table",
+          _captcha: "false",
+        }),
+      });
+      const json = (await res.json().catch(() => null)) as { success?: string | boolean; message?: string } | null;
+      const ok = res.ok && (json?.success === true || json?.success === "true");
+      if (!ok) throw new Error(json?.message || `Request failed (${res.status})`);
+      setStatus({ kind: "sent" });
+      form.reset();
+    } catch (err) {
+      setStatus({
+        kind: "error",
+        message: err instanceof Error ? err.message : "The form couldn't be sent.",
+      });
+    }
+  }
+
+  const field =
+    "peer w-full rounded-xl border border-line-2 bg-ink/70 px-4 pb-3 pt-6 text-bone outline-none transition-colors placeholder:text-transparent focus:border-signal focus-visible:outline-none";
+  const lbl =
+    "label pointer-events-none absolute left-4 top-2.5 text-[0.62rem] text-dim transition-colors peer-focus:text-signal";
+
+  if (status.kind === "sent") {
+    return (
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="flex min-h-[420px] flex-col items-start justify-center rounded-3xl border border-line bg-panel p-8 sm:p-10"
+        role="status"
+      >
+        <CheckCircle2 className="h-10 w-10 text-signal" />
+        <h3 className="display mt-6 text-3xl">Message received.</h3>
+        <p className="mt-4 max-w-md text-pretty leading-relaxed text-mute">
+          Thanks — your {variant === "support" ? "request" : "inquiry"} is in our inbox and we&apos;ll reply by email.
+          Want to move faster? Pick a time for a strategy call.
+        </p>
+        <div className="mt-8 flex flex-wrap gap-3">
+          <a
+            href={site.bookingUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex h-11 items-center gap-2 rounded-full bg-signal px-5 font-medium text-ink hover:bg-ember"
+          >
+            Book a call <ArrowUpRight className="h-4 w-4" />
+          </a>
+          <button
+            type="button"
+            onClick={() => setStatus({ kind: "idle" })}
+            className="inline-flex h-11 items-center rounded-full border border-line-2 px-5 text-bone hover:border-bone/40"
+          >
+            Send another
+          </button>
+        </div>
+      </motion.div>
+    );
+  }
+
+  return (
+    <form onSubmit={onSubmit} className="rounded-3xl border border-line bg-panel p-6 sm:p-8" noValidate={false}>
+      <input type="hidden" name="form_type" value={variant} />
+      <input type="text" name="_honey" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="relative">
+          <input id="f-name" name="name" required autoComplete="name" placeholder="Name" className={field} maxLength={120} />
+          <label htmlFor="f-name" className={lbl}>
+            Name *
+          </label>
+        </div>
+        <div className="relative">
+          <input id="f-email" name="email" type="email" required autoComplete="email" placeholder="Email" className={field} maxLength={200} />
+          <label htmlFor="f-email" className={lbl}>
+            Email *
+          </label>
+        </div>
+        {variant === "inquiry" ? (
+          <>
+            <div className="relative">
+              <input id="f-company" name="company" autoComplete="organization" placeholder="Company" className={field} maxLength={160} />
+              <label htmlFor="f-company" className={lbl}>
+                Company
+              </label>
+            </div>
+            <div className="relative">
+              <input id="f-site" name="website_or_social" placeholder="Website / social" className={field} maxLength={300} />
+              <label htmlFor="f-site" className={lbl}>
+                Website / social profile
+              </label>
+            </div>
+          </>
+        ) : (
+          <div className="relative sm:col-span-2">
+            <input id="f-ref" name="campaign_or_account" placeholder="Campaign" className={field} maxLength={200} />
+            <label htmlFor="f-ref" className={lbl}>
+              Campaign name or Discord username (optional)
+            </label>
+          </div>
+        )}
+        <div className="relative sm:col-span-2">
+          <select
+            id="f-service"
+            name={variant === "inquiry" ? "service" : "topic"}
+            required
+            defaultValue=""
+            className={`${field} appearance-none`}
+          >
+            <option value="" disabled>
+              Select…
+            </option>
+            {(variant === "inquiry" ? services : supportTopics).map((s) => (
+              <option key={s} value={s} className="bg-panel">
+                {s}
+              </option>
+            ))}
+          </select>
+          <label htmlFor="f-service" className={lbl}>
+            {variant === "inquiry" ? "What service are you interested in? *" : "Topic *"}
+          </label>
+          <span aria-hidden className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-dim">
+            ▾
+          </span>
+        </div>
+        <div className="relative sm:col-span-2">
+          <textarea
+            id="f-message"
+            name="message"
+            required
+            rows={5}
+            placeholder="Message"
+            className={`${field} resize-y`}
+            maxLength={5000}
+          />
+          <label htmlFor="f-message" className={lbl}>
+            {variant === "inquiry" ? "Tell us about your content and goals *" : "How can we help? *"}
+          </label>
+        </div>
+      </div>
+
+      <AnimatePresence>
+        {status.kind === "error" && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            className="overflow-hidden"
+            role="alert"
+          >
+            <div className="mt-4 rounded-xl border border-signal/40 bg-signal/10 p-4 text-sm text-bone">
+              <p>
+                We couldn&apos;t send that through the form ({status.message}). Nothing was lost — send it straight to
+                our inbox instead:
+              </p>
+              {mailto && (
+                <a href={mailto} className="mt-3 inline-flex items-center gap-2 font-medium text-ember underline underline-offset-4">
+                  <Mail className="h-4 w-4" /> Open a pre-filled email to {site.email}
+                </a>
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-xs leading-relaxed text-dim sm:max-w-xs">
+          By sending this form you agree to our{" "}
+          <a href="/privacy" className="underline underline-offset-2 hover:text-bone">
+            privacy policy
+          </a>
+          . We only use your details to reply.
+        </p>
+        <button
+          type="submit"
+          disabled={status.kind === "sending"}
+          className="group inline-flex h-12 items-center justify-center gap-2 rounded-full bg-signal pl-6 pr-5 font-medium text-ink transition-colors hover:bg-ember disabled:cursor-wait disabled:opacity-70"
+        >
+          {status.kind === "sending" ? (
+            <>
+              Sending <Loader2 className="h-4 w-4 animate-spin" />
+            </>
+          ) : (
+            <>
+              {variant === "inquiry" ? "Send inquiry" : "Send request"}
+              <ArrowUpRight className="h-4 w-4 transition-transform group-hover:rotate-45" />
+            </>
+          )}
+        </button>
+      </div>
+    </form>
+  );
+}
