@@ -7,43 +7,45 @@ import { useState } from "react";
 import { campaigns, type CampaignModel } from "@/content/campaigns";
 import { ClipTile } from "@/components/visual/ClipTile";
 
-const ease = [0.16, 1, 0.3, 1] as const;
 
 /* ── Model diagrams: each one shows what actually happens to the content ── */
 
+const CYCLE = 4.8;
+const loop = (delay: number, reduce: boolean) =>
+  reduce ? { duration: 0 } : { duration: CYCLE, delay, repeat: Infinity, ease: "easeInOut" as const };
+
 function RepostingDiagram({ reduce }: { reduce: boolean }) {
   return (
-    <div className="grid h-full grid-cols-[1fr_auto_1.6fr] items-center gap-4 sm:gap-6">
+    <div className="grid h-full grid-cols-[1fr_44px_auto_44px_1.7fr] items-center gap-2 sm:gap-3">
       <div className="flex flex-col items-center">
         <motion.div
-          initial={reduce ? false : { opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, ease }}
-          className="aspect-[9/16] w-full max-w-[120px] text-[15px]"
+          animate={reduce ? undefined : { y: [0, -8, 0] }}
+          transition={reduce ? undefined : { duration: 3.2, repeat: Infinity, ease: "easeInOut" }}
+          className="aspect-[9/16] w-full max-w-[118px] text-[14px]"
         >
           <ClipTile seed={2} />
         </motion.div>
         <p className="label mt-3 text-center text-mute">Your edit</p>
       </div>
+      <div className="flow-x" aria-hidden />
       <div className="flex flex-col items-center gap-3">
         <motion.span
-          initial={reduce ? false : { scale: 0, rotate: -30 }}
-          animate={{ scale: 1, rotate: -8 }}
-          transition={{ delay: 0.5, type: "spring", stiffness: 260, damping: 16 }}
-          className="display grid h-16 w-16 place-items-center rounded-full border-2 border-signal text-[0.62rem] uppercase tracking-wide text-signal sm:h-20 sm:w-20 sm:text-[0.72rem]"
+          animate={reduce ? { rotate: -8 } : { scale: [0.6, 1.18, 1, 1, 0.6], rotate: [-30, -6, -8, -8, -30], opacity: [0, 1, 1, 1, 0] }}
+          transition={reduce ? undefined : { duration: CYCLE, times: [0, 0.12, 0.2, 0.88, 1], repeat: Infinity, ease: "easeOut" }}
+          className="display grid h-[72px] w-[72px] place-items-center rounded-full border-2 border-signal text-[0.5rem] uppercase tracking-normal text-signal shadow-[0_0_30px_-6px_rgba(255,90,31,0.7)] sm:h-[88px] sm:w-[88px] sm:text-[0.6rem]"
         >
           Approved
         </motion.span>
         <span className="label text-dim">by you</span>
       </div>
+      <div className="flow-x" aria-hidden />
       <div>
         <div className="grid grid-cols-4 gap-2">
           {Array.from({ length: 8 }).map((_, i) => (
             <motion.div
               key={i}
-              initial={reduce ? false : { opacity: 0, scale: 0.6 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: 0.9 + i * 0.07, duration: 0.45, ease }}
+              animate={reduce ? undefined : { opacity: [0, 1, 1, 0], scale: [0.5, 1, 1, 0.92], y: [14, 0, 0, 0] }}
+              transition={reduce ? undefined : { ...loop(0.5 + i * 0.12, reduce), times: [0, 0.14, 0.86, 1] }}
               className="aspect-[9/16] text-[8px]"
             >
               <ClipTile seed={2} platform={(["instagram", "tiktok", "shorts"] as const)[i % 3]} />
@@ -58,33 +60,36 @@ function RepostingDiagram({ reduce }: { reduce: boolean }) {
 
 function CreativeDiagram({ reduce }: { reduce: boolean }) {
   return (
-    <div className="grid h-full grid-cols-[1fr_1.6fr] items-center gap-6">
+    <div className="grid h-full grid-cols-[1fr_44px_1.6fr] items-center gap-3">
       <div>
-        <motion.div
-          initial={reduce ? false : { opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, ease }}
-          className="relative aspect-video overflow-hidden rounded-xl border border-line-2 bg-[linear-gradient(135deg,#1e1e1e,#0c0c0c)]"
-        >
+        <div className="relative aspect-video overflow-hidden rounded-xl border border-line-2 bg-[linear-gradient(135deg,#1e1e1e,#0c0c0c)]">
           <div className="absolute inset-x-[8%] bottom-[22%] top-[25%] flex items-end gap-[3%]" aria-hidden>
             {Array.from({ length: 18 }).map((_, i) => (
               <span key={i} className="wave-bar flex-1 rounded-full bg-bone/25" style={{ height: `${25 + ((i * 47) % 70)}%`, animationDelay: `${(i % 6) * 0.1}s` }} />
             ))}
           </div>
+          {!reduce && (
+            <motion.span
+              aria-hidden
+              className="absolute inset-y-0 w-1/4 bg-gradient-to-r from-transparent via-signal/25 to-transparent"
+              animate={{ left: ["-25%", "100%"] }}
+              transition={{ duration: 2.4, repeat: Infinity, ease: "linear" }}
+            />
+          )}
           <span className="absolute inset-x-[6%] bottom-[10%] h-1 rounded-full bg-bone/10">
             <span className="playhead absolute -top-1 h-3 w-0.5 bg-signal" />
           </span>
-        </motion.div>
+        </div>
         <p className="label mt-3 text-mute">Raw footage + your guidelines</p>
       </div>
+      <div className="flow-x" aria-hidden />
       <div>
         <div className="grid grid-cols-4 gap-2">
           {Array.from({ length: 8 }).map((_, i) => (
             <motion.div
               key={i}
-              initial={reduce ? false : { opacity: 0, y: 14, rotate: i % 2 ? 4 : -4 }}
-              animate={{ opacity: 1, y: 0, rotate: 0 }}
-              transition={{ delay: 0.4 + i * 0.08, duration: 0.5, ease }}
+              animate={reduce ? undefined : { opacity: [0, 1, 1, 0], y: [16, 0, 0, -6], rotate: [i % 2 ? 6 : -6, 0, 0, 0] }}
+              transition={reduce ? undefined : { ...loop(0.3 + i * 0.16, reduce), times: [0, 0.16, 0.84, 1] }}
               className="aspect-[9/16] text-[8px]"
             >
               <ClipTile seed={i} />
@@ -98,27 +103,25 @@ function CreativeDiagram({ reduce }: { reduce: boolean }) {
 }
 
 function EndToEndDiagram({ reduce, steps }: { reduce: boolean; steps: string[] }) {
+  const per = 0.55;
+  const total = steps.length * per + 1.2;
   return (
     <div className="relative mx-auto h-full max-w-md">
-      <span aria-hidden className="absolute bottom-3 left-[11px] top-3 w-px bg-line-2" />
-      <motion.span
-        aria-hidden
-        initial={reduce ? false : { scaleY: 0 }}
-        animate={{ scaleY: 1 }}
-        transition={{ duration: 2.2, ease: "easeInOut", delay: 0.2 }}
-        className="absolute bottom-3 left-[11px] top-3 w-px origin-top bg-signal"
-      />
+      <span aria-hidden className="flow-y absolute bottom-3 left-[11px] top-3" />
       <ol className="relative space-y-3.5">
         {steps.map((s, i) => (
           <motion.li
             key={s}
-            initial={reduce ? false : { opacity: 0.25 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.3 + i * 0.3, duration: 0.4 }}
+            animate={reduce ? undefined : { opacity: [0.3, 1, 1, 0.3] }}
+            transition={reduce ? undefined : { duration: total, delay: i * per, times: [0, 0.08, 0.7, 1], repeat: Infinity }}
             className="flex items-center gap-4"
           >
             <span className="relative z-10 grid h-[23px] w-[23px] shrink-0 place-items-center rounded-full border border-signal bg-ink">
-              <span className="h-2 w-2 rounded-full bg-signal" />
+              <motion.span
+                className="h-2 w-2 rounded-full bg-signal"
+                animate={reduce ? undefined : { scale: [0.4, 1.4, 1, 0.4] }}
+                transition={reduce ? undefined : { duration: total, delay: i * per, times: [0, 0.08, 0.2, 1], repeat: Infinity }}
+              />
             </span>
             <span className="text-[1.02rem] text-bone">{s}</span>
           </motion.li>

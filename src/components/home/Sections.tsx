@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { PlatformIcon, type Platform } from "@/components/brand/PlatformIcon";
 import { LiveClipperCount } from "@/components/DiscordLive";
 import { VelocityMarquee } from "@/components/ui/VelocityMarquee";
@@ -8,7 +8,7 @@ import { Counter } from "@/components/ui/Counter";
 import { Reveal, StaggerWords } from "@/components/ui/Reveal";
 import { Container, Eyebrow, SectionHeading } from "@/components/ui/Section";
 import { NetworkCanvas } from "./NetworkCanvas";
-import { publishedCaseStudies } from "@/content/caseStudies";
+import { ClippingLoop, DistributionLoop } from "@/components/visual/ServiceLoops";
 import { solutions } from "@/content/solutions";
 import { site } from "@/lib/site";
 
@@ -18,16 +18,18 @@ export function ServicesOverview() {
     {
       n: "01",
       href: "/services/short-form-clipping",
-      title: "Short-form content clipping",
-      body: "We turn podcasts, interviews, YouTube videos, brand content and raw footage into short-form videos built for Reels, TikTok and Shorts — finding the moments that hold attention and cutting them to land.",
-      points: ["Short-form video editing", "Multiple content variations", "Captions and subtitles", "Engaging hooks", "Platform-specific edits", "Scalable production"],
+      title: "Short-form clipping",
+      body: "Podcasts, interviews, YouTube videos and raw footage, cut into short-form clips built for Reels, TikTok and Shorts.",
+      points: ["Hooks that hold", "Captions & subtitles", "Many variations", "Platform-specific edits"],
+      visual: <ClippingLoop />,
     },
     {
       n: "02",
       href: "/services/content-distribution",
       title: "Content distribution",
-      body: "Instead of publishing only on your own accounts, your content goes out across a network of independent clippers — many pages, many audiences, multiple platforms at once.",
-      points: ["A network of 1,000+ clippers", "Multi-platform distribution", "Wider organic reach", "Scalable campaigns", "Campaign coordination", "View and performance tracking"],
+      body: "Your clips go out across a network of independent clipper pages — many audiences, multiple platforms, at once.",
+      points: ["1,000+ clippers", "Multi-platform", "Campaign coordination", "Performance tracking"],
+      visual: <DistributionLoop />,
     },
   ];
   return (
@@ -44,33 +46,41 @@ export function ServicesOverview() {
           }
           intro="Clip it, distribute it, or both. Every Viralytics campaign is built from these two capabilities and shaped around what your content needs."
         />
-        <div className="mt-16 grid border-y border-line lg:grid-cols-2">
+        <div className="mt-16 grid gap-5 lg:grid-cols-2">
           {services.map((s, i) => (
-            <Reveal key={s.n} delay={i * 0.08} className={i ? "border-t border-line lg:border-l lg:border-t-0" : ""}>
-              <Link href={s.href} className="group block h-full py-10 transition-colors sm:py-14 lg:px-12 lg:first:pl-0">
-                <div className="flex items-baseline justify-between gap-6">
-                  <span className="display text-[clamp(1.1rem,1.6vw,1.3rem)] text-signal">{s.n}</span>
-                  <ArrowUpRight className="h-6 w-6 text-dim transition-all duration-300 group-hover:rotate-45 group-hover:text-signal" />
+            <Reveal key={s.n} delay={i * 0.1} y={36}>
+              <Link
+                href={s.href}
+                className="group relative flex h-full flex-col overflow-hidden rounded-[28px] border border-line bg-panel transition-[border-color,transform] duration-500 ease-[var(--ease-out-expo)] hover:-translate-y-1 hover:border-signal/40"
+              >
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-signal/0 blur-[90px] transition-colors duration-700 group-hover:bg-signal/20"
+                />
+                <div className="grid-lines relative h-[280px] overflow-hidden border-b border-line bg-ink-2 sm:h-[320px]">
+                  <div className="h-full transition-transform duration-700 ease-[var(--ease-out-expo)] group-hover:scale-[1.03]">{s.visual}</div>
                 </div>
-                <h3 className="display mt-8 text-[clamp(1.9rem,3.2vw,2.9rem)] transition-colors group-hover:text-ember">{s.title}</h3>
-                <p className="mt-5 max-w-xl text-pretty text-lg leading-relaxed text-mute">{s.body}</p>
-                <ul className="mt-10 grid sm:grid-cols-2 sm:gap-x-8">
-                  {s.points.map((p) => (
-                    <li key={p} className="border-t border-line py-3 text-[0.98rem] text-bone/90">
-                      {p}
-                    </li>
-                  ))}
-                </ul>
+                <div className="relative flex flex-1 flex-col p-7 sm:p-9">
+                  <div className="flex items-center justify-between">
+                    <span className="display text-sm text-signal">{s.n}</span>
+                    <span className="grid h-10 w-10 place-items-center rounded-full border border-line-2 text-mute transition-all duration-300 group-hover:rotate-45 group-hover:border-signal group-hover:bg-signal group-hover:text-ink">
+                      <ArrowUpRight className="h-4 w-4" />
+                    </span>
+                  </div>
+                  <h3 className="display mt-5 text-[clamp(1.8rem,2.8vw,2.5rem)]">{s.title}</h3>
+                  <p className="mt-3 max-w-md text-pretty leading-relaxed text-mute">{s.body}</p>
+                  <ul className="mt-7 flex flex-wrap gap-2">
+                    {s.points.map((p) => (
+                      <li key={p} className="rounded-full border border-line-2 px-3.5 py-1.5 text-sm text-bone/85">
+                        {p}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               </Link>
             </Reveal>
           ))}
         </div>
-        <Reveal className="mt-8">
-          <Link href="/services" className="group inline-flex items-center gap-2 text-bone hover:text-ember">
-            All services
-            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-          </Link>
-        </Reveal>
       </Container>
     </section>
   );
@@ -125,16 +135,17 @@ export function NetworkSection() {
           <div className="brackets relative overflow-hidden rounded-3xl border border-line bg-ink">
             <div className="flex items-center justify-between border-b border-line px-5 py-3">
               <span className="label flex items-center gap-2 text-mute">
-                <span className="rec-dot" aria-hidden /> Live distribution model
+                <span className="rec-dot" aria-hidden /> How your content travels
               </span>
-              <span className="label hidden text-dim sm:inline">1 source → clips → the clipper network</span>
+              <span className="label hidden text-dim sm:inline">Your videos → clippers → clips → new audiences</span>
             </div>
             <div className="relative h-[520px] sm:h-[460px] lg:h-[520px]">
               <NetworkCanvas />
               <div className="pointer-events-none absolute inset-0 hidden sm:block">
-                <span className="label absolute left-[7%] top-[calc(50%+34px)] -translate-x-1/2 text-dim">Source</span>
-                <span className="label absolute left-[27%] top-[6%] -translate-x-1/2 text-dim">Clips</span>
-                <span className="label absolute right-[4%] top-[6%] text-dim">Clipper network</span>
+                <span className="label absolute left-[7%] top-[calc(50%+34px)] -translate-x-1/2 whitespace-nowrap text-bone">Your videos</span>
+                <span className="label absolute left-[27%] top-[6%] -translate-x-1/2 text-bone">Clippers</span>
+                <span className="label absolute left-[68%] top-[6%] -translate-x-1/2 text-bone">Clips, posted across their pages</span>
+                <span className="label absolute bottom-[6%] right-[4%] text-signal">→ New audiences</span>
               </div>
             </div>
           </div>
@@ -352,54 +363,6 @@ export function DifferentiatorsSection() {
             </Reveal>
           ))}
         </div>
-      </Container>
-    </section>
-  );
-}
-
-/** Animates a leading number in values like "15M+" or "92"; anything else renders as-is. */
-function MetricValue({ value }: { value: string }) {
-  const m = value.match(/^(\d[\d,]*)(.*)$/);
-  if (!m) return <>{value}</>;
-  return <Counter to={Number(m[1].replace(/,/g, ""))} suffix={m[2]} />;
-}
-
-/* ─────────────── Case study feature ─────────────── */
-export function CaseStudyFeature() {
-  const study = publishedCaseStudies[0];
-  if (!study) return null;
-  return (
-    <section className="py-24 sm:py-32">
-      <Container>
-        <SectionHeading tc="09" eyebrow="Campaign results" title="Proof, in tracked videos." />
-        <Reveal delay={0.1} className="mt-14">
-          <Link
-            href={`/case-studies/${study.slug}`}
-            className="group relative grid overflow-hidden rounded-3xl border border-line bg-panel transition-colors hover:border-signal/40 lg:grid-cols-12"
-          >
-            <div className="relative p-7 sm:p-10 lg:col-span-7">
-              <div className="flex flex-wrap items-center gap-3">
-                <span className="label rounded-full bg-signal px-3 py-1 text-ink">Case study</span>
-                <span className="label text-dim">{study.category}</span>
-              </div>
-              <h3 className="display mt-8 text-[clamp(2rem,4vw,3.4rem)]">{study.client}</h3>
-              <p className="mt-4 max-w-lg text-pretty leading-relaxed text-mute">{study.summary}</p>
-              <span className="mt-10 inline-flex items-center gap-2 text-bone group-hover:text-ember">
-                Read the case study <ArrowUpRight className="h-4 w-4 transition-transform group-hover:rotate-45" />
-              </span>
-            </div>
-            <div className="relative grid grid-cols-2 border-t border-line lg:col-span-5 lg:grid-cols-1 lg:border-l lg:border-t-0">
-              {study.metrics.map((m, i) => (
-                <div key={m.label} className={`flex flex-col justify-center p-7 sm:p-10 ${i > 0 ? "border-l border-line lg:border-l-0 lg:border-t" : ""}`}>
-                  <span className="display text-[clamp(2.8rem,6vw,5rem)] text-bone transition-colors group-hover:text-signal">
-                    <MetricValue value={m.value} />
-                  </span>
-                  <span className="label mt-3 text-mute">{m.label}</span>
-                </div>
-              ))}
-            </div>
-          </Link>
-        </Reveal>
       </Container>
     </section>
   );

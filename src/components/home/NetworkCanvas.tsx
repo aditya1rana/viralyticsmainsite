@@ -85,26 +85,32 @@ export function NetworkCanvas({ nodes = 1000, className = "" }: { nodes?: number
         const heat = d.heat;
         if (heat > 0.02) {
           ctx.fillStyle = `rgba(255,${Math.round(90 + 60 * (1 - heat))},31,${0.35 + heat * 0.65})`;
-          const s = 1.6 + heat * 2.2;
+          const s = 1.4 + heat * 1.8;
           ctx.beginPath();
-          ctx.arc(d.x, d.y, s, 0, Math.PI * 2);
+          ctx.roundRect(d.x - s, d.y - s * 1.7, s * 2, s * 3.4, 1);
           ctx.fill();
         } else {
           ctx.fillStyle = "rgba(243,239,232,0.22)";
           ctx.fillRect(d.x - 0.8, d.y - 0.8, 1.6, 1.6);
         }
       }
-      // clips as small vertical frames
+      // clippers as small person glyphs
       for (const c of clips) {
-        const cw = vertical ? 12 : 14;
-        const ch = cw * 1.7;
+        const r = vertical ? 11 : 13;
         ctx.fillStyle = "#121212";
-        ctx.strokeStyle = "rgba(255,90,31,0.75)";
+        ctx.strokeStyle = "rgba(255,90,31,0.85)";
         ctx.lineWidth = 1.2;
         ctx.beginPath();
-        ctx.roundRect(c.x - cw / 2, c.y - ch / 2, cw, ch, 3);
+        ctx.arc(c.x, c.y, r, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
+        ctx.fillStyle = "rgba(255,90,31,0.9)";
+        ctx.beginPath();
+        ctx.arc(c.x, c.y - r * 0.28, r * 0.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(c.x, c.y + r * 0.62, r * 0.52, Math.PI, 0);
+        ctx.fill();
       }
       // source as a 16:9 master frame
       const sw = vertical ? 46 : 58;

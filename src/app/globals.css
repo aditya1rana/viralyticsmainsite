@@ -298,3 +298,50 @@ body {
   padding: 0.2em 0 0.2em 1.1em;
   color: var(--bone);
 }
+
+/* ───────────────────────── Looping diagram motion ───────────────────────── */
+/* A connector with a dot travelling along it. */
+.flow-x, .flow-y { position: relative; overflow: hidden; }
+.flow-x { height: 1px; background: linear-gradient(90deg, transparent, var(--line-2) 20%, var(--line-2) 80%, transparent); }
+.flow-y { width: 1px; background: linear-gradient(180deg, transparent, var(--line-2) 10%, var(--line-2) 90%, transparent); }
+.flow-x::after, .flow-y::after {
+  content: "";
+  position: absolute;
+  border-radius: 999px;
+  background: var(--signal);
+  box-shadow: 0 0 12px 2px rgba(255, 90, 31, 0.7);
+}
+.flow-x::after { top: -2px; left: -10%; width: 22px; height: 5px; animation: flow-x 1.8s linear infinite; }
+.flow-y::after { left: -2px; top: -10%; width: 5px; height: 22px; animation: flow-y 2.4s linear infinite; }
+@keyframes flow-x { to { left: 110%; } }
+@keyframes flow-y { to { top: 110%; } }
+
+/* Highlighted segments on a long-form timeline light up in turn. */
+.seg-pulse { animation: seg-pulse 6s ease-in-out infinite; }
+@keyframes seg-pulse {
+  0%, 100% { background: rgba(243, 239, 232, 0.14); }
+  8%, 30% { background: var(--signal); box-shadow: 0 0 14px rgba(255, 90, 31, 0.6); }
+  40% { background: rgba(255, 90, 31, 0.5); box-shadow: none; }
+}
+/* Vertical clips rise out of the timeline in turn. */
+.clip-rise { animation: clip-rise 6s cubic-bezier(0.16, 1, 0.3, 1) infinite; opacity: 0; }
+@keyframes clip-rise {
+  0%, 6% { opacity: 0; transform: translateY(26px) scale(0.86); }
+  16%, 82% { opacity: 1; transform: translateY(0) scale(1); }
+  94%, 100% { opacity: 0; transform: translateY(-10px) scale(0.96); }
+}
+/* Network nodes light up as a pulse reaches them. */
+.node-ping { animation: node-ping 3.2s ease-out infinite; }
+@keyframes node-ping {
+  0%, 100% { background: rgba(243, 239, 232, 0.12); transform: scale(1); }
+  12% { background: var(--signal); transform: scale(1.35); box-shadow: 0 0 14px rgba(255, 90, 31, 0.7); }
+  40% { background: rgba(255, 90, 31, 0.35); transform: scale(1); box-shadow: none; }
+}
+/* SVG paths drawing outward. */
+.path-draw { stroke-dasharray: 6 8; animation: path-draw 1.4s linear infinite; }
+@keyframes path-draw { to { stroke-dashoffset: -28; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .flow-x::after, .flow-y::after, .seg-pulse, .clip-rise, .node-ping, .path-draw { animation: none; }
+  .clip-rise { opacity: 1; }
+}

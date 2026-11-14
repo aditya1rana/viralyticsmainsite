@@ -5,7 +5,6 @@ import { CampaignSwitcher } from "@/components/home/CampaignSwitcher";
 import { ProcessTimeline } from "@/components/home/ProcessTimeline";
 import {
   AudiencesSection,
-  CaseStudyFeature,
   DifferentiatorsSection,
   FinalCTA,
   NetworkSection,
@@ -101,7 +100,6 @@ export default function Home() {
 
       <PerformanceSection />
       <AudiencesSection />
-      <CaseStudyFeature />
       <DifferentiatorsSection />
 
       {/* FAQ */}

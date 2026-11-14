@@ -67,15 +67,10 @@ export function ReelDeck({ reels, className = "" }: { reels: Reel[]; className?:
   return (
     <div ref={rootRef} className={`relative ${className}`}>
       {/* Viewfinder bar */}
-      <div className="mono mx-auto mb-4 flex w-[min(68vw,300px)] items-center justify-between text-[0.72rem] text-mute">
-        <span className="flex items-center gap-2">
-          <span className="rec-dot" aria-hidden />
-          <span className="text-bone">REC</span>
-          <Timecode className="text-signal" />
-        </span>
-        <span className="tabular-nums">
-          {String(index + 1).padStart(2, "0")} / {String(n).padStart(2, "0")}
-        </span>
+      <div className="mono mx-auto mb-4 flex w-[min(68vw,300px)] items-center justify-center gap-2 text-[0.72rem] text-mute">
+        <span className="rec-dot" aria-hidden />
+        <span className="text-bone">REC</span>
+        <Timecode className="text-signal" />
       </div>
 
       {/* Stage */}
