@@ -4,8 +4,9 @@ export function initStockTicker() {
 
   const tickerItems = [
     { name: "VIRALYTICS.GG", symbol: "VRLT", price: "NYC DIV", change: "EST. 2026", up: true },
+    { name: "VIEWS GENERATED", symbol: "VIEW", price: "50M+", change: "8 CAMPAIGNS", up: true },
+    { name: "DISCORD HIVE", symbol: "DSCD", price: "1,000+", change: "MEMBERS", up: true },
     { name: "NETWORK STATUS", symbol: "NETW", price: "ONLINE", change: "24/7 LIVE", up: true },
-    { name: "DISCORD HIVE", symbol: "DSCD", price: "ACTIVE", change: "OPTIMIZING", up: true },
     { name: "ATTENTION FLOW", symbol: "FLOW", price: "SCALING", change: "FEED SWARM", up: true },
     { name: "DEPLOYMENT ENGINE", symbol: "DEPL", price: "READY", change: "ZERO FRICTION", up: true },
     { name: "PAYOUT PROTOCOL", symbol: "PYMT", price: "DIRECT", change: "AUTOMATED", up: true },
