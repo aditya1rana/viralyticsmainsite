@@ -44,7 +44,7 @@ function initInquiryTabs() {
         p.classList.add('is-active');
       } else {
         p.classList.remove('is-active');
-        setTimeout(() => { p.hidden = true; }, 220);
+        setTimeout(() => { if (!p.classList.contains('is-active')) p.hidden = true; }, 220);
       }
     });
   }

@@ -4,11 +4,18 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23070707'/%3E%3Cpath d='M30,30 L70,50 L30,70 Z' fill='%238f0707'/%3E%3C/svg%3E" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>VIRALYTICS | The Creator-Powered Clipping Cartel</title>
-    <meta name="description" content="Viralytics connects premier brands with a Discord-based network of short-form content clippers. Turn campaigns into viral content across TikTok, Reels, and Shorts." />
-    <!-- Preconnect to Google Fonts -->
+    <title>VIRALYTICS | Pay-Per-View Clipping for TikTok, Reels & Shorts</title>
+    <meta name="description" content="Viralytics turns your podcasts, streams and product demos into hundreds of short-form clips, posted by a 250+ clipper network across TikTok, Reels and Shorts. Pay per verified view. No retainers." />
+    <meta name="theme-color" content="#070707" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Viralytics" />
+    <meta property="og:title" content="VIRALYTICS | Corrupt the feeds. Make brands rich." />
+    <meta property="og:description" content="A 250+ clipper network that floods TikTok, Reels and Shorts with your content. Pay per verified view. No retainers." />
+    <meta name="twitter:card" content="summary" />
+    <!-- Google Fonts (loaded here instead of a CSS @import so they don't block behind the stylesheet) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Antonio:wght@700&family=Share+Tech+Mono&family=Special+Elite&display=swap" />
   </head>
   <body>
     <!-- 1. Visual Texture Overlays -->
@@ -22,38 +29,35 @@
     <canvas id="cursor-canvas"></canvas>
 
     <!-- 3. Navigation Header -->
-    <header>
-      <a href="#" class="logo-container" style="text-decoration: none;">
+    <a href="#main" class="skip-link">Skip to content</a>
+
+    <header id="site-header">
+      <a href="/" class="logo-container" style="text-decoration: none;" aria-label="Viralytics home">
         <div class="logo-icon"></div>
         <span class="glitch-text aberration-hover" data-text="VIRALYTICS" style="font-family: var(--font-display); font-size: 1.5rem; color: #fff; font-weight: 700; letter-spacing: 1px;">VIRALYTICS</span>
       </a>
-      <nav class="nav-links" id="nav-links">
-        <a href="#method" class="nav-link">The Method</a>
-        <a href="#proof" class="nav-link">The Numbers</a>
-        <a href="#why-choose" class="nav-link">The Advantage</a>
+      <nav class="nav-links" id="nav-links" aria-label="Primary">
+        <a href="#how-it-works" class="nav-link">How It Works</a>
+        <a href="#pricing" class="nav-link">Pricing</a>
+        <a href="#why-choose" class="nav-link">Why Us</a>
+        <a href="#faq" class="nav-link">FAQ</a>
+        <a href="/book-a-campaign/" class="nav-link nav-link-cta">Book a Campaign</a>
       </nav>
-      <div class="discord-badge">
-        <div class="discord-pulse"></div>
-        <span>250+ CLIPPERS ACTIVE</span>
+      <div class="header-actions">
+        <a href="https://discord.gg/buFyvaFXnk" target="_blank" rel="noopener noreferrer" class="discord-badge" title="Join the clipper Discord">
+          <span class="discord-pulse"></span>
+          <span>250+ CLIPPERS</span>
+        </a>
+        <a href="/book-a-campaign/" class="btn-3d btn-gold header-cta">Book a Campaign</a>
       </div>
-      <button class="mobile-nav-toggle" id="mobile-nav-toggle" aria-label="Toggle navigation">
+      <button class="mobile-nav-toggle" id="mobile-nav-toggle" aria-label="Toggle navigation" aria-expanded="false" aria-controls="nav-links">
         <span></span>
         <span></span>
         <span></span>
       </button>
     </header>
 
-    <!-- 8. Final CTA Section -->
-    <section id="final-cta">
-      <span class="mono-text">// OPERATION CODE: WOLF</span>
-      <h2>CORRUPT THE FEEDS.<br>MAKE BRANDS RICH.</h2>
-      <p class="cta-subtext">Stop funding bloated marketing agencies. Deploy our 250+ clipper network to hijack the feed and command real attention.</p>
-      
-      <div class="btn-group" style="justify-content: center; width: auto;">
-        <a href="./media-kit.html" class="btn-3d btn-red btn-magnet" id="btn-final-call">Get the Media Kit</a>
-        <a href="/book-a-campaign" class="btn-3d btn-gold btn-magnet nav-to-campaign" id="btn-final-camp">Book a Campaign</a>
-      </div>
-    </section>
+    <main id="main">
 
     <!-- 4. Hero Section -->
     <section id="hero">
@@ -71,19 +75,20 @@
           </div>
 
           <span class="tagline">ATTENTION IS THE NEW CURRENCY</span>
-          <h1 class="glitch-logo" data-text="VIRALYTICS">VIRALYTICS</h1>
-          
+          <h1 class="hero-headline">CORRUPT THE FEEDS.<br><span class="hero-headline-accent">MAKE BRANDS RICH.</span></h1>
+
           <div class="manifesto-box">
             <span class="manifesto-label">// WE MANUFACTURE ATTENTION</span>
             <p class="grit-manifesto">
-              We don't build software. We run a decentralized clipping operation that turns corporate budget into mass attention. We feed your assets into a 250+ deep network of rogue editors, working around the clock. They strip-mine your content for viral hooks and flood TikTok, Reels, and Shorts. You dominate the feed; we get our cut.
+              Send us your podcasts, streams and product demos. Our 250+ clipper network cuts them into a swarm of short-form edits and floods TikTok, Reels and Shorts. You pay per verified view. No retainers. No rate cards. No agency fluff.
             </p>
           </div>
 
           <div class="btn-group">
+            <a href="/book-a-campaign/" class="btn-3d btn-gold btn-magnet nav-to-campaign" id="btn-hero-camp">Book a Campaign</a>
             <a href="./media-kit.html" class="btn-3d btn-red btn-magnet" id="btn-hero-call">Get the Media Kit</a>
-            <a href="/book-a-campaign" class="btn-3d btn-gold btn-magnet nav-to-campaign" id="btn-hero-camp">Launch a Campaign</a>
           </div>
+          <a href="https://discord.gg/buFyvaFXnk" target="_blank" rel="noopener noreferrer" class="hero-clipper-link">// CLIPPER? GET PAID PER VIEW — JOIN THE DISCORD →</a>
 
           <!-- Stenciled Monochrome Social Certification Strip -->
           <div class="social-cert-row">
@@ -206,6 +211,28 @@
       </div>
     </div>
 
+    <!-- Proof bar: real numbers only -->
+    <section id="proof" aria-label="Network at a glance">
+      <div class="proof-bar">
+        <div class="proof-stat">
+          <span class="proof-value text-gold">250+</span>
+          <span class="proof-label">Clippers in the network</span>
+        </div>
+        <div class="proof-stat">
+          <span class="proof-value">$2,000+</span>
+          <span class="proof-label">Paid out to clippers</span>
+        </div>
+        <div class="proof-stat">
+          <span class="proof-value text-gold">3</span>
+          <span class="proof-label">Platforms per campaign</span>
+        </div>
+        <div class="proof-stat">
+          <span class="proof-value">24–48H</span>
+          <span class="proof-label">Custom quote turnaround</span>
+        </div>
+      </div>
+    </section>
+
     <!-- NEW: Two-Sided Value Prop Split -->
     <section id="two-paths">
       <div class="two-paths-header">
@@ -250,65 +277,18 @@
             <li><span class="mono-text">[02]</span> No fixed monthly fees. Scope quoted per campaign.</li>
             <li><span class="mono-text">[03]</span> Custom campaign quote, dispatched to the network.</li>
           </ul>
-          <a href="/book-a-campaign" class="btn-3d btn-gold btn-magnet value-path-cta nav-to-campaign">Launch a Campaign</a>
+          <a href="/book-a-campaign/" class="btn-3d btn-gold btn-magnet value-path-cta nav-to-campaign">Launch a Campaign</a>
         </div>
       </div>
     </section>
 
-    <!-- NEW: Network Stats Bar -->
-    <section id="network-stats">
-      <div class="net-stats-band">
-        <div class="net-stats-header">
-          <span class="mono-text">// LIVE NETWORK TELEMETRY</span>
-          <span class="net-stats-est">EST. 2026 // NYC DIVISION</span>
-        </div>
-        <div class="net-stats-grid">
-          <div class="net-stat">
-            <div class="net-stat-display">
-              <div class="net-stat-value text-led" id="net-stat-clippers">48</div>
-              <div class="net-stat-indicator">▲ ONLINE</div>
-            </div>
-            <span class="led-label">Clippers Online</span>
-          </div>
-          <div class="net-stat">
-            <div class="net-stat-display">
-              <div class="net-stat-value red-glow text-led" id="net-stat-campaigns">12</div>
-              <div class="net-stat-indicator red-glow">▲ ACTIVE</div>
-            </div>
-            <span class="led-label">Campaigns Executed</span>
-          </div>
-          <div class="net-stat">
-            <div class="net-stat-display">
-              <div class="net-stat-value gold-glow text-led" id="net-stat-uptime">24/7</div>
-              <div class="net-stat-indicator gold-glow">▲ READY</div>
-            </div>
-            <span class="led-label">Network Uptime</span>
-          </div>
-        </div>
-        <p class="net-stats-disclaimer mono-text">// PLACEHOLDER TELEMETRY // LIVE SYNC COMING ONLINE</p>
-      </div>
-    </section>
-
-    <!-- NEW: Trusted-By Logo Marquee -->
-    <section id="operators">
-      <div class="operators-header">
-        <span class="mono-text">// OPERATORS IN THE NETWORK</span>
-        <h2>TRUSTED BY THE FEED.</h2>
-        <p class="operators-intro" style="font-family: var(--font-mono); letter-spacing: 2px; color: var(--gold-leaf); font-size: 0.85rem;">// EARLY PARTNERS</p>
-      </div>
-      <div class="logo-marquee" id="logo-marquee">
-        <div class="logo-marquee-track" id="logo-marquee-track">
-          <!-- logos injected by main.js for seamless loop -->
-        </div>
-      </div>
-    </section>
-          <!-- 4.5. Educational Section: What Is Clipping (Field Manual / Dossier) -->
+    <!-- 4.5. Educational Section: What Is Clipping (Field Manual / Dossier) -->
     <section id="what-is-clipping">
       <div class="clipping-header">
         <span class="mono-text">// INTELLIGENCE BRIEFING: ARCHITECTURE 101</span>
         <h2>WHAT IS CLIPPING?</h2>
         <p class="clipping-intro">
-          Clipping is the strategic weaponization of your master video assets — podcasts, webinars, product demos, or stream highlights — into a swarm of high-retention vertical clips. Instead of praying one editor guesses the algorithm, Viralytics feeds your raw footage into an active 250+ clipper network. They edit, caption, and brute-force test unique viral hooks across TikTok, Reels, and Shorts. You buy volume, speed, and mathematical certainty.
+          Clipping is the strategic weaponization of your master video assets — podcasts, webinars, product demos, or stream highlights — into a swarm of high-retention vertical clips. Instead of praying one editor guesses the algorithm, Viralytics feeds your raw footage into an active 250+ clipper network. They edit, caption, and brute-force test unique viral hooks across TikTok, Reels, and Shorts. You buy volume, speed and a lot more shots at going viral.
         </p>
       </div>
 
@@ -335,313 +315,6 @@
         </div>
       </div>
 
-      <!-- End-to-End Dossier Workflow -->
-      <div class="dossier-workflow-panel">
-        <span class="mono-text">// END-TO-END SYSTEM MECHANISM</span>
-        <div class="dossier-steps">
-          <div class="dossier-step">
-            <span class="step-badge">PHASE 01</span>
-            <h4>RAW INGESTION</h4>
-            <p>Brand drops master video links into the Viralytics vault.</p>
-          </div>
-
-          <div class="dossier-step">
-            <span class="step-badge">PHASE 02</span>
-            <h4>NETWORK DISPATCH</h4>
-            <p>Brief parameters & target hooks are pushed to our clipper network.</p>
-          </div>
-
-          <div class="dossier-step">
-            <span class="step-badge">PHASE 03</span>
-            <h4>CREATIVE SWARM</h4>
-            <p>Clippers produce dozens of unique edits & retention angles.</p>
-          </div>
-
-          <div class="dossier-step">
-            <span class="step-badge">PHASE 04</span>
-            <h4>ALGORITHMIC FLOOD</h4>
-            <p>Videos hit TikTok, Reels, & Shorts simultaneously for maximum reach.</p>
-          </div>
-        </div>
-      <!-- Financial Architecture & Payout Flow (How The Money Moves) -->
-      <div class="financial-architecture-panel">
-        <div class="fin-header">
-          <span class="mono-text">// FINANCIAL MECHANISM & CAPITAL FLOW</span>
-          <h3>HOW THE MONEY MOVES</h3>
-          <p class="fin-intro">
-            We operate on a pure performance model. No bloated monthly retainers, no fixed public rate cards, and zero surprise invoices. Scope and campaign goals are custom-quoted for every brand.
-          </p>
-        </div>
-
-        <!-- Four Core Financial Concepts -->
-        <div class="fin-grid">
-          <!-- Concept 1: The CPM Model -->
-          <div class="fin-card">
-            <div class="fin-badge">// 01 / THE CPM MODEL</div>
-            <h4>Performance-Based Reach</h4>
-            <p>You pay strictly per thousand verified views generated by clips, not flat agency fees. If clips don't generate reach, you don't pay for empty promises. Budget scales directly with actual viral distribution.</p>
-          </div>
-
-          <!-- Concept 2: How Brands Pay -->
-          <div class="fin-card">
-            <div class="fin-badge">// 02 / BRAND DEPOSIT</div>
-            <h4>Vault-Secured Budgets</h4>
-            <p>Campaign funds are agreed upfront based on custom campaign scope, deposited into the Viralytics vault, and drawn down incrementally as verified views are registered. Zero surprise invoices, zero hidden add-ons.</p>
-          </div>
-
-          <!-- Concept 3: How Clippers Get Paid -->
-          <div class="fin-card">
-            <div class="fin-badge">// 03 / AUTOMATED PAYOUTS</div>
-            <h4>Automated Performance Compensation</h4>
-            <p>Clippers earn based on verified view performance on their published clips, with performance multipliers for breakout viral hits. Payments are distributed automatically upon API view verification — zero manual invoice chasing.</p>
-          </div>
-
-          <!-- Concept 4: Why Rates Aren't Public -->
-          <div class="fin-card">
-            <div class="fin-badge">// 04 / CUSTOM QUOTING</div>
-            <h4>Tailored Campaign Scope</h4>
-            <p>Because target platforms, content volume, and creative requirements vary for every brand, we do not use rigid rate cards. Every partner receives a tailored campaign quote engineered for their specific targets.</p>
-          </div>
-        </div>
-
-        <!-- Terminal Payout Ledger Flow Diagram -->
-        <div class="fin-ledger-box">
-          <div class="ledger-top-bar">
-            <span class="dot-red"></span>
-            <span class="dot-yellow"></span>
-            <span class="dot-green"></span>
-            <span class="mono-text" style="color: #888; margin-left: 10px;">vault-ledger://capital-flow-protocol.sys</span>
-          </div>
-
-          <div class="ledger-content">
-            <div class="ledger-line">
-              <span class="text-gold">[VAULT DEPOSIT]</span> Brand campaign budget allocated → Vault balance reserved.
-            </div>
-            <div class="ledger-line">
-              <span class="text-red">[VIEW TRACKING]</span> Decentralized API monitors verified clip impressions across TikTok / Reels / Shorts.
-            </div>
-            <div class="ledger-line">
-              <span class="text-amber">[INCREMENTAL DRAW]</span> Vault balance drawn down strictly per thousand verified views.
-            </div>
-            <div class="ledger-line">
-              <span class="text-green">[AUTOMATED DISPATCH]</span> Clipper earnings & viral bonuses released to creator accounts. Zero manual friction.
-            </div>
-          </div>
-
-          <div class="ledger-cta-footer">
-            <span class="mono-text">// READY TO SECURE A CUSTOM CAMPAIGN QUOTE?</span>
-            <a href="./media-kit.html" class="btn-3d btn-red btn-magnet" style="margin-left: auto; padding: 10px 22px; font-size: 0.82rem;">Get the Media Kit</a>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 5. The Method Section -->
-    <section id="method">
-      <div class="method-header">
-        <span class="mono-text">// SYSTEM DEPLOYMENT PROTOCOL</span>
-        <h2>How We Strike</h2>
-      </div>
-
-      <div class="conveyor-container" id="conveyor-container">
-        <div class="conveyor-track" id="conveyor-track">
-          
-          <!-- Step 1 -->
-          <div class="method-card depth-panel">
-            <span class="card-num">01</span>
-            <div class="card-content">
-              <h3>BRANDS FEED THE MACHINE</h3>
-              <p>You dump your raw assets, campaigns, or products into our vault. Specify target angles, custom hooks, or let our clip leads write the briefs.</p>
-            </div>
-            <div class="discord-mockup">
-              <span class="discord-bot-name"># campaigns-vault</span>
-              <div class="discord-msg">
-                <span style="color: #cf9f2d;">[Client Deploy]</span> Campaign_Master_Asset.mp4 (4.2GB)
-              </div>
-            </div>
-          </div>
-
-          <!-- Step 2 -->
-          <div class="method-card depth-panel">
-            <span class="card-num">02</span>
-            <div class="card-content">
-              <h3>THE DISCORD BOT DISPATCH</h3>
-              <p>Our custom bot dispatches your assets to our vetted network of clippers. Within minutes, edits are generated, approved, and scheduled.</p>
-            </div>
-            <div class="discord-mockup">
-              <span class="discord-bot-name"># clipper-briefs</span>
-              <div class="discord-msg">
-                <span style="color: #7289da;">[BOT-Viral]</span> Campaign active. Reward payouts live for top converting edits.
-              </div>
-            </div>
-          </div>
-
-          <!-- Step 3 -->
-          <div class="method-card depth-panel">
-            <span class="card-num">03</span>
-            <div class="card-content">
-              <h3>THE FEED FLOOD</h3>
-              <p>An avalanche of short-form videos hits the algorithms. TikTok, YouTube Shorts, and Instagram Reels are completely dominated. Your product sells out.</p>
-            </div>
-            <div class="discord-mockup">
-              <span class="discord-bot-name"># viral-feed-alerts</span>
-              <div class="discord-msg">
-                <span style="color: #43b581;">[VIRAL]</span> Clip #A391 trending across FYP.
-              </div>
-            </div>
-          </div>
-
-          <!-- Step 4 -->
-          <div class="method-card depth-panel">
-            <span class="card-num">04</span>
-            <div class="card-content">
-              <h3>THE PROFIT DISTRIBUTION</h3>
-              <p>Clippers submit live links. Our bot crawls API metrics. Payments are dispersed automatically. Zero friction. Total scaling capacity.</p>
-            </div>
-            <div class="discord-mockup">
-              <span class="discord-bot-name"># ledger-payouts</span>
-              <div class="discord-msg">
-                <span style="color: #faa61a;">[PAYOUT]</span> dispersed payout to Clipper_Alpha
-              </div>
-            </div>
-          </div>
-
-        </div>
-      </div>
-    </section>
-
-    <!-- NEW: Clipper Dossier Wall -->
-    <section id="clipper-wall">
-      <div class="clipper-wall-header">
-        <span class="mono-text">// INTERCEPTED PERSONNEL FILES</span>
-        <h2>THE NETWORK.</h2>
-        <p class="clipper-wall-intro">Codenames only.</p>
-      </div>
-
-      <div class="clipper-wall-grid">
-        <!-- Clipper 1 -->
-        <div class="clipper-dossier-card">
-          <div class="clipper-avatar" aria-hidden="true">
-            <div class="clipper-avatar-silhouette">
-              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg>
-            </div>
-            <span class="clipper-redacted-bar">[REDACTED]</span>
-          </div>
-          <div class="clipper-dossier-body">
-            <span class="clipper-codename">CLIPPER_ALPHA</span>
-            <span class="clipper-specialty">// HOOK SPECIALIST</span>
-            <span class="clipper-stat">47 CLIPS DEPLOYED</span>
-          </div>
-        </div>
-
-        <!-- Clipper 2 -->
-        <div class="clipper-dossier-card">
-          <div class="clipper-avatar" aria-hidden="true">
-            <div class="clipper-avatar-silhouette">
-              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg>
-            </div>
-            <span class="clipper-redacted-bar">[REDACTED]</span>
-          </div>
-          <div class="clipper-dossier-body">
-            <span class="clipper-codename">CLIPPER_ONYX</span>
-            <span class="clipper-specialty">// PODCAST CUTS</span>
-            <span class="clipper-stat">38 CLIPS DEPLOYED</span>
-          </div>
-        </div>
-
-        <!-- Clipper 3 -->
-        <div class="clipper-dossier-card">
-          <div class="clipper-avatar" aria-hidden="true">
-            <div class="clipper-avatar-silhouette">
-              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg>
-            </div>
-            <span class="clipper-redacted-bar">[REDACTED]</span>
-          </div>
-          <div class="clipper-dossier-body">
-            <span class="clipper-codename">CLIPPER_VEX</span>
-            <span class="clipper-specialty">// STREAM HIGHLIGHTS</span>
-            <span class="clipper-stat">61 CLIPS DEPLOYED</span>
-          </div>
-        </div>
-
-        <!-- Clipper 4 -->
-        <div class="clipper-dossier-card">
-          <div class="clipper-avatar" aria-hidden="true">
-            <div class="clipper-avatar-silhouette">
-              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg>
-            </div>
-            <span class="clipper-redacted-bar">[REDACTED]</span>
-          </div>
-          <div class="clipper-dossier-body">
-            <span class="clipper-codename">CLIPPER_KILO</span>
-            <span class="clipper-specialty">// SHORTS RETENTION</span>
-            <span class="clipper-stat">52 CLIPS DEPLOYED</span>
-          </div>
-        </div>
-
-        <!-- Clipper 5 -->
-        <div class="clipper-dossier-card">
-          <div class="clipper-avatar" aria-hidden="true">
-            <div class="clipper-avatar-silhouette">
-              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg>
-            </div>
-            <span class="clipper-redacted-bar">[REDACTED]</span>
-          </div>
-          <div class="clipper-dossier-body">
-            <span class="clipper-codename">CLIPPER_REMY</span>
-            <span class="clipper-specialty">// REELS EDITING</span>
-            <span class="clipper-stat">44 CLIPS DEPLOYED</span>
-          </div>
-        </div>
-      </div>
-      <p class="clipper-wall-disclaimer mono-text">// PLACEHOLDER DOSSIERS // REAL CLIPPER PROFILES LIVE TRACKING COMING ONLINE</p>
-    </section>
-
-    <!-- Ripped paper banner decoration -->
-    <div class="ripped-banner">
-      <div class="ripped-edge-top"></div>
-      <div style="text-align: center; font-family: var(--font-mono); letter-spacing: 5px; font-size: 0.85rem; padding: 25px 0;">
-        UNDERGROUND ARCHITECTURE // WORLD-CLASS METRICS
-      </div>
-      <div class="ripped-edge-bottom"></div>
-    </div>
-
-    <!-- 6. Proof / Numbers Section -->
-    <section id="proof">
-      <span class="mono-text" style="text-align: center;">// SYSTEM LEDGER STATUS</span>
-      <h2 style="font-size: 3.5rem; text-align: center; margin-bottom: 20px; color: #fff;">NETWORK MONITOR</h2>
-      
-      <div class="proof-grid">
-        <!-- Stat 1 -->
-        <div class="led-stat-card">
-          <div class="led-display">
-            <div class="led-matrix-overlay"></div>
-            <div class="led-value text-led" id="stat-views">ACTIVE</div>
-            <div class="led-indicator">▲</div>
-          </div>
-          <span class="led-label">System Dispatch Engine</span>
-        </div>
-
-        <!-- Stat 2 -->
-        <div class="led-stat-card">
-          <div class="led-display">
-            <div class="led-matrix-overlay"></div>
-            <div class="led-value red-glow text-led" id="stat-clippers">ONLINE</div>
-            <div class="led-indicator red-glow">▲</div>
-          </div>
-          <span class="led-label">Discord Clipper Network</span>
-        </div>
-
-        <!-- Stat 3 -->
-        <div class="led-stat-card">
-          <div class="led-display">
-            <div class="led-matrix-overlay"></div>
-            <div class="led-value gold-glow text-led" id="stat-campaigns">READY</div>
-            <div class="led-indicator gold-glow">▲</div>
-          </div>
-          <span class="led-label">Campaign Execution Pipeline</span>
-        </div>
-      </div>
     </section>
 
     <!-- NEW: Tabbed How It Works (terminal mode-switch) -->
@@ -719,89 +392,87 @@
       </div>
     </section>
 
-    <!-- NEW: Active Dispatch Log (live campaign cards) -->
-    <section id="dispatch-log">
-      <div class="dispatch-log-header">
-        <span class="mono-text">// CAMPAIGNS IN PROGRESS</span>
-        <h2>ACTIVE DISPATCH LOG.</h2>
-        <p class="dispatch-log-intro">Live campaigns open to the network. Rates & thresholds below — illustrative placeholders until tracking goes live.</p>
+    <!-- Pricing: how the money moves -->
+    <section id="pricing">
+      <div class="financial-architecture-panel">
+        <div class="fin-header">
+          <span class="mono-text">// FINANCIAL MECHANISM & CAPITAL FLOW</span>
+          <h2>HOW THE MONEY MOVES.</h2>
+          <p class="fin-intro">
+            Pure performance model. No monthly retainers, no public rate card, no surprise invoices. Every campaign is custom-quoted to its platforms, volume and goals.
+          </p>
+        </div>
+
+        <div class="fin-grid">
+          <div class="fin-card">
+            <div class="fin-badge">// 01 / THE CPM MODEL</div>
+            <h3>Pay Per Verified View</h3>
+            <p>You pay per thousand verified views the clips generate, not a flat agency fee. No reach, no spend. Budget scales with actual distribution.</p>
+          </div>
+
+          <div class="fin-card">
+            <div class="fin-badge">// 02 / BRAND DEPOSIT</div>
+            <h3>Budget Locked Upfront</h3>
+            <p>Your campaign budget is agreed upfront from the quoted scope, then drawn down as verified views come in. No hidden add-ons.</p>
+          </div>
+
+          <div class="fin-card">
+            <div class="fin-badge">// 03 / CLIPPER PAYOUTS</div>
+            <h3>Clippers Paid On Results</h3>
+            <p>Clippers earn on the verified views of the clips they post, with multipliers for breakout hits. The network only gets paid when your clips get watched.</p>
+          </div>
+
+          <div class="fin-card">
+            <div class="fin-badge">// 04 / CUSTOM QUOTING</div>
+            <h3>Quoted To Your Scope</h3>
+            <p>Platforms, content volume and creative needs differ for every brand, so there's no rigid rate card. Most campaigns start in the $1K&ndash;$10K range.</p>
+          </div>
+        </div>
+
+        <div class="fin-ledger-box">
+          <div class="ledger-top-bar">
+            <span class="dot-red"></span>
+            <span class="dot-yellow"></span>
+            <span class="dot-green"></span>
+            <span class="mono-text" style="color: #888; margin-left: 10px;">vault-ledger://capital-flow-protocol.sys</span>
+          </div>
+
+          <div class="ledger-content">
+            <div class="ledger-line">
+              <span class="text-gold">[VAULT DEPOSIT]</span> Brand campaign budget agreed &rarr; vault balance reserved.
+            </div>
+            <div class="ledger-line">
+              <span class="text-red">[VIEW TRACKING]</span> Live clip links checked against each platform's native analytics.
+            </div>
+            <div class="ledger-line">
+              <span class="text-amber">[INCREMENTAL DRAW]</span> Vault balance drawn down per thousand verified views.
+            </div>
+            <div class="ledger-line">
+              <span class="text-green">[PAYOUT]</span> Clipper earnings &amp; viral bonuses released on verified results.
+            </div>
+          </div>
+
+          <div class="ledger-cta-footer">
+            <span class="mono-text">// READY FOR A CUSTOM CAMPAIGN QUOTE?</span>
+            <a href="/book-a-campaign/" class="btn-3d btn-gold btn-magnet ledger-cta-btn">Get a Quote</a>
+          </div>
+        </div>
       </div>
-
-      <div class="dispatch-grid">
-        <!-- Campaign 1 -->
-        <div class="dispatch-card depth-panel">
-          <div class="dispatch-card-top">
-            <div class="dispatch-thumb" aria-hidden="true">
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"/></svg>
-            </div>
-            <span class="dispatch-status">ACTIVE // 6 DAYS LEFT</span>
-          </div>
-          <h3 class="dispatch-name">APEX PODCAST CLIP SWARM</h3>
-          <div class="dispatch-meta">
-            <span class="dispatch-rate">UP TO $40 PER 100K VIEWS</span>
-            <div class="dispatch-platforms">
-              <span class="dispatch-platform-badge">TIKTOK</span>
-              <span class="dispatch-platform-badge">REELS</span>
-              <span class="dispatch-platform-badge">SHORTS</span>
-            </div>
-            <span class="dispatch-threshold">MIN THRESHOLD: 10K VERIFIED VIEWS</span>
-          </div>
-        </div>
-
-        <!-- Campaign 2 -->
-        <div class="dispatch-card depth-panel">
-          <div class="dispatch-card-top">
-            <div class="dispatch-thumb" aria-hidden="true">
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>
-            </div>
-            <span class="dispatch-status">ACTIVE // 12 DAYS LEFT</span>
-          </div>
-          <h3 class="dispatch-name">AETHER AI DEMO FLOOD</h3>
-          <div class="dispatch-meta">
-            <span class="dispatch-rate">UP TO $25 PER 100K VIEWS</span>
-            <div class="dispatch-platforms">
-              <span class="dispatch-platform-badge">TIKTOK</span>
-              <span class="dispatch-platform-badge">SHORTS</span>
-            </div>
-            <span class="dispatch-threshold">MIN THRESHOLD: 5K VERIFIED VIEWS</span>
-          </div>
-        </div>
-
-        <!-- Campaign 3 -->
-        <div class="dispatch-card depth-panel">
-          <div class="dispatch-card-top">
-            <div class="dispatch-thumb" aria-hidden="true">
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m10 15 5-3-5-3v6"/><path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.56 49.56 0 0 1-16.2 0A2 2 0 0 1 2.5 17"/></svg>
-            </div>
-            <span class="dispatch-status">ACTIVE // 4 DAYS LEFT</span>
-          </div>
-          <h3 class="dispatch-name">KINETIX APPAREL DROP</h3>
-          <div class="dispatch-meta">
-            <span class="dispatch-rate">UP TO $30 PER 100K VIEWS</span>
-            <div class="dispatch-platforms">
-              <span class="dispatch-platform-badge">TIKTOK</span>
-              <span class="dispatch-platform-badge">REELS</span>
-            </div>
-            <span class="dispatch-threshold">MIN THRESHOLD: 15K VERIFIED VIEWS</span>
-          </div>
-        </div>
-      </div>
-      <p class="dispatch-log-disclaimer mono-text">// PLACEHOLDER DISPATCH LOG // LIVE CAMPAIGN SYNC COMING ONLINE</p>
     </section>
 
     <!-- 7. Why Brands Choose Us (Editorial Layout) -->
     <section id="why-choose">
       <div class="why-header">
         <span class="mono-text">// UNSENTIMENTAL VALUE PROPOSALS</span>
-        <h2 style="font-size: 3.5rem; color: #fff;">THE REALITY CHECK</h2>
+        <h2>THE REALITY CHECK.</h2>
       </div>
 
       <div class="why-grid">
         <div class="why-card col-8 border-accent-red depth-panel">
           <div>
             <span class="mono-text">// 01 / MASS ATTENTION SCALE</span>
-            <h3 style="margin-top: 10px;">Why pay agencies to guess the algorithm when you can deploy an active 250-man clipper network?</h3>
-            <p>Traditional agencies employ three social managers hoping to get lucky. We weaponize 250+ dedicated short-form editors who brute-force viral hooks across hundreds of accounts simultaneously. We do in 6 hours what traditional agencies take 6 months to pitch.</p>
+            <h3 style="margin-top: 10px;">Why pay an agency to guess the algorithm when 250+ clippers can test it for you?</h3>
+            <p>A traditional agency puts three social managers on your account and hopes one of them gets lucky. We put 250+ short-form editors on it, each testing their own hooks on their own accounts at the same time. More shots on goal, fewer meetings.</p>
           </div>
         </div>
 
@@ -817,224 +488,66 @@
           <div>
             <span class="mono-text">// 03 / SYNDICATE STRUCTURE</span>
             <h3 style="margin-top: 10px;">250+ Editors on Standby</h3>
-            <p>The network never sleeps. Our automated dispatch system manages briefs, raw assets, and instant payouts, keeping the hive constantly motivated and actively clipping your brand.</p>
+            <p>The network runs out of Discord around the clock. Briefs, raw assets and payouts all live in one place, so clippers stay motivated and your content keeps moving.</p>
           </div>
         </div>
 
         <div class="why-card col-8 border-accent-gold depth-panel">
           <div>
             <span class="mono-text">// 04 / BRUTAL ALGORITHM HIJACK</span>
-            <h3 style="margin-top: 10px;">Swarming the TikTok and YouTube Reels Feeds</h3>
-            <p>We trigger algorithmic amplification by launching hundreds of unique edits simultaneously. The sheer volume forces TikTok, Reels, and Shorts to register your product as trending, creating a self-reinforcing loop of organic attention.</p>
+            <h3 style="margin-top: 10px;">Swarming TikTok, Reels and Shorts</h3>
+            <p>Hundreds of unique edits hit the feeds at once, each with a different hook. The algorithm gets hundreds of chances to find your audience, and the winners keep compounding into organic attention.</p>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 7.5. Brand Reviews & Testimonials Section -->
-    <section id="reviews">
-      <div class="reviews-header">
-        <span class="mono-text">// FIELD DOSSIER: OPERATIONAL VERDICTS</span>
-        <h2>WHAT BRANDS SAY</h2>
+    <!-- FAQ -->
+    <section id="faq" class="home-faq">
+      <div class="faq-header">
+        <span class="mono-text">// FREQUENTLY INTERCEPTED QUESTIONS</span>
+        <h2>STRAIGHT ANSWERS.</h2>
       </div>
-
-      <div class="reviews-grid">
-        <!-- Review 1 -->
-        <div class="review-card depth-panel">
-          <div class="review-meta">
-            <span class="review-author">Marcus Vance</span>
-            <span class="review-role">Host, The Apex Podcast</span>
-          </div>
-          <p class="review-quote">
-            "We used to spend 15 hours a week manually cutting down our podcast episodes into Reels. Viralytics took our raw files and distributed them across their clipper network. Within 72 hours, clips were everywhere. Our inbound sponsorship inquiries tripled."
-          </p>
-          <span class="review-tag">// RESULT: +300% INBOUND SPONSORSHIPS</span>
-        </div>
-
-        <!-- Review 2 -->
-        <div class="review-card depth-panel">
-          <div class="review-meta">
-            <span class="review-author">Elena Rostova</span>
-            <span class="review-role">Founder, Aether AI</span>
-          </div>
-          <p class="review-quote">
-            "Traditional SaaS marketing agencies wanted $12k/month for retainer decks and zero performance guarantees. Viralytics dispatched our product demo to their clippers. We got multi-platform organic coverage without hiring an internal video team."
-          </p>
-          <span class="review-tag">// RESULT: LOW-EFFORT ORGANIC SCALE</span>
-        </div>
-
-        <!-- Review 3 -->
-        <div class="review-card depth-panel">
-          <div class="review-meta">
-            <span class="review-author">Devon Thorne</span>
-            <span class="review-role">Growth Lead, Kinetix Apparel</span>
-          </div>
-          <p class="review-quote">
-            "Zero fluff, zero corporate meetings. We drop campaign briefs into the system, clippers handle the hook testing, and our brand stays top-of-feed. It’s the lowest-friction scaling channel we’ve deployed."
-          </p>
-          <span class="review-tag">// RESULT: HIGHEST ROI CHANNEL</span>
-        </div>
-
-        <!-- Review 4 -->
-        <div class="review-card depth-panel">
-          <div class="review-meta">
-            <span class="review-author">Julian Sterling</span>
-            <span class="review-role">Managing Partner, Sterling Capital</span>
-          </div>
-          <p class="review-quote">
-            "Clipping is the only way to overcome modern ad fatigue. Viralytics manages the creator distribution mechanics so we don't have to negotiate with dozens of individual video editors."
-          </p>
-          <span class="review-tag">// RESULT: ZERO CREATOR MANAGEMENT OVERHEAD</span>
-        </div>
+      <div class="faq-list">
+        <details class="faq-item" open>
+          <summary><span class="faq-num">01</span><span class="faq-q">What does a campaign cost?</span><span class="faq-chev" aria-hidden="true">+</span></summary>
+          <p>Every campaign is custom-quoted and priced per thousand verified views, so you pay for reach rather than hours. Most brands start somewhere in the $1K&ndash;$10K range. Send a brief and you'll get a scope and quote back within 24&ndash;48 hours.</p>
+        </details>
+        <details class="faq-item">
+          <summary><span class="faq-num">02</span><span class="faq-q">How are views verified?</span><span class="faq-chev" aria-hidden="true">+</span></summary>
+          <p>Clippers submit their live clip links. We check view counts against each platform's own native analytics before any budget is drawn down. Views that can't be verified don't get paid.</p>
+        </details>
+        <details class="faq-item">
+          <summary><span class="faq-num">03</span><span class="faq-q">What content works best?</span><span class="faq-chev" aria-hidden="true">+</span></summary>
+          <p>Anything long-form with strong moments: podcasts, streams, interviews, webinars, product demos and screen recordings. The more raw footage you give the network, the more hooks it can test. The <a href="./media-kit.html">media kit</a> lists exactly what to send for each type of brand.</p>
+        </details>
+        <details class="faq-item">
+          <summary><span class="faq-num">04</span><span class="faq-q">Do clips get posted on my brand's account?</span><span class="faq-chev" aria-hidden="true">+</span></summary>
+          <p>No. Clips go out across the network's own creator accounts, which is what gets you reach beyond your existing followers. Your own channels stay yours.</p>
+        </details>
+        <details class="faq-item">
+          <summary><span class="faq-num">05</span><span class="faq-q">Which platforms do you cover?</span><span class="faq-chev" aria-hidden="true">+</span></summary>
+          <p>TikTok, Instagram Reels and YouTube Shorts, with X available on request. Hooks, formats and pacing are briefed per platform.</p>
+        </details>
+        <details class="faq-item">
+          <summary><span class="faq-num">06</span><span class="faq-q">I'm a clipper. How do I join?</span><span class="faq-chev" aria-hidden="true">+</span></summary>
+          <p>Join the <a href="https://discord.gg/buFyvaFXnk" target="_blank" rel="noopener noreferrer">Discord</a>. There's no application form: pick up a campaign brief, post your clips, drop the links back in the channel and get paid on verified views.</p>
+        </details>
       </div>
     </section>
 
-    <!-- NEW: Clipper Onboarding Flow (visual, non-functional) -->
-    <section id="onboarding-flow">
-      <div class="onboard-flow-header">
-        <span class="mono-text">// CLIPPER ONBOARDING SEQUENCE</span>
-        <h2>JOIN. POST. CASH OUT.</h2>
-        <p class="onboard-flow-intro">Full path from sign-up to first payout. Mock UI only — no real OAuth, no real account binding. Live tracking coming online.</p>
-      </div>
+    <!-- Final CTA -->
+    <section id="final-cta">
+      <span class="mono-text">// OPERATION CODE: WOLF</span>
+      <h2>READY TO<br>FLOOD THE FEED?</h2>
+      <p class="cta-subtext">Stop funding bloated agencies. Put 250+ clippers on your content and pay only for the views they deliver.</p>
 
-      <span class="onboard-simulation-stamp" aria-hidden="true">SIMULATION // LIVE TRACKING COMING ONLINE</span>
-
-      <div class="onboard-stepper">
-        <!-- Step 1 -->
-        <div class="onboard-step">
-          <div class="onboard-step-head">
-            <span class="onboard-step-num">STEP 01</span>
-            <span class="onboard-step-title">JOIN A CAMPAIGN</span>
-          </div>
-          <div class="onboard-step-panel">
-            <div class="onboard-mock-campaigns" aria-hidden="true">
-              <div class="onboard-campaign-row">
-                <span class="onboard-campaign-name">APEX PODCAST CLIP SWARM</span>
-                <span class="onboard-campaign-pill">UP TO $40/100K</span>
-              </div>
-              <div class="onboard-campaign-row is-selected">
-                <span class="onboard-campaign-name">AETHER AI DEMO FLOOD</span>
-                <span class="onboard-campaign-pill">UP TO $25/100K</span>
-              </div>
-              <div class="onboard-campaign-row">
-                <span class="onboard-campaign-name">KINETIX APPAREL DROP</span>
-                <span class="onboard-campaign-pill">UP TO $30/100K</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Step 2 -->
-        <div class="onboard-step">
-          <div class="onboard-step-head">
-            <span class="onboard-step-num">STEP 02</span>
-            <span class="onboard-step-title">CONNECT ACCOUNTS</span>
-          </div>
-          <div class="onboard-step-panel">
-            <div class="onboard-account-rows" aria-hidden="true">
-              <div class="onboard-account-row">
-                <span class="onboard-account-label">TIKTOK HANDLE</span>
-                <span class="onboard-account-status onboard-status-verified">VERIFIED</span>
-              </div>
-              <div class="onboard-account-row">
-                <span class="onboard-account-label">REELS HANDLE</span>
-                <span class="onboard-account-status onboard-status-verified">VERIFIED</span>
-              </div>
-              <div class="onboard-account-row">
-                <span class="onboard-account-label">SHORTS HANDLE</span>
-                <span class="onboard-account-status onboard-status-pending">PENDING</span>
-              </div>
-              <div class="onboard-account-row">
-                <span class="onboard-account-label">X HANDLE</span>
-                <span class="onboard-account-status onboard-status-pending">PENDING</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Step 3 -->
-        <div class="onboard-step">
-          <div class="onboard-step-head">
-            <span class="onboard-step-num">STEP 03</span>
-            <span class="onboard-step-title">PAYOUT METHOD</span>
-          </div>
-          <div class="onboard-step-panel">
-            <div class="onboard-payout-options" aria-hidden="true">
-              <div class="onboard-payout-card is-selected">
-                <span class="onboard-payout-label">PAYPAL</span>
-                <span class="onboard-payout-note">// DIRECT DEPOSIT</span>
-              </div>
-              <div class="onboard-payout-card">
-                <span class="onboard-payout-label">USDC</span>
-                <span class="onboard-payout-note">// ON-CHAIN</span>
-              </div>
-              <div class="onboard-payout-card">
-                <span class="onboard-payout-label">USDT</span>
-                <span class="onboard-payout-note">// ON-CHAIN</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Step 4 -->
-        <div class="onboard-step">
-          <div class="onboard-step-head">
-            <span class="onboard-step-num">STEP 04</span>
-            <span class="onboard-step-title">POST + AUTO-TRACK</span>
-          </div>
-          <div class="onboard-step-panel">
-            <div class="onboard-live-feed" aria-hidden="true">
-              <div class="onboard-feed-row">
-                <span class="onboard-feed-tag feed-tag-ok">[VIRAL]</span>
-                <span class="onboard-feed-link">tiktok.com/@clipper_alpha/video/72...</span>
-                <span class="onboard-feed-views">42.1K VIEWS</span>
-              </div>
-              <div class="onboard-feed-row">
-                <span class="onboard-feed-tag feed-tag-warn">[TRACKING]</span>
-                <span class="onboard-feed-link">reels.com/clip/aether-demo-hook-03</span>
-                <span class="onboard-feed-views">8.7K VIEWS</span>
-              </div>
-              <div class="onboard-feed-row">
-                <span class="onboard-feed-tag feed-tag-ok">[VIRAL]</span>
-                <span class="onboard-feed-link">shorts/kinetix-drop-cut-09</span>
-                <span class="onboard-feed-views">15.3K VIEWS</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Step 5 -->
-        <div class="onboard-step">
-          <div class="onboard-step-head">
-            <span class="onboard-step-num">STEP 05</span>
-            <span class="onboard-step-title">CASH OUT</span>
-          </div>
-          <div class="onboard-step-panel">
-            <div class="onboard-vault-ledger" aria-hidden="true">
-              <div class="onboard-vault-topbar">
-                <span class="dot-red"></span><span class="dot-yellow"></span><span class="dot-green"></span>
-                <span class="mono-text" style="color:#888;margin-left:10px;">vault-ledger://payout-cycle.sys</span>
-              </div>
-              <table class="onboard-vault-table">
-                <thead>
-                  <tr><th>CYCLE</th><th>STATUS</th><th>AMOUNT</th></tr>
-                </thead>
-                <tbody>
-                  <tr><td>CYCLE 03</td><td><span class="onboard-vault-status ok">PAID</span></td><td>$214.40</td></tr>
-                  <tr><td>CYCLE 04</td><td><span class="onboard-vault-status pending">PENDING</span></td><td>$96.15</td></tr>
-                  <tr><td>CYCLE 05</td><td><span class="onboard-vault-status pending">PENDING</span></td><td>$51.80</td></tr>
-                </tbody>
-              </table>
-              <div style="padding: 12px; border-top: 1px solid #333; text-align: center; background: #0a0a0a;">
-                <span class="mono-text text-gold" style="font-size: 0.85rem; letter-spacing: 1px;">// OVER $2,000 DISBURSED TO DATE</span>
-              </div>
-            </div>
-          </div>
-        </div>
+      <div class="btn-group final-cta-btns">
+        <a href="/book-a-campaign/" class="btn-3d btn-gold btn-magnet nav-to-campaign" id="btn-final-camp">Book a Campaign</a>
+        <a href="./media-kit.html" class="btn-3d btn-red btn-magnet" id="btn-final-call">Get the Media Kit</a>
       </div>
     </section>
-
-
+    </main>
 
     <!-- NEW: Footer Mega-Menu -->
     <footer id="site-footer">
@@ -1053,53 +566,38 @@
 
         <div class="footer-col footer-accordion" data-col="product">
           <button class="footer-col-head" type="button" aria-expanded="false">
-            <span>// PRODUCT</span>
+            <span>// FOR BRANDS</span>
             <span class="footer-col-chev" aria-hidden="true">+</span>
           </button>
           <ul class="footer-col-links">
-            <li><a href="#method" class="footer-link">The Method</a></li>
-            <li><a href="#proof" class="footer-link">The Numbers</a></li>
-            <li><a href="#why-choose" class="footer-link">The Advantage</a></li>
-            <li><span class="footer-link footer-link-soon">For Clippers</span><span class="footer-soon-tag">SOON</span></li>
-            <li><span class="footer-link footer-link-soon">For Brands</span><span class="footer-soon-tag">SOON</span></li>
-            <li><span class="footer-link footer-link-soon">Campaigns</span><span class="footer-soon-tag">SOON</span></li>
+            <li><a href="#how-it-works" class="footer-link">How It Works</a></li>
+            <li><a href="#pricing" class="footer-link">Pricing</a></li>
+            <li><a href="#why-choose" class="footer-link">Why Viralytics</a></li>
+            <li><a href="./media-kit.html" class="footer-link">Media Kit</a></li>
+            <li><a href="/book-a-campaign/" class="footer-link">Book a Campaign</a></li>
           </ul>
         </div>
 
         <div class="footer-col footer-accordion" data-col="network">
           <button class="footer-col-head" type="button" aria-expanded="false">
-            <span>// NETWORK</span>
+            <span>// FOR CLIPPERS</span>
             <span class="footer-col-chev" aria-hidden="true">+</span>
           </button>
           <ul class="footer-col-links">
-            <li><a href="https://discord.gg/buFyvaFXnk" target="_blank" rel="noopener noreferrer" class="footer-link">Discord Network</a></li>
-            <li><a href="#clipper-wall" class="footer-link">Clipper Dossiers</a></li>
-            <li><a href="#dispatch-log" class="footer-link">Active Campaigns</a></li>
-            <li><a href="#operators" class="footer-link">Operators</a></li>
+            <li><a href="https://discord.gg/buFyvaFXnk" target="_blank" rel="noopener noreferrer" class="footer-link">Join the Discord</a></li>
+            <li><a href="#two-paths" class="footer-link">Why Clip With Us</a></li>
+            <li><a href="#faq" class="footer-link">FAQ</a></li>
           </ul>
         </div>
 
         <div class="footer-col footer-accordion" data-col="company">
           <button class="footer-col-head" type="button" aria-expanded="false">
-            <span>// COMPANY</span>
+            <span>// CONTACT</span>
             <span class="footer-col-chev" aria-hidden="true">+</span>
           </button>
           <ul class="footer-col-links">
-            <li><a href="./media-kit.html" class="footer-link">Partners // Media Kit</a></li>
-            <li><a href="mailto:viralytics.gg@gmail.com" class="footer-link">Campaigns // Launch</a></li>
-            <li><span class="footer-link footer-link-soon">About the Network</span><span class="footer-soon-tag">SOON</span></li>
-          </ul>
-        </div>
-
-        <div class="footer-col footer-accordion" data-col="legal">
-          <button class="footer-col-head" type="button" aria-expanded="false">
-            <span>// LEGAL</span>
-            <span class="footer-col-chev" aria-hidden="true">+</span>
-          </button>
-          <ul class="footer-col-links">
-            <li><span class="footer-link footer-link-soon">Terms of Service</span><span class="footer-soon-tag">SOON</span></li>
-            <li><span class="footer-link footer-link-soon">Privacy Policy</span><span class="footer-soon-tag">SOON</span></li>
-            <li><span class="footer-link footer-link-soon">Clipper Terms</span><span class="footer-soon-tag">SOON</span></li>
+            <li><a href="mailto:viralytics.gg@gmail.com" class="footer-link">viralytics.gg@gmail.com</a></li>
+            <li><a href="/book-a-campaign/" class="footer-link">Request a Quote</a></li>
           </ul>
         </div>
       </div>

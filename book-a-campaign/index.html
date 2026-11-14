@@ -4,10 +4,12 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23070707'/%3E%3Cpath d='M30,30 L70,50 L30,70 Z' fill='%238f0707'/%3E%3C/svg%3E" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#070707" />
     <title>INITIATE CAMPAIGN // VIRALYTICS</title>
     <meta name="description" content="Request a custom Viralytics campaign quote. Drop your brief — we route it to the clipping network. Performance-based reach, no retainers, custom-quoted per scope." />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Antonio:wght@700&family=Share+Tech+Mono&family=Special+Elite&display=swap" />
   </head>
   <body>
     <!-- Texture overlays (pure CSS animations; no JS required) -->
@@ -22,31 +24,39 @@
     <canvas id="cursor-canvas"></canvas>
 
     <!-- Navigation header (mirrors index.html; anchors return to homepage sections) -->
-    <header>
-      <a href="/" class="logo-container" style="text-decoration: none;">
+    <a href="#main" class="skip-link">Skip to content</a>
+
+    <header id="site-header">
+      <a href="/" class="logo-container" style="text-decoration: none;" aria-label="Viralytics home">
         <div class="logo-icon"></div>
         <span class="glitch-text aberration-hover" data-text="VIRALYTICS" style="font-family: var(--font-display); font-size: 1.5rem; color: #fff; font-weight: 700; letter-spacing: 1px;">VIRALYTICS</span>
       </a>
-      <nav class="nav-links" id="nav-links">
-        <a href="/#method" class="nav-link">The Method</a>
-        <a href="/#proof" class="nav-link">The Numbers</a>
-        <a href="/#why-choose" class="nav-link">The Advantage</a>
+      <nav class="nav-links" id="nav-links" aria-label="Primary">
+        <a href="/#how-it-works" class="nav-link">How It Works</a>
+        <a href="/#pricing" class="nav-link">Pricing</a>
+        <a href="/#why-choose" class="nav-link">Why Us</a>
+        <a href="/#faq" class="nav-link">FAQ</a>
+        <a href="/book-a-campaign/" class="nav-link nav-link-cta">Book a Campaign</a>
       </nav>
-      <div class="discord-badge">
-        <div class="discord-pulse"></div>
-        <span>NETWORK LIVE 24/7</span>
+      <div class="header-actions">
+        <a href="https://discord.gg/buFyvaFXnk" target="_blank" rel="noopener noreferrer" class="discord-badge" title="Join the clipper Discord">
+          <span class="discord-pulse"></span>
+          <span>250+ CLIPPERS</span>
+        </a>
+        <a href="/book-a-campaign/" class="btn-3d btn-gold header-cta">Book a Campaign</a>
       </div>
-      <button class="mobile-nav-toggle" id="mobile-nav-toggle" aria-label="Toggle navigation">
+      <button class="mobile-nav-toggle" id="mobile-nav-toggle" aria-label="Toggle navigation" aria-expanded="false" aria-controls="nav-links">
         <span></span>
         <span></span>
         <span></span>
       </button>
     </header>
 
+    <main id="main">
     <!-- 1. Header block -->
     <section id="campaign-intro">
       <div class="campaign-intro-header">
-        <span class="mono-text">// INITIATE CAMPAIGN</span>
+        <span class="mono-text">// BOOK A CAMPAIGN</span>
         <h1>INITIATE CAMPAIGN.</h1>
         <p class="campaign-intro-sub">
           Custom campaign quotes for brands. No retainers, no rate cards, no surprise invoices. Drop your brief — we route it to the network and respond with a scope + quote tailored to your targets.
@@ -130,10 +140,12 @@
           <div class="campaign-inquiry-panel" data-panel="general" role="tabpanel" aria-labelledby="inquiry-tab-general" hidden>
             <form class="modal-form" id="form-general-page">
               <input type="hidden" name="inquiry_type" value="General Inquiry" />
+              <input type="hidden" name="_subject" value="Viralytics: General Inquiry" />
+              <input type="text" name="_honey" class="form-honeypot" tabindex="-1" autocomplete="off" aria-hidden="true" />
 
               <div class="form-group">
                 <label for="gen-name" class="form-label">YOUR NAME *</label>
-                <input type="text" id="gen-name" name="name" class="form-input" placeholder="e.g. Marcus Vance" required />
+                <input type="text" id="gen-name" name="name" class="form-input" placeholder="e.g. Jordan Lee" required />
               </div>
 
               <div class="form-group">
@@ -167,10 +179,12 @@
           <div class="campaign-inquiry-panel is-active" data-panel="quote" role="tabpanel" aria-labelledby="inquiry-tab-quote">
             <form class="modal-form" id="form-campaign-page">
               <input type="hidden" name="inquiry_type" value="Campaign Quote" />
+              <input type="hidden" name="_subject" value="Viralytics: Campaign Quote" />
+              <input type="text" name="_honey" class="form-honeypot" tabindex="-1" autocomplete="off" aria-hidden="true" />
 
               <div class="form-group">
                 <label for="cp-name" class="form-label">YOUR NAME *</label>
-                <input type="text" id="cp-name" name="name" class="form-input" placeholder="e.g. Marcus Vance" required />
+                <input type="text" id="cp-name" name="name" class="form-input" placeholder="e.g. Jordan Lee" required />
               </div>
 
               <div class="form-group">
@@ -181,7 +195,7 @@
 
               <div class="form-group">
                 <label for="cp-company" class="form-label">COMPANY / BRAND</label>
-                <input type="text" id="cp-company" name="company" class="form-input" placeholder="e.g. Apex Media / SaaS Brand" />
+                <input type="text" id="cp-company" name="company" class="form-input" placeholder="Your brand or company" />
               </div>
 
               <div class="form-group">
@@ -205,6 +219,7 @@
                 <select id="cp-content" name="content_to_clip" class="form-select">
                   <option value="Podcast">Podcast</option>
                   <option value="Streams">Streams</option>
+                  <option value="Product demos">Product demos / screen recordings</option>
                   <option value="Long-form video">Long-form video</option>
                   <option value="Other">Other</option>
                 </select>
@@ -258,10 +273,12 @@
           <div class="campaign-inquiry-panel" data-panel="partnership" role="tabpanel" aria-labelledby="inquiry-tab-partnership" hidden>
             <form class="modal-form" id="form-partnership-page">
               <input type="hidden" name="inquiry_type" value="Partnership" />
+              <input type="hidden" name="_subject" value="Viralytics: Partnership" />
+              <input type="text" name="_honey" class="form-honeypot" tabindex="-1" autocomplete="off" aria-hidden="true" />
 
               <div class="form-group">
                 <label for="part-name" class="form-label">YOUR NAME *</label>
-                <input type="text" id="part-name" name="name" class="form-input" placeholder="e.g. Marcus Vance" required />
+                <input type="text" id="part-name" name="name" class="form-input" placeholder="e.g. Jordan Lee" required />
               </div>
 
               <div class="form-group">
@@ -271,7 +288,7 @@
 
               <div class="form-group">
                 <label for="part-company" class="form-label">COMPANY / ORGANIZATION</label>
-                <input type="text" id="part-company" name="company" class="form-input" placeholder="e.g. Apex Media" />
+                <input type="text" id="part-company" name="company" class="form-input" placeholder="Your company" />
               </div>
 
               <div class="form-group">
@@ -355,6 +372,8 @@
         </div>
       </div>
     </section>
+
+    </main>
 
     <script type="module" src="/src/campaign.js"></script>
   </body>

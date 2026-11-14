@@ -1,22 +1,34 @@
-// Mobile navigation toggle logic
+// Header behaviour shared by every page: mobile menu toggle + solid header on scroll.
 export function initMobileNav() {
+  const header = document.querySelector('header');
   const toggle = document.getElementById('mobile-nav-toggle');
   const navLinks = document.getElementById('nav-links');
+
+  if (header) {
+    const onScroll = () => header.classList.toggle('is-scrolled', window.scrollY > 20);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+  }
+
   if (!toggle || !navLinks) return;
 
-  toggle.addEventListener('click', () => {
-    const isOpen = navLinks.classList.toggle('is-open');
+  const setOpen = (isOpen) => {
+    navLinks.classList.toggle('is-open', isOpen);
     toggle.classList.toggle('is-active', isOpen);
     toggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
     document.body.style.overflow = isOpen ? 'hidden' : '';
+  };
+
+  toggle.addEventListener('click', () => setOpen(!navLinks.classList.contains('is-open')));
+
+  navLinks.querySelectorAll('a').forEach(link => {
+    link.addEventListener('click', () => setOpen(false));
   });
 
-  navLinks.querySelectorAll('.nav-link').forEach(link => {
-    link.addEventListener('click', () => {
-      navLinks.classList.remove('is-open');
-      toggle.classList.remove('is-active');
-      toggle.setAttribute('aria-expanded', 'false');
-      document.body.style.overflow = '';
-    });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && navLinks.classList.contains('is-open')) {
+      setOpen(false);
+      toggle.focus();
+    }
   });
 }

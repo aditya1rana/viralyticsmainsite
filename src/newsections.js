@@ -1,36 +1,8 @@
-// Wire-up for the new (mock / illustrative) UI sections added in this pass.
-// All data is placeholder. No real OAuth, payment, or view-tracking is wired up.
+// Homepage widgets: How-It-Works terminal tabs + footer accordions.
 
 export function initNewSections() {
-  initLogoMarquee();
   initTabSwitcher();
   initFooterAccordions();
-}
-
-/* --- Section 3: Trusted-by logo marquee (seamless infinite loop) --- */
-function initLogoMarquee() {
-  const track = document.getElementById('logo-marquee-track');
-  if (!track) return;
-
-  const slots = [
-    { src: '/assets/logos/logo_apex_1786957369371.jpg', alt: 'The Apex Podcast' },
-    { src: '/assets/logos/logo_aether_1786957389311.jpg', alt: 'Aether AI' },
-    { src: '/assets/logos/logo_kinetix_1786957529642.jpg', alt: 'Kinetix Apparel' },
-    { src: '/assets/logos/logo_sterling_1786957764228.jpg', alt: 'Sterling Capital' },
-    { src: '/assets/logos/logo_apex_1786957369371.jpg', alt: 'The Apex Podcast' },
-    { src: '/assets/logos/logo_aether_1786957389311.jpg', alt: 'Aether AI' },
-    { src: '/assets/logos/logo_kinetix_1786957529642.jpg', alt: 'Kinetix Apparel' },
-    { src: '/assets/logos/logo_sterling_1786957764228.jpg', alt: 'Sterling Capital' }
-  ];
-
-  const slotHTML = slots.map(s => `
-    <div class="logo-slot">
-      <img src="${s.src}" alt="${s.alt}" style="max-width: 80%; max-height: 60%; mix-blend-mode: screen; opacity: 0.8;" />
-    </div>
-  `).join('');
-
-  // Duplicate the band so translate3d(-50%) loops seamlessly.
-  track.innerHTML = slotHTML + slotHTML;
 }
 
 /* --- Section 5: Terminal mode-switch tabs --- */
@@ -56,7 +28,7 @@ function initTabSwitcher() {
       } else {
         p.classList.remove('is-active');
         // Hide after the fade-out transition resolves.
-        setTimeout(() => { p.hidden = true; }, 220);
+        setTimeout(() => { if (!p.classList.contains('is-active')) p.hidden = true; }, 220);
       }
     });
   }

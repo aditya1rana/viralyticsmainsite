@@ -1,11 +1,27 @@
 import { gsap } from 'gsap';
 
+// The custom cursor + particle trail only makes sense on a desktop with a real
+// mouse. On touch devices, narrow screens, or when the visitor asked for reduced
+// motion we leave the native cursor alone and never start the animation loop.
+export function wantsFancyPointer() {
+  return window.matchMedia('(pointer: fine) and (min-width: 1025px)').matches &&
+    !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
 export function initCursor() {
   const cursor = document.getElementById('custom-cursor');
   const cursorDot = document.getElementById('custom-cursor-dot');
   const canvas = document.getElementById('cursor-canvas');
   if (!cursor || !cursorDot || !canvas) return;
+  if (!wantsFancyPointer()) {
+    cursor.style.display = 'none';
+    cursorDot.style.display = 'none';
+    canvas.style.display = 'none';
+    return;
+  }
+  document.documentElement.classList.add('has-custom-cursor');
   const ctx = canvas.getContext('2d');
+  let rafId = null;
   
   let mouse = { x: 0, y: 0, targetX: 0, targetY: 0 };
   let particles = [];
@@ -20,6 +36,7 @@ export function initCursor() {
   window.addEventListener('mousemove', (e) => {
     mouse.targetX = e.clientX;
     mouse.targetY = e.clientY;
+    if (rafId === null) rafId = requestAnimationFrame(updateCursor);
   
     if (window.innerWidth >= 1024) {
       for (let i = 0; i < 3; i++) {
@@ -70,12 +87,19 @@ export function initCursor() {
       ctx.restore();
     }
   
-    requestAnimationFrame(updateCursor);
+    // Go idle once the ring has caught up and the trail has faded, so the page
+    // isn't repainting a full-screen canvas 60 times a second for nothing.
+    const settled = Math.abs(mouse.targetX - mouse.x) < 0.5 && Math.abs(mouse.targetY - mouse.y) < 0.5;
+    if (settled && particles.length === 0) {
+      rafId = null;
+      return;
+    }
+    rafId = requestAnimationFrame(updateCursor);
   }
-  updateCursor();
 }
 
 export function initMagneticButtons() {
+  if (!wantsFancyPointer()) return;
   const magneticBtns = document.querySelectorAll('.btn-magnet');
   const cursor = document.getElementById('custom-cursor');
   
