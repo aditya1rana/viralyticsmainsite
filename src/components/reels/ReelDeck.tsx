@@ -6,7 +6,6 @@ import { PlatformIcon } from "@/components/brand/PlatformIcon";
 import { Timecode } from "@/components/visual/Timecode";
 import { reelSrc, type Reel } from "@/content/reels";
 
-const platformIcon = { instagram: "instagram", youtube: "shorts", tiktok: "tiktok" } as const;
 const platformName = { instagram: "Instagram Reels", youtube: "YouTube Shorts", tiktok: "TikTok" } as const;
 const ease = [0.16, 1, 0.3, 1] as const;
 /** How long each clip is shown before the deck moves on. */
@@ -114,10 +113,6 @@ export function ReelDeck({ reels, className = "" }: { reels: Reel[]; className?:
                 className="pointer-events-none h-full w-full select-none object-cover"
                 onContextMenu={(e) => e.preventDefault()}
               />
-              {/* platform badge */}
-              <span className="pointer-events-none absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-full bg-ink/45 text-white backdrop-blur-md">
-                <PlatformIcon name={platformIcon[r.platform]} className="h-4 w-4" title={platformName[r.platform]} />
-              </span>
               {active && <span className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-ink/50 to-transparent" />}
             </motion.div>
           );
@@ -125,25 +120,7 @@ export function ReelDeck({ reels, className = "" }: { reels: Reel[]; className?:
 
       </div>
 
-      {/* Selector */}
-      <div className="mt-6 flex flex-wrap justify-center gap-1.5" role="tablist" aria-label="Choose a clip">
-        {reels.map((r, i) => (
-          <button
-            key={r.id}
-            type="button"
-            role="tab"
-            aria-selected={i === index}
-            aria-label={`Clip ${i + 1} of ${n}, ${platformName[r.platform]}`}
-            onClick={() => setIndex(i)}
-            className={`grid h-9 w-9 place-items-center rounded-lg border transition-all duration-300 ${
-              i === index ? "border-bone bg-bone text-ink" : "border-line-2 bg-ink/50 text-mute hover:border-bone/40 hover:text-bone"
-            }`}
-          >
-            <PlatformIcon name={platformIcon[r.platform]} className="h-3.5 w-3.5" />
-          </button>
-        ))}
-      </div>
-      <p className="mt-4 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-center text-sm text-mute">
+      <p className="mt-6 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-center text-sm text-mute">
         Cross-posted by our clippers on
         <span className="inline-flex items-center gap-1.5 text-bone">
           <PlatformIcon name="instagram" className="h-3.5 w-3.5" /> Reels

@@ -13,14 +13,15 @@ export type Reel = {
   source: string;
 };
 
+// Order matters: the two snowy-car clips (DfuKpqcAYNw, 4nQOEEihsno) sit four apart so they never play back to back.
 export const reels: Reel[] = [
   { id: "DfuKpqcAYNw", platform: "instagram", source: "https://www.instagram.com/reel/DfuKpqcAYNw/" },
-  { id: "4nQOEEihsno", platform: "youtube", source: "https://youtube.com/shorts/4nQOEEihsno" },
   { id: "DdIJ6MSoIkF", platform: "instagram", source: "https://www.instagram.com/reel/DdIJ6MSoIkF/" },
   { id: "9l9sIzxbXtc", platform: "youtube", source: "https://youtube.com/shorts/9l9sIzxbXtc" },
+  { id: "DfsYfRcT119", platform: "instagram", source: "https://www.instagram.com/p/DfsYfRcT119/" },
+  { id: "4nQOEEihsno", platform: "youtube", source: "https://youtube.com/shorts/4nQOEEihsno" },
   { id: "DfuMayRgJrH", platform: "instagram", source: "https://www.instagram.com/reel/DfuMayRgJrH/" },
   { id: "fM1OMxITAMo", platform: "youtube", source: "https://youtube.com/shorts/fM1OMxITAMo" },
-  { id: "DfsYfRcT119", platform: "instagram", source: "https://www.instagram.com/p/DfsYfRcT119/" },
   { id: "gNOmRSvGd3c", platform: "youtube", source: "https://youtube.com/shorts/gNOmRSvGd3c" },
 ];
 
