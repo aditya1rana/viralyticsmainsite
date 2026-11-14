@@ -1,0 +1,47 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { DocPage } from "@/components/ui/DocPage";
+import { site } from "@/lib/site";
+
+export const metadata: Metadata = {
+  title: "Cookie policy",
+  description: "Viralytics does not use analytics or advertising cookies.",
+  alternates: { canonical: "/cookies" },
+};
+
+export default function CookiesPage() {
+  return (
+    <DocPage
+      eyebrow="Legal"
+      title="Cookie policy"
+      intro="Short version: we don't track you. No analytics, no advertising cookies, no cookie banner needed."
+      updated={site.policyUpdated}
+      toc={[
+        { id: "our-site", label: "On our site" },
+        { id: "third-party", label: "Third-party pages" },
+        { id: "control", label: "Your controls" },
+      ]}
+      crumbs={[{ label: "Cookie policy", href: "/cookies" }]}
+      related={[{ label: "Privacy policy", href: "/privacy" }]}
+    >
+      <h2 id="our-site" className="!mt-0">On our site</h2>
+      <p>
+        This website does not set analytics, advertising or tracking cookies, and does not use third-party tracking
+        pixels. If we ever add cookies that aren&apos;t strictly necessary, we&apos;ll update this policy and ask for
+        your consent first where the law requires it.
+      </p>
+
+      <h2 id="third-party">Third-party pages</h2>
+      <p>
+        When you follow links to other services — for example our Cal.com booking page, our Discord server, or social
+        platforms — those services may set their own cookies under their own policies.
+      </p>
+
+      <h2 id="control">Your controls</h2>
+      <p>
+        You can block or delete cookies in your browser settings at any time. For anything else, see our{" "}
+        <Link href="/privacy">privacy policy</Link> or email <a href={`mailto:${site.email}`}>{site.email}</a>.
+      </p>
+    </DocPage>
+  );
+}
