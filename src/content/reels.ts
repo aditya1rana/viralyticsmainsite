@@ -2,8 +2,8 @@
  * Real clips published by Viralytics clippers, self-hosted so they can autoplay
  * cleanly (muted, looping, no platform chrome, not clickable).
  *
- * To add one: put `<id>.mp4` (540x960, H.264, no audio) and `<id>.jpg` (poster)
- * in public/reels/, then add an entry below. `source` is kept for your records only;
+ * To add one: put `<id>.mp4` (540x960, ~6s, H.264, no audio), `<id>-sm.mp4` (360x640, ~5s)
+ * and `<id>.jpg` (poster) in public/reels/, then add an entry below. `source` is kept for your records only;
  * it is never rendered or linked on the site.
  */
 export type Reel = {
@@ -25,4 +25,8 @@ export const reels: Reel[] = [
   { id: "gNOmRSvGd3c", platform: "youtube", source: "https://youtube.com/shorts/gNOmRSvGd3c" },
 ];
 
-export const reelSrc = (r: Reel) => ({ video: `/reels/${r.id}.mp4`, poster: `/reels/${r.id}.jpg` });
+/** `small` picks the 360p, 5-second phone encode; the full file is 540p, 6 seconds. */
+export const reelSrc = (r: Reel, small = false) => ({
+  video: `/reels/${r.id}${small ? "-sm" : ""}.mp4`,
+  poster: `/reels/${r.id}.jpg`,
+});

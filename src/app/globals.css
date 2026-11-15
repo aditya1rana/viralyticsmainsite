@@ -304,17 +304,28 @@ body {
 .flow-x, .flow-y { position: relative; overflow: hidden; }
 .flow-x { height: 1px; background: linear-gradient(90deg, transparent, var(--line-2) 20%, var(--line-2) 80%, transparent); }
 .flow-y { width: 1px; background: linear-gradient(180deg, transparent, var(--line-2) 10%, var(--line-2) 90%, transparent); }
+/* The travelling dot is a gradient on a full-size pseudo-element moved with transform
+   (compositor-only), not by animating left/top, which would force layout every frame. */
 .flow-x::after, .flow-y::after {
   content: "";
   position: absolute;
-  border-radius: 999px;
-  background: var(--signal);
-  box-shadow: 0 0 12px 2px rgba(255, 90, 31, 0.7);
+  inset: 0;
+  will-change: transform;
 }
-.flow-x::after { top: -2px; left: -10%; width: 22px; height: 5px; animation: flow-x 1.8s linear infinite; }
-.flow-y::after { left: -2px; top: -10%; width: 5px; height: 22px; animation: flow-y 2.4s linear infinite; }
-@keyframes flow-x { to { left: 110%; } }
-@keyframes flow-y { to { top: 110%; } }
+.flow-x::after {
+  top: -2px; bottom: -2px;
+  background: radial-gradient(closest-side, var(--signal), rgba(255, 90, 31, 0) ) no-repeat;
+  background-size: 26px 100%;
+  animation: flow-x 1.8s linear infinite;
+}
+.flow-y::after {
+  left: -2px; right: -2px;
+  background: radial-gradient(closest-side, var(--signal), rgba(255, 90, 31, 0) ) no-repeat;
+  background-size: 100% 26px;
+  animation: flow-y 2.4s linear infinite;
+}
+@keyframes flow-x { from { transform: translateX(-30px); } to { transform: translateX(100%); } }
+@keyframes flow-y { from { transform: translateY(-30px); } to { transform: translateY(100%); } }
 
 /* Highlighted segments on a long-form timeline light up in turn. */
 .seg-pulse { animation: seg-pulse 6s ease-in-out infinite; }
@@ -345,3 +356,20 @@ body {
   .flow-x::after, .flow-y::after, .seg-pulse, .clip-rise, .node-ping, .path-draw { animation: none; }
   .clip-rise { opacity: 1; }
 }
+
+/* ───────────────────────── Lite mode (phones, slow devices, Data Saver) ─────────────────────────
+   Set on <html> before first paint by LITE_SCRIPT. Drops effects that cost the most on weak GPUs:
+   3D flying frames, full-screen grain, backdrop blur, and paint-heavy looping animations. */
+.lite .tunnel { display: none; }
+.lite .grain::after { display: none; }
+.lite *, .lite *::before, .lite *::after { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+.lite .wave-bar,
+.lite .node-ping,
+.lite .seg-pulse,
+.lite .path-draw { animation: none !important; }
+.lite .wave-bar { transform: scaleY(0.7); }
+
+/* Off-screen sections: freeze CSS animations (set by <AnimationGate />). */
+[data-offscreen] *,
+[data-offscreen] *::before,
+[data-offscreen] *::after { animation-play-state: paused !important; }

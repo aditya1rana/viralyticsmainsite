@@ -18,6 +18,9 @@ export function NetworkCanvas({ nodes = 1000, className = "" }: { nodes?: number
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // Lite mode (phones / slow devices): fewer nodes, 1x pixel ratio, ~30 fps.
+    const lite = document.documentElement.classList.contains("lite");
+    const count = lite ? Math.min(nodes, 420) : nodes;
 
     let w = 0;
     let h = 0;
@@ -31,7 +34,7 @@ export function NetworkCanvas({ nodes = 1000, className = "" }: { nodes?: number
 
     const layout = () => {
       const rect = canvas.getBoundingClientRect();
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = lite ? 1 : Math.min(window.devicePixelRatio || 1, 2);
       w = rect.width;
       h = rect.height;
       canvas.width = Math.round(w * dpr);
@@ -53,8 +56,8 @@ export function NetworkCanvas({ nodes = 1000, className = "" }: { nodes?: number
       const rx = vertical ? w * 0.46 : w * 0.29;
       const ry = vertical ? h * 0.33 : h * 0.44;
       const golden = Math.PI * (3 - Math.sqrt(5));
-      dots = Array.from({ length: nodes }, (_, i) => {
-        const r = Math.sqrt((i + 0.5) / nodes);
+      dots = Array.from({ length: count }, (_, i) => {
+        const r = Math.sqrt((i + 0.5) / count);
         const a = i * golden;
         return { x: cx + Math.cos(a) * r * rx, y: cy + Math.sin(a) * r * ry, heat: 0 };
       });
@@ -144,6 +147,10 @@ export function NetworkCanvas({ nodes = 1000, className = "" }: { nodes?: number
     let acc = 0;
 
     const frame = (now: number) => {
+      if (lite && now - last < 32) {
+        if (running) raf = requestAnimationFrame(frame);
+        return;
+      }
       const dt = Math.min((now - last) / 16.67, 3);
       last = now;
       acc += dt;

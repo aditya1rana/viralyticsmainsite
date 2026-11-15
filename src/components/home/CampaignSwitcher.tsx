@@ -6,6 +6,7 @@ import { ArrowRight } from "lucide-react";
 import { useState } from "react";
 import { campaigns, type CampaignModel } from "@/content/campaigns";
 import { ClipTile } from "@/components/visual/ClipTile";
+import { useLite } from "@/lib/lite";
 
 
 /* ── Model diagrams: each one shows what actually happens to the content ── */
@@ -133,7 +134,9 @@ function EndToEndDiagram({ reduce, steps }: { reduce: boolean; steps: string[] }
 }
 
 function Diagram({ model }: { model: CampaignModel }) {
-  const reduce = !!useReducedMotion();
+  // Looping diagrams are paused on phones and slow devices.
+  const lite = useLite();
+  const reduce = !!useReducedMotion() || lite;
   if (model.slug === "reposting") return <RepostingDiagram reduce={reduce} />;
   if (model.slug === "creative-clipping") return <CreativeDiagram reduce={reduce} />;
   return <EndToEndDiagram reduce={reduce} steps={model.weHandle} />;

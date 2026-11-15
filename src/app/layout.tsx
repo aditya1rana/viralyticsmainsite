@@ -4,6 +4,8 @@ import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { DiscordLive } from "@/components/DiscordLive";
 import { site } from "@/lib/site";
+import { LITE_SCRIPT } from "@/lib/liteScript";
+import { AnimationGate } from "@/components/AnimationGate";
 import "./globals.css";
 
 const archivo = Archivo({
@@ -78,8 +80,10 @@ const orgJsonLd = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${archivo.variable} ${instrument.variable} ${geistMono.variable} antialiased`}>
+    <html lang="en" suppressHydrationWarning className={`${archivo.variable} ${instrument.variable} ${geistMono.variable} antialiased`}>
       <body className="grain flex min-h-dvh flex-col">
+        {/* Decide lite mode before first paint so phones never start the heavy effects. */}
+        <script dangerouslySetInnerHTML={{ __html: LITE_SCRIPT }} />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd) }}
@@ -89,6 +93,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           {children}
         </main>
         <Footer />
+        <AnimationGate />
       </body>
     </html>
   );

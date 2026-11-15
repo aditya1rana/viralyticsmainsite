@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { PlatformIcon } from "@/components/brand/PlatformIcon";
 import { Timecode } from "@/components/visual/Timecode";
 import { reelSrc, type Reel } from "@/content/reels";
+import { useLite, useSaveData } from "@/lib/lite";
 
 const platformName = { instagram: "Instagram Reels", youtube: "YouTube Shorts", tiktok: "TikTok" } as const;
 const ease = [0.16, 1, 0.3, 1] as const;
@@ -20,13 +21,19 @@ function wrap(d: number, n: number) {
 /**
  * One reel at a time: the active clip plays muted for a few seconds, neighbours peek
  * behind it, and the deck advances on its own. Clips can't be opened or paused.
+ *
+ * Performance: only the active card mounts a <video> (one decoder at a time); the others
+ * are still poster images. Phones and slow devices get the 360p encode; Data Saver gets
+ * posters only.
  */
 export function ReelDeck({ reels, className = "" }: { reels: Reel[]; className?: string }) {
   const reduce = useReducedMotion();
   const [index, setIndex] = useState(0);
   const [inView, setInView] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
-  const videos = useRef<(HTMLVideoElement | null)[]>([]);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const lite = useLite();
+  const saveData = useSaveData();
   const n = reels.length;
 
   const next = useCallback(() => setIndex((i) => (i + 1) % n), [n]);
@@ -40,22 +47,15 @@ export function ReelDeck({ reels, className = "" }: { reels: Reel[]; className?:
     return () => io.disconnect();
   }, []);
 
-  // Play the active clip, pause the rest, warm up the next one, advance after CLIP_MS.
+  // Play the active clip while on screen; advance after CLIP_MS.
   useEffect(() => {
-    const upcoming = (index + 1) % n;
-    videos.current.forEach((v, i) => {
-      if (!v) return;
+    const v = videoRef.current;
+    if (v) {
       v.muted = true;
       v.defaultMuted = true;
-      if (i === upcoming) v.preload = "auto";
-      if (i !== index || !inView) {
-        v.pause();
-        return;
-      }
-      v.preload = "auto";
-      v.currentTime = 0;
-      v.play().catch(() => {});
-    });
+      if (inView) v.play().catch(() => {});
+      else v.pause();
+    }
     if (!inView || n < 2) return;
     const timer = window.setTimeout(next, CLIP_MS);
     return () => clearTimeout(timer);
@@ -80,7 +80,7 @@ export function ReelDeck({ reels, className = "" }: { reels: Reel[]; className?:
           const pos = Math.max(-1.2, Math.min(1.2, d));
           const active = d === 0;
           const visible = Math.abs(d) <= 1;
-          const { video, poster } = reelSrc(r);
+          const { video, poster } = reelSrc(r, lite);
           return (
             <motion.div
               key={r.id}
@@ -90,28 +90,39 @@ export function ReelDeck({ reels, className = "" }: { reels: Reel[]; className?:
                 x: reduce ? `${pos * 100}%` : `${pos * 58}%`,
                 rotate: reduce ? 0 : pos * 7,
                 scale: active ? 1 : 0.84,
-                opacity: visible ? (active ? 1 : 0.55) : 0,
-                filter: active ? "brightness(1)" : "brightness(0.55)",
+                opacity: visible ? 1 : 0,
               }}
-              transition={{ duration: reduce ? 0 : 0.8, ease }}
+              transition={{ duration: reduce ? 0 : 0.7, ease }}
               style={{ zIndex: 10 - Math.abs(d) }}
-              className="absolute inset-0 overflow-hidden rounded-[22px] border border-line-2 bg-panel shadow-[0_40px_100px_-30px_rgba(0,0,0,0.9)]"
+              className={`absolute inset-0 overflow-hidden rounded-[22px] border border-line-2 bg-panel ${
+                lite ? "" : "shadow-[0_40px_100px_-30px_rgba(0,0,0,0.9)]"
+              }`}
               onClick={() => !active && visible && setIndex(i)}
             >
-              <video
-                ref={(el) => {
-                  videos.current[i] = el;
-                }}
-                src={video}
-                poster={poster}
-                muted
-                playsInline
-                preload={visible ? "metadata" : "none"}
-                disablePictureInPicture
-                disableRemotePlayback
-                tabIndex={-1}
-                className="pointer-events-none h-full w-full select-none object-cover"
-                onContextMenu={(e) => e.preventDefault()}
+              {active && !saveData ? (
+                <video
+                  key={video}
+                  ref={videoRef}
+                  src={video}
+                  poster={poster}
+                  muted
+                  playsInline
+                  autoPlay={inView}
+                  preload="auto"
+                  disablePictureInPicture
+                  disableRemotePlayback
+                  tabIndex={-1}
+                  className="pointer-events-none h-full w-full select-none object-cover"
+                  onContextMenu={(e) => e.preventDefault()}
+                />
+              ) : visible || i === (index + 1) % n ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={poster} alt="" draggable={false} decoding="async" className="pointer-events-none h-full w-full select-none object-cover" />
+              ) : null}
+              {/* Cheap dimming for side cards (no CSS filter on video layers). */}
+              <span
+                aria-hidden
+                className={`pointer-events-none absolute inset-0 bg-ink transition-opacity duration-700 ${active ? "opacity-0" : "opacity-60"}`}
               />
               {active && <span className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-ink/50 to-transparent" />}
             </motion.div>
