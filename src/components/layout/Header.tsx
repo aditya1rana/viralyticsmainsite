@@ -79,7 +79,13 @@ export function Header({ discord }: { discord: ReactNode }) {
           </nav>
 
           <div className="flex items-center gap-2">
-            <div className="hidden md:block">{discord}</div>
+            {discord}
+            <Link
+              href="/contact"
+              className="hidden h-11 items-center rounded-full border border-line-2 px-4 text-[0.9rem] text-bone transition-colors hover:border-bone/40 xl:inline-flex"
+            >
+              Send an inquiry
+            </Link>
             <div className="hidden sm:block">
               <Button href={site.bookingUrl}>Book a call</Button>
             </div>
@@ -128,6 +134,9 @@ export function Header({ discord }: { discord: ReactNode }) {
               <div className="mt-8 flex flex-col gap-3">
                 <Button href={site.bookingUrl} size="lg">
                   Book a strategy call
+                </Button>
+                <Button href="/contact" variant="ghost" size="lg" arrow={false}>
+                  Send an inquiry
                 </Button>
                 <Button href={site.discordUrl} variant="ghost" size="lg">
                   Join the clipper Discord

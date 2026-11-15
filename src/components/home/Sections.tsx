@@ -8,6 +8,7 @@ import { Counter } from "@/components/ui/Counter";
 import { Reveal, StaggerWords } from "@/components/ui/Reveal";
 import { Container, Eyebrow, SectionHeading } from "@/components/ui/Section";
 import { NetworkCanvas } from "./NetworkCanvas";
+import { TrackerDemo } from "@/components/visual/TrackerDemo";
 import { ClippingLoop, DistributionLoop } from "@/components/visual/ServiceLoops";
 import { solutions } from "@/content/solutions";
 import { site } from "@/lib/site";
@@ -181,13 +182,6 @@ export function PlatformsBand() {
 
 /* ─────────────── Performance & verification ─────────────── */
 export function PerformanceSection() {
-  const rows: { p: Platform; status: string; w: number }[] = [
-    { p: "instagram", status: "Approved", w: 82 },
-    { p: "tiktok", status: "Approved", w: 64 },
-    { p: "shorts", status: "In review", w: 38 },
-    { p: "instagram", status: "Approved", w: 55 },
-    { p: "tiktok", status: "Not eligible", w: 0 },
-  ];
   const checks = [
     { t: "Follows the brief", d: "The submission matches the campaign's content, caption and tagging rules." },
     { t: "Published where agreed", d: "Posted on an approved platform, inside the campaign window." },
@@ -225,64 +219,7 @@ export function PerformanceSection() {
           </div>
 
           <Reveal delay={0.12} className="lg:col-span-7">
-            <div className="overflow-hidden rounded-3xl border border-line bg-panel shadow-[0_40px_120px_-40px_rgba(255,90,31,0.25)]">
-              <div className="flex items-center justify-between border-b border-line px-5 py-4">
-                <div className="flex items-center gap-3">
-                  <span className="flex gap-1.5" aria-hidden>
-                    <span className="h-2.5 w-2.5 rounded-full bg-bone/15" />
-                    <span className="h-2.5 w-2.5 rounded-full bg-bone/15" />
-                    <span className="h-2.5 w-2.5 rounded-full bg-bone/15" />
-                  </span>
-                  <span className="label text-mute">Campaign tracker</span>
-                </div>
-                <span className="label rounded-full border border-line-2 px-2.5 py-1 text-dim">Illustration</span>
-              </div>
-              <div className="grid grid-cols-3 gap-px bg-line">
-                {["Submissions", "Platforms", "Eligible views"].map((k) => (
-                  <div key={k} className="bg-panel px-5 py-5">
-                    <p className="label text-dim">{k}</p>
-                    <div className="mt-3 h-6 w-3/5 rounded bg-bone/[0.07]" aria-hidden />
-                  </div>
-                ))}
-              </div>
-              <div className="p-5">
-                <div className="label grid grid-cols-[1fr_auto] gap-4 border-b border-line pb-3 text-dim sm:grid-cols-[150px_1fr_110px]">
-                  <span>Submission</span>
-                  <span className="hidden sm:block">Eligible views</span>
-                  <span className="text-right">Status</span>
-                </div>
-                <ul>
-                  {rows.map((r, i) => (
-                    <li key={i} className="grid grid-cols-[1fr_auto] items-center gap-4 border-b border-line py-3.5 last:border-0 sm:grid-cols-[150px_1fr_110px]">
-                      <span className="flex items-center gap-3">
-                        <span className="grid h-8 w-8 place-items-center rounded-lg bg-bone/[0.06] text-bone/80">
-                          <PlatformIcon name={r.p} className="h-3.5 w-3.5" />
-                        </span>
-                        <span className="h-2 w-16 rounded-full bg-bone/10" aria-hidden />
-                      </span>
-                      <span className="hidden h-1.5 overflow-hidden rounded-full bg-bone/[0.06] sm:block" aria-hidden>
-                        <span className="block h-full rounded-full bg-gradient-to-r from-blood to-signal" style={{ width: `${r.w}%` }} />
-                      </span>
-                      <span
-                        className={`label justify-self-end whitespace-nowrap rounded-full px-2.5 py-1 ${
-                          r.status === "Approved"
-                            ? "bg-[#3ddc84]/10 text-[#3ddc84]"
-                            : r.status === "In review"
-                              ? "bg-flare/10 text-flare"
-                              : "bg-bone/[0.06] text-dim"
-                        }`}
-                      >
-                        {r.status}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <p className="border-t border-line px-5 py-4 text-sm text-dim">
-                Illustrative interface. Budgets, CPM rates, minimum views, payout caps and eligibility rules are set per
-                campaign.
-              </p>
-            </div>
+            <TrackerDemo />
           </Reveal>
         </div>
       </Container>

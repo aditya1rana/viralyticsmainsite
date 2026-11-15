@@ -20,7 +20,7 @@ async function InlineInner() {
 
 async function LinkInner() {
   const stats = await getDiscordStats();
-  return <span className="tabular-nums text-dim">{stats ? fmt(stats.members) : site.clippersLabel}</span>;
+  return <span className="hidden tabular-nums text-dim sm:inline">{stats ? fmt(stats.members) : site.clippersLabel}</span>;
 }
 
 /** Live Discord numbers (public invite API, refreshed every few minutes). Falls back to the static figure. */
@@ -39,11 +39,12 @@ export function DiscordLive({ variant = "link", className = "" }: { variant?: "l
       href={site.discordUrl}
       target="_blank"
       rel="noopener noreferrer"
-      className={`inline-flex h-11 items-center gap-2 px-2 text-[0.9rem] text-mute transition-colors hover:text-bone ${className}`}
+      aria-label="Join the Viralytics Discord"
+      className={`inline-flex h-11 items-center gap-2 rounded-full border border-line-2 px-3.5 text-[0.9rem] text-mute transition-colors hover:text-bone sm:border-transparent sm:px-2 ${className}`}
     >
-      <PlatformIcon name="discord" className="h-4 w-4" />
-      <span>Discord</span>
-      <Suspense fallback={<span className="text-dim">{site.clippersLabel}</span>}>
+      <PlatformIcon name="discord" className="h-4 w-4 text-[#8b93ff] sm:text-current" />
+      <span className="text-bone sm:text-inherit">Discord</span>
+      <Suspense fallback={<span className="hidden text-dim sm:inline">{site.clippersLabel}</span>}>
         <LinkInner />
       </Suspense>
     </a>

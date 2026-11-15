@@ -369,7 +369,10 @@ body {
 .lite .path-draw { animation: none !important; }
 .lite .wave-bar { transform: scaleY(0.7); }
 
-/* Off-screen sections: freeze CSS animations (set by <AnimationGate />). */
-[data-offscreen] *,
-[data-offscreen] *::before,
-[data-offscreen] *::after { animation-play-state: paused !important; }
+/* Off-screen sections skip rendering entirely, including their looping CSS animations.
+   The hero (first section) is always rendered. Intrinsic size keeps the scrollbar stable. */
+main > section:not(:first-child),
+footer {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 900px;
+}

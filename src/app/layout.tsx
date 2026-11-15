@@ -5,7 +5,6 @@ import { Footer } from "@/components/layout/Footer";
 import { DiscordLive } from "@/components/DiscordLive";
 import { site } from "@/lib/site";
 import { LITE_SCRIPT } from "@/lib/liteScript";
-import { AnimationGate } from "@/components/AnimationGate";
 import "./globals.css";
 
 const archivo = Archivo({
@@ -93,7 +92,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           {children}
         </main>
         <Footer />
-        <AnimationGate />
       </body>
     </html>
   );

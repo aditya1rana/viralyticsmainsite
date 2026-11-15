@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import type { CSSProperties } from "react";
 import { ClipTile } from "@/components/visual/ClipTile";
 import { LiveClipperCount } from "@/components/DiscordLive";
@@ -87,9 +89,15 @@ export function Hero() {
             <Button href={site.bookingUrl} size="lg" className="w-full sm:w-auto">
               Book a strategy call
             </Button>
-            <Button href="/services" variant="ghost" size="lg" arrow={false} className="w-full sm:w-auto">
-              Explore our services
+            <Button href="/contact" variant="ghost" size="lg" arrow={false} className="w-full sm:w-auto">
+              Send an inquiry
             </Button>
+          </Reveal>
+          <Reveal delay={0.6} className="mt-5">
+            <Link href="/services" className="group inline-flex items-center gap-2 text-[0.95rem] text-mute hover:text-bone">
+              or explore our services
+              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+            </Link>
           </Reveal>
 
           <Reveal delay={0.7} y={0} className="mt-12">
