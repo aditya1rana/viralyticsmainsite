@@ -40,3 +40,4 @@ request fails, the form shows an error with a pre-filled email link — it never
 (no analytics cookies, FormSubmit, Cal.com, Discord, Gmail). Have them reviewed by a lawyer for your jurisdiction before
 relying on them.
 
+
