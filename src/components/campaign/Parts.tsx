@@ -1,10 +1,9 @@
 import Link from "next/link";
 import { CircleCheck, Lock } from "lucide-react";
-import { Leaderboard } from "@/components/earn/Feeds";
 import { Meter } from "@/components/earn/Meter";
 import { SignInButton } from "@/components/earn/ViewerChip";
 import { JoinCampaignForm, JoinOpenForm } from "@/components/app/CampaignForms";
-import { getLeaderboard, type CampaignDetail } from "@/lib/server/campaigns";
+import type { CampaignDetail } from "@/lib/server/campaigns";
 import { getViewer } from "@/lib/server/auth";
 import { hasJoined, joinState } from "@/lib/server/clipper";
 import { audienceLabel, nicheLabel, platformInfo } from "@/lib/platforms";
@@ -81,12 +80,6 @@ export function PayoutTiles({ c }: { c: CampaignDetail }) {
 }
 
 /** Top clippers in one campaign by approved views. Only shown to clippers who joined it. */
-export async function CampaignLeaders({ id, me }: { id: string; me?: string }) {
-  const rows = await getLeaderboard({ campaignId: id, take: 25 }).catch(() => []);
-  return <Leaderboard rows={rows} me={me} empty="No approved clips yet. The first approved clip takes the top spot." />;
-}
-
-/** What joining unlocks, shown where the locked sections would be. */
 export function LockedNote({ className = "" }: { className?: string }) {
   return (
     <div className={`flex items-start gap-4 rounded-2xl border border-dashed border-line-2 bg-ink/40 p-5 ${className}`}>
@@ -96,7 +89,7 @@ export function LockedNote({ className = "" }: { className?: string }) {
       <div>
         <p className="font-medium text-bone">Join to see the rest</p>
         <p className="mt-1 text-[0.9375rem] leading-relaxed text-mute">
-          Posting instructions, rules, hashtags and the campaign leaderboard open up once you&apos;re in. Your clips, views and earnings here are only ever shown to you.
+          Posting instructions, rules and hashtags open up once you&apos;re in. Your clips, views and earnings here are only ever shown to you.
         </p>
       </div>
     </div>
@@ -114,7 +107,7 @@ export async function PublicLock({ id }: { id: string }) {
       </span>
       <span>
         <span className="block font-medium text-bone">You&apos;re in this campaign</span>
-        <span className="mt-0.5 block text-[0.9375rem] text-mute">Open it in your dashboard for the posting instructions, rules and leaderboard.</span>
+        <span className="mt-0.5 block text-[0.9375rem] text-mute">Open it in your dashboard for the posting instructions and rules.</span>
       </span>
     </Link>
   );
@@ -191,7 +184,7 @@ export async function ActionPanel({ c, here }: { c: CampaignDetail; here: string
             </Link>
             {!inApp && (
               <Link href={`/app/campaigns/${c.id}`} className="inline-flex h-11 items-center justify-center rounded-full border border-line-2 px-5 text-[0.9375rem] text-bone hover:border-bone/40">
-                Rules and leaderboard
+                Rules
               </Link>
             )}
           </div>
@@ -215,7 +208,7 @@ export async function ActionPanel({ c, here }: { c: CampaignDetail; here: string
     return (
       <div>
         <h3 className="font-medium text-bone">Join this campaign</h3>
-        <p className="mb-4 mt-1 text-[0.9375rem] text-mute">No accounts needed. Join to unlock the rules and leaderboard, then submit clips from any of your pages.</p>
+        <p className="mb-4 mt-1 text-[0.9375rem] text-mute">No accounts needed. Join to unlock the rules, then submit clips from any of your pages.</p>
         <JoinOpenForm campaignId={c.id} />
       </div>
     );
@@ -224,7 +217,7 @@ export async function ActionPanel({ c, here }: { c: CampaignDetail; here: string
   return (
     <div>
       <h3 className="font-medium text-bone">{waiting ? "Waiting for the team" : "Join with your accounts"}</h3>
-      {waiting && <p className="mb-3 mt-1 text-[0.9375rem] text-mute">The team is checking your accounts. Once one is approved, the rules, leaderboard and clip submission open up.</p>}
+      {waiting && <p className="mb-3 mt-1 text-[0.9375rem] text-mute">The team is checking your accounts. Once one is approved, the rules and clip submission open up.</p>}
       <div className="mt-2">
         <JoinCampaignForm campaignId={c.id} accounts={state.accounts} manual={state.applicationMode === "MANUAL"} maxAccounts={state.maxAccounts} />
       </div>

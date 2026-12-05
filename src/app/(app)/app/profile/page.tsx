@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireViewer } from "@/lib/server/auth";
-import { dashboard, myAccounts, myCampaigns, myRank } from "@/lib/server/clipper";
+import { dashboard, myAccounts, myCampaigns } from "@/lib/server/clipper";
 import { clipsPerDay } from "@/lib/server/analytics";
 import { Panel } from "@/components/app/Shell";
 import { ProfileCard, SplitStat } from "@/components/app/Cards";
@@ -15,7 +15,7 @@ export const metadata = { title: "Profile" };
 
 export default async function Profile() {
   const viewer = await requireViewer("/app/profile");
-  const [d, campaigns, accounts, rank, perDay] = await Promise.all([dashboard(viewer.id), myCampaigns(viewer.id), myAccounts(viewer.id), myRank(viewer.id), clipsPerDay({ userId: viewer.id })]);
+  const [d, campaigns, accounts, perDay] = await Promise.all([dashboard(viewer.id), myCampaigns(viewer.id), myAccounts(viewer.id), clipsPerDay({ userId: viewer.id })]);
   const lp = d.levelProgress;
   const earnings = [
     { l: "Lifetime", v: d.estimated },
@@ -28,10 +28,7 @@ export default async function Profile() {
       <h1 className="sr-only">Your profile</h1>
       <ProfileCard viewer={viewer} d={d}>
         <div className="w-full rounded-2xl border border-line bg-ink/55 p-4 sm:w-[240px]">
-          <div className="flex items-baseline justify-between">
-            <p className="display text-[1.35rem] text-bone">Level {d.level}</p>
-            <p className="text-[0.85rem] text-mute">{rank ? `#${rank.rank} of ${whole(rank.of)}` : "Unranked"}</p>
-          </div>
+          <p className="display text-[1.35rem] text-bone">Level {d.level}</p>
           <p className="mt-1 text-[0.85rem] tabular-nums text-mute">
             {whole(lp.into)} / {whole(lp.needed)} XP to level {d.level + 1}
           </p>

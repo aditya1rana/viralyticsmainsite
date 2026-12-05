@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { notFound, redirect } from "next/navigation";
 import { db } from "./db";
-import { adminIds, guildId } from "./env";
+import { guildId, isAdminId } from "./env";
 import { readSessionUserId } from "./session";
 
 export type Viewer = {
@@ -29,7 +29,7 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
     name: user.globalName || user.username,
     username: user.username,
     avatarUrl: user.avatarUrl,
-    isAdmin: adminIds().has(user.id),
+    isAdmin: isAdminId(user.id),
     isMember: Boolean(member && !member.hasLeft),
   };
 });
@@ -40,10 +40,12 @@ export async function requireViewer(next = "/app"): Promise<Viewer> {
   return viewer;
 }
 
-/** Admin pages answer 404 to everyone else, so their existence isn't advertised. */
+/**
+ * Admin pages and actions answer 404 to everyone else, signed in or not, so the admin area is never
+ * advertised (no sign-in redirect either). Every page, the layout and every server action check it.
+ */
 export async function requireAdmin(): Promise<Viewer> {
   const viewer = await getViewer();
-  if (!viewer) redirect("/login?next=/admin");
-  if (!viewer.isAdmin) notFound();
+  if (!viewer || !viewer.isAdmin) notFound();
   return viewer;
 }

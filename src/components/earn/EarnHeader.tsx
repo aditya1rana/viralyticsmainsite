@@ -5,9 +5,8 @@ import { useEffect, useState, type ReactNode } from "react";
 import { LogoMark } from "@/components/brand/Logo";
 
 const NAV = [
-  { href: "/earn#campaigns", label: "Campaigns" },
-  { href: "/earn#leaderboard", label: "Leaderboard" },
   { href: "/earn#how", label: "How it works" },
+  { href: "/earn#questions", label: "Questions" },
 ];
 
 export function EarnHeader({ discord, viewer }: { discord: ReactNode; viewer: ReactNode }) {

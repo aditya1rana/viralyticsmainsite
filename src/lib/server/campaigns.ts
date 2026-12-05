@@ -183,27 +183,19 @@ export async function statsFor(campaigns: Campaign[]) {
   return new Map(campaigns.map((c) => [c.id, computeStats(c, agg.get(c.id)!)]));
 }
 
-/** Campaigns on the public board: live and paused first, then the most recently ended. */
-export async function getBoard() {
+/** Campaigns clippers can join: live only (never paused, ended or draft), most budget left first. */
+export async function getLiveCampaigns(): Promise<CampaignCard[]> {
   "use cache";
   cacheTag(CAMPAIGNS_TAG);
   cacheLife("minutes");
   const rows = await db.campaign.findMany({
-    where: { guildId: guildId(), status: { in: ["ACTIVE", "PAUSED", "CLOSED", "ARCHIVED"] } },
+    where: { guildId: guildId(), status: "ACTIVE" },
     orderBy: [{ createdAt: "desc" }],
     take: 120,
   });
   const [stats, images] = await Promise.all([statsFor(rows), campaignImages()]);
-  const cards = rows.map((c) => toCard(c, stats.get(c.id)!, images[c.id] ?? null));
-  return {
-    live: cards.filter((c) => c.status === "ACTIVE" || c.status === "PAUSED").sort(liveOrder),
-    ended: cards.filter((c) => c.status === "CLOSED" || c.status === "ARCHIVED"),
-  };
+  return rows.map((c) => toCard(c, stats.get(c.id)!, images[c.id] ?? null)).sort((a, b) => (b.stats.remaining ?? 0) - (a.stats.remaining ?? 0));
 }
-
-// Active before paused, then the most budget left.
-const liveOrder = (a: CampaignCard, b: CampaignCard) =>
-  (a.status === "ACTIVE" ? 0 : 1) - (b.status === "ACTIVE" ? 0 : 1) || (b.stats.remaining ?? 0) - (a.stats.remaining ?? 0);
 
 export async function getPublicCampaign(id: string): Promise<CampaignDetail | null> {
   "use cache";
@@ -241,21 +233,3 @@ export async function getLeaderboard(opts: { campaignId?: string; days?: number;
 }
 
 /** Network totals shown on the clipper landing page. */
-export async function getNetworkTotals() {
-  "use cache";
-  cacheTag(CAMPAIGNS_TAG);
-  cacheLife("minutes");
-  const gid = guildId();
-  const [approved, live] = await Promise.all([
-    db.submission.aggregate({ where: { guildId: gid, status: "APPROVED" }, _sum: { viewsCount: true }, _count: { _all: true } }),
-    db.campaign.findMany({ where: { guildId: gid, status: "ACTIVE" } }),
-  ]);
-  const stats = await statsFor(live);
-  const openBudget = live.reduce((sum, c) => sum + (stats.get(c.id)?.remaining ?? 0), 0);
-  return {
-    approvedViews: approved._sum.viewsCount ?? 0,
-    approvedClips: approved._count._all,
-    liveCampaigns: live.length,
-    openBudget,
-  };
-}

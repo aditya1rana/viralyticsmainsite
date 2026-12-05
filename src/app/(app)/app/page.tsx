@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Check, ChevronRight } from "lucide-react";
 import { requireViewer } from "@/lib/server/auth";
 import { dashboard } from "@/lib/server/clipper";
-import { getBoard } from "@/lib/server/campaigns";
+import { getLiveCampaigns } from "@/lib/server/campaigns";
 import { MemberNotice } from "@/components/app/MemberNotice";
 import { EarningsCard, ProfileCard, SplitStat } from "@/components/app/Cards";
 import { Rail } from "@/components/app/Rail";
@@ -15,8 +15,7 @@ export const instant = false;
 
 export default async function AppHome() {
   const viewer = await requireViewer("/app");
-  const [d, board] = await Promise.all([dashboard(viewer.id), getBoard()]);
-  const live = board.live.filter((c) => c.status === "ACTIVE");
+  const [d, live] = await Promise.all([dashboard(viewer.id), getLiveCampaigns()]);
 
   const steps = [
     { done: d.verifiedAccounts > 0, t: "Connect an account", note: "Prove a page is yours with a bio code.", href: "/app/accounts" },

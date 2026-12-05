@@ -6,7 +6,7 @@ import { ChevronRight } from "lucide-react";
 import { requireViewer } from "@/lib/server/auth";
 import { getPublicCampaign, type CampaignDetail } from "@/lib/server/campaigns";
 import { campaignStats, hasJoined } from "@/lib/server/clipper";
-import { ActionPanel, BudgetCard, CampaignLeaders, LockedNote, PayoutTiles, Prose, Requirements, RulesList } from "@/components/campaign/Parts";
+import { ActionPanel, BudgetCard, LockedNote, PayoutTiles, Prose, Requirements, RulesList } from "@/components/campaign/Parts";
 import { PlatformRow, StatusPill } from "@/components/earn/bits";
 import { CampaignArt } from "@/components/campaign/Art";
 import { rateLine } from "@/components/earn/CampaignCard";
@@ -24,7 +24,6 @@ export async function generateMetadata({ params }: PageProps<"/app/campaigns/[id
 const TABS = [
   ["overview", "Overview"],
   ["rules", "Rules"],
-  ["leaderboard", "Leaderboard"],
 ] as const;
 type Tab = (typeof TABS)[number][0];
 
@@ -180,7 +179,7 @@ export default async function AppCampaign({ params, searchParams }: PageProps<"/
 
             {joined ? (
               <>
-                <div role="tablist" aria-label="Campaign sections" className="mt-6 grid grid-cols-3 gap-1 rounded-2xl border border-line bg-ink/60 p-1">
+                <div role="tablist" aria-label="Campaign sections" className="mt-6 grid grid-cols-2 gap-1 rounded-2xl border border-line bg-ink/60 p-1">
                   {TABS.map(([k, label]) => (
                     <Link
                       key={k}
@@ -197,14 +196,6 @@ export default async function AppCampaign({ params, searchParams }: PageProps<"/
                 <div className="mt-7">
                   {tab === "overview" && <Overview c={c} />}
                   {tab === "rules" && <Rules c={c} />}
-                  {tab === "leaderboard" && (
-                    <>
-                      <p className="mb-2 text-[0.9375rem] text-mute">Clippers in this campaign ranked by approved views. Everyone&apos;s clips and earnings stay private.</p>
-                      <Suspense fallback={<div className="h-64 rounded-2xl bg-panel-2" />}>
-                        <CampaignLeaders id={c.id} me={viewer.id} />
-                      </Suspense>
-                    </>
-                  )}
                 </div>
               </>
             ) : (

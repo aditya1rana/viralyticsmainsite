@@ -301,26 +301,6 @@ async function loadDashboard(userId: string) {
 export const dashboard = cache(loadDashboard);
 export type Dashboard = Awaited<ReturnType<typeof loadDashboard>>;
 
-/** The viewer's position on the all-time leaderboard, or null with no approved views. */
-/**
- * The viewer's place among clippers ranked by approved views, over the same window as the leaderboard
- * (approved clips sent in the last `days`, or all time). `ahead` is the total of the clipper just above,
- * or null at the top.
- */
-export async function myRank(userId: string, days?: number) {
-  const since = days ? new Date(Date.now() - days * 86_400_000) : new Date(0);
-  const rows = await db.$queryRaw<{ rank: bigint; total: bigint; views: bigint; ahead: bigint | null }[]>`
-    WITH t AS (
-      SELECT "userId", SUM("viewsCount") AS v FROM "Submission"
-      WHERE "guildId" = ${guildId()} AND status = 'APPROVED' AND "createdAt" >= ${since} GROUP BY "userId"
-    )
-    SELECT (SELECT COUNT(*) + 1 FROM t WHERE v > me.v) AS rank, (SELECT COUNT(*) FROM t) AS total,
-           me.v AS views, (SELECT MIN(v) FROM t WHERE v > me.v) AS ahead
-    FROM t me WHERE me."userId" = ${userId}`;
-  const r = rows[0];
-  return r ? { rank: Number(r.rank), of: Number(r.total), views: Number(r.views), ahead: r.ahead == null ? null : Number(r.ahead) } : null;
-}
-
 export async function myAccounts(userId: string) {
   return db.socialAccount.findMany({
     where: { guildId: guildId(), userId, status: { not: "DISCONNECTED" } },

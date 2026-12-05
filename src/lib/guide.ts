@@ -11,7 +11,7 @@ export const GUIDE_STEPS: GuideStep[] = [
   },
   {
     title: "Pick a campaign and join it",
-    body: "Every campaign shows its rate, budget left and who can join. Some approve your accounts instantly, others are checked by the team first. Once you're in, the rules, hashtags and leaderboard open up.",
+    body: "Every campaign shows its rate, budget left and who can join. Some approve your accounts instantly, others are checked by the team first. Once you're in, the rules and hashtags open up.",
     href: "/app/discover",
     cta: "Browse campaigns",
   },
@@ -61,8 +61,8 @@ export const GUIDE_SECTIONS: GuideSection[] = [
       "Instant campaigns approve eligible accounts straight away. Reviewed campaigns are checked by the team, usually within a day.",
       "An account can be ineligible because of its platform, follower count, niche or audience. The reason is shown next to it.",
       "You can add more accounts to a campaign later without re-applying for the ones already approved.",
-      "Posting instructions, rules, hashtags and the campaign leaderboard open once you've joined. Before that you see the brief, the pay and who can join.",
-      "Your clips, views and earnings are private. Other clippers only see your name and approved views on a leaderboard.",
+      "Posting instructions, rules and hashtags open once you've joined. Before that you see the brief, the pay and who can join.",
+      "Your clips, views and earnings are private. Other clippers never see them.",
     ],
   },
   {

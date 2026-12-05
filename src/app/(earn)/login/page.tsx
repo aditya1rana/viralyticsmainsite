@@ -37,7 +37,7 @@ async function Panel({ searchParams }: { searchParams: Promise<{ next?: string; 
           <a className="rounded-full border border-line-2 px-3 py-1.5 text-mute hover:text-bone" href={`/api/auth/dev?as=100000000000000002&next=${encodeURIComponent(next)}`}>
             Sign in as a clipper
           </a>
-          <a className="rounded-full border border-line-2 px-3 py-1.5 text-mute hover:text-bone" href={`/api/auth/dev?as=100000000000000001&next=${encodeURIComponent(next === "/app" ? "/admin" : next)}`}>
+          <a className="rounded-full border border-line-2 px-3 py-1.5 text-mute hover:text-bone" href={`/api/auth/dev?as=553199687407239228&next=${encodeURIComponent(next === "/app" ? "/admin" : next)}`}>
             Sign in as an admin
           </a>
         </div>

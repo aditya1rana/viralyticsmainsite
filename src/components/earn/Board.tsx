@@ -24,7 +24,6 @@ export function Board({ campaigns, hrefBase = "/earn", emptyText = "No live camp
   const shown = useMemo(() => {
     const list = campaigns.filter((c) => filter === "ALL" || !c.platforms.length || c.platforms.includes(filter));
     return list.toSorted((a, b) => {
-      if (a.status !== b.status) return a.status === "ACTIVE" ? -1 : 1;
       if (sort === "cpm") return (b.cpm ?? 0) - (a.cpm ?? 0);
       if (sort === "new") return +new Date(b.createdAt) - +new Date(a.createdAt);
       return (b.stats.remaining ?? 0) - (a.stats.remaining ?? 0);

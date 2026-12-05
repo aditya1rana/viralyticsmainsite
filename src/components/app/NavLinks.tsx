@@ -19,7 +19,6 @@ const MENUS: Record<"app" | "admin", NavGroup[]> = {
       items: [
         { href: "/app", label: "Home", icon: House, exact: true },
         { href: "/app/discover", label: "Discover", icon: Compass },
-        { href: "/app/leaderboard", label: "Leaderboard", icon: Trophy },
       ],
     },
     {
@@ -48,6 +47,7 @@ const MENUS: Record<"app" | "admin", NavGroup[]> = {
         { href: "/admin/clips", label: "Clips", icon: Clapperboard },
         { href: "/admin/applications", label: "Applications", icon: Inbox },
         { href: "/admin/payouts", label: "Payouts", icon: Wallet },
+        { href: "/admin/leaderboard", label: "Leaderboard", icon: Trophy },
       ],
     },
     {
