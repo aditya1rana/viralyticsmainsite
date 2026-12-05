@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "motion/react";
 import {
@@ -60,6 +60,17 @@ const MENUS: Record<"app" | "admin", NavGroup[]> = {
   ],
 };
 
+/** Shows at once that a click registered, while the next page is still loading. */
+function Pending() {
+  const { pending } = useLinkStatus();
+  return pending ? (
+    <>
+      <span aria-hidden className="absolute inset-0 rounded-xl bg-bone/[0.04]" />
+      <span aria-hidden className="relative ml-auto h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-signal" />
+    </>
+  ) : null;
+}
+
 export function NavLinks({ menu }: { menu: "app" | "admin" }) {
   const groups = MENUS[menu];
   const pathname = usePathname();
@@ -82,6 +93,7 @@ export function NavLinks({ menu }: { menu: "app" | "admin" }) {
                 {on && <motion.span layoutId={`nav-${menu}`} className="absolute inset-0 rounded-xl bg-bone/[0.07]" transition={{ type: "spring", stiffness: 420, damping: 36 }} />}
                 <Icon className={`relative h-[17px] w-[17px] ${on ? "text-signal" : ""}`} strokeWidth={1.8} aria-hidden />
                 <span className="relative whitespace-nowrap">{i.label}</span>
+                <Pending />
               </Link>
             );
           })}
