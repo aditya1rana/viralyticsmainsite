@@ -1,8 +1,11 @@
 import "server-only";
 import type { NextRequest } from "next/server";
 
-/** Must match a redirect URL registered on the Discord application exactly. */
+/**
+ * The login callback on the address the visitor is using. The login cookie only exists on the host
+ * where sign-in started, so the callback must come back to that same host.
+ * Each address the site is served on needs this URL registered on the Discord application.
+ */
 export function redirectUri(req: NextRequest) {
-  const base = String(process.env.SITE_URL ?? "").trim() || req.nextUrl.origin;
-  return `${base.replace(/\/$/, "")}/api/auth/discord/callback`;
+  return `${req.nextUrl.origin}/api/auth/discord/callback`;
 }
