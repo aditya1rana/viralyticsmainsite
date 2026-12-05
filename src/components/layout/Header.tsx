@@ -53,16 +53,16 @@ export function Header({ discord }: { discord: ReactNode }) {
           scrolled || open ? "border-b border-line bg-ink/75 backdrop-blur-xl" : "border-b border-transparent"
         }`}
       >
-        <div className="mx-auto flex h-[68px] max-w-[1320px] items-center justify-between gap-6 px-4 sm:px-6 lg:px-10">
+        <div className="mx-auto flex h-[68px] max-w-[1320px] items-center justify-between gap-5 px-4 sm:px-6 lg:px-10">
           <Logo />
 
-          <nav aria-label="Primary" className="hidden items-center gap-1 lg:flex">
+          <nav aria-label="Primary" className="hidden items-center gap-0.5 xl:flex">
             {primaryNav.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
                 aria-current={isActive(item.href) ? "page" : undefined}
-                className={`relative rounded-full px-3.5 py-2 text-[0.9rem] transition-colors ${
+                className={`relative whitespace-nowrap rounded-full px-3 py-2 text-[0.9rem] transition-colors ${
                   isActive(item.href) ? "text-bone" : "text-mute hover:text-bone"
                 }`}
               >
@@ -78,11 +78,11 @@ export function Header({ discord }: { discord: ReactNode }) {
             ))}
           </nav>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             {discord}
             <Link
               href="/contact"
-              className="hidden h-11 items-center rounded-full border border-line-2 px-4 text-[0.9rem] text-bone transition-colors hover:border-bone/40 xl:inline-flex"
+              className="hidden h-11 items-center whitespace-nowrap rounded-full border border-line-2 px-4 text-[0.9rem] text-bone transition-colors hover:border-bone/40 min-[1440px]:inline-flex"
             >
               Send an inquiry
             </Link>
@@ -95,7 +95,7 @@ export function Header({ discord }: { discord: ReactNode }) {
               aria-expanded={open}
               aria-controls="mobile-menu"
               aria-label={open ? "Close menu" : "Open menu"}
-              className="grid h-11 w-11 place-items-center rounded-full border border-line-2 text-bone lg:hidden"
+              className="grid h-11 w-11 place-items-center rounded-full border border-line-2 text-bone xl:hidden"
             >
               {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
@@ -111,7 +111,7 @@ export function Header({ discord }: { discord: ReactNode }) {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.25 }}
-            className="fixed inset-0 z-40 overflow-y-auto bg-ink pt-[68px] lg:hidden"
+            className="fixed inset-0 z-40 overflow-y-auto bg-ink pt-[68px] xl:hidden"
           >
             <nav aria-label="Mobile" className="flex flex-col px-4 pb-10 pt-6 sm:px-6">
               {[...primaryNav, { label: "Docs", href: "/docs" }, { label: "Contact", href: "/contact" }].map((item, i) => (
