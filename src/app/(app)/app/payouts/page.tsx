@@ -1,24 +1,61 @@
 import { requireViewer } from "@/lib/server/auth";
-import { myPayouts } from "@/lib/server/clipper";
+import Link from "next/link";
+import { dashboard, myPayouts } from "@/lib/server/clipper";
 import { PageTitle, Panel, Stat } from "@/components/app/Shell";
 import { StatusPill } from "@/components/earn/bits";
-import { money, shortDate } from "@/lib/format";
+import { compact, money, shortDate, whole } from "@/lib/format";
 
-export const metadata = { title: "Payouts" };
+// Per-user page: it renders on request, so it opts out of instant-navigation checks.
+export const instant = false;
+
+export const metadata = { title: "Earnings" };
 
 export default async function PayoutsPage() {
   const viewer = await requireViewer("/app/payouts");
-  const rows = await myPayouts(viewer.id);
-  const sum = (s: string[]) => rows.filter((r) => s.includes(r.status)).reduce((n, r) => n + Number(r.amount), 0);
+  const [rows, d] = await Promise.all([myPayouts(viewer.id), dashboard(viewer.id)]);
+  const byCampaign = d.earnings.toSorted((a, b) => b.estimated - a.estimated);
   return (
     <>
-      <PageTitle title="Payouts" sub="Money the Viralytics team has sent or is about to send you. Questions about a payout go to a support ticket in Discord." />
-      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-3">
-        <Stat label="Paid" value={money(sum(["COMPLETED"]))} />
-        <Stat label="On the way" value={money(sum(["PENDING", "PROCESSING"]))} />
-        <Stat label="Payouts" value={String(rows.length)} />
+      <PageTitle title="Earnings" sub="What your approved clips have earned, and the payouts the team has sent. Questions about a payout go to a support ticket in Discord." />
+      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Stat label="Total earned" value={money(d.estimated, "USD", { cents: true })} hint="Approved views at each campaign's rate" />
+        <Stat label="Not paid yet" value={money(d.unpaid, "USD", { cents: true })} />
+        <Stat label="On the way" value={money(d.owed, "USD", { cents: true })} hint="Pending and processing payouts" />
+        <Stat label="Paid out" value={money(d.paid, "USD", { cents: true })} hint={`${rows.length} payout${rows.length === 1 ? "" : "s"}`} />
       </div>
-      <Panel pad={false}>
+      <Panel title="By campaign" pad={false} className="mb-6">
+        {byCampaign.length ? (
+          <div className="overflow-x-auto">
+            <table className="dtable">
+              <thead>
+                <tr>
+                  <th>Campaign</th>
+                  <th className="text-right">Approved clips</th>
+                  <th className="text-right">Approved views</th>
+                  <th className="text-right">Earned</th>
+                </tr>
+              </thead>
+              <tbody>
+                {byCampaign.map((e) => (
+                  <tr key={e.campaignId}>
+                    <td>
+                      <Link href={`/app/campaigns/${e.campaignId}?tab=mine`} className="text-bone hover:text-signal">
+                        {e.campaign}
+                      </Link>
+                    </td>
+                    <td className="text-right tabular-nums">{whole(e.clips)}</td>
+                    <td className="text-right tabular-nums">{compact(e.views)}</td>
+                    <td className="text-right tabular-nums text-bone">{money(e.estimated, e.currency, { cents: true })}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="px-5 py-10 text-center text-mute">Approved clips show their earnings here.</p>
+        )}
+      </Panel>
+      <Panel title="Payouts" pad={false}>
         {rows.length ? (
           <div className="overflow-x-auto">
             <table className="dtable">
@@ -36,7 +73,7 @@ export default async function PayoutsPage() {
                   <tr key={p.id}>
                     <td className="whitespace-nowrap">{shortDate(p.processedAt ?? p.createdAt)}</td>
                     <td>{p.campaign?.name ?? "General"}</td>
-                    <td className="text-mute">{p.paymentMethod ?? "–"}</td>
+                    <td className="text-mute">{p.paymentMethod ?? "Not set"}</td>
                     <td>
                       <StatusPill status={p.status} />
                     </td>

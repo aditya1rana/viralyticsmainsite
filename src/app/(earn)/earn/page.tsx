@@ -4,9 +4,9 @@ import { Accordion } from "@/components/ui/Accordion";
 import { Container } from "@/components/ui/Section";
 import { Board } from "@/components/earn/Board";
 import { CampaignCard } from "@/components/earn/CampaignCard";
-import { ApprovedFeed, Leaderboard } from "@/components/earn/Feeds";
+import { Leaderboard } from "@/components/earn/Feeds";
 import { SignInButton } from "@/components/earn/ViewerChip";
-import { getBoard, getLeaderboard, getNetworkTotals, getRecentApproved } from "@/lib/server/campaigns";
+import { getBoard, getLeaderboard, getNetworkTotals } from "@/lib/server/campaigns";
 import { compact, money } from "@/lib/format";
 import { site } from "@/lib/site";
 
@@ -71,7 +71,7 @@ async function Campaigns() {
         <div className="mt-16">
           <h3 className="wide text-xl font-semibold text-bone">Recently ended</h3>
           <ul className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {board.ended.map((c) => (
+            {board.ended.slice(0, 6).map((c) => (
               <li key={c.id}>
                 <CampaignCard c={c} />
               </li>
@@ -83,27 +83,19 @@ async function Campaigns() {
   );
 }
 
+// Names and view totals only. Clips, links and per-campaign numbers stay private to each clipper.
 async function Activity() {
-  const [leaders, recent] = await Promise.all([getLeaderboard({ days: 30, take: 10 }).catch(() => []), getRecentApproved(10).catch(() => [])]);
+  const leaders = await getLeaderboard({ days: 30, take: 10 }).catch(() => []);
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
-      <section aria-labelledby="lb" className="rounded-[20px] border border-line bg-panel p-5 sm:p-7">
-        <h2 id="lb" className="wide text-xl font-semibold text-bone">
+    <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
+      <div className="lg:col-span-5">
+        <h2 id="lb" className="display text-[clamp(2rem,4.5vw,3.4rem)]">
           Top clippers, last 30 days
         </h2>
-        <p className="mt-1 text-[0.9375rem] text-mute">Ranked by approved views.</p>
-        <div className="mt-4">
-          <Leaderboard rows={leaders} />
-        </div>
-      </section>
-      <section aria-labelledby="feed" className="rounded-[20px] border border-line bg-panel p-5 sm:p-7">
-        <h2 id="feed" className="wide flex items-center gap-2.5 text-xl font-semibold text-bone">
-          <span className="rec-dot green" aria-hidden /> Just approved
-        </h2>
-        <p className="mt-1 text-[0.9375rem] text-mute">The latest clips staff signed off on.</p>
-        <div className="mt-4">
-          <ApprovedFeed clips={recent} />
-        </div>
+        <p className="mt-4 max-w-md text-mute">Ranked by approved views across every campaign. Each clipper&apos;s videos and earnings stay private to them.</p>
+      </div>
+      <section aria-labelledby="lb" className="rounded-[20px] border border-line bg-panel p-5 sm:p-7 lg:col-span-7">
+        <Leaderboard rows={leaders} />
       </section>
     </div>
   );
@@ -151,7 +143,7 @@ export default function EarnPage() {
 
       <section id="leaderboard" className="scroll-mt-24 py-16">
         <Container>
-          <Suspense fallback={<div className="h-[520px] rounded-[20px] border border-line bg-panel" />}>
+          <Suspense fallback={<div className="h-[560px] rounded-[20px] border border-line bg-panel" />}>
             <Activity />
           </Suspense>
         </Container>

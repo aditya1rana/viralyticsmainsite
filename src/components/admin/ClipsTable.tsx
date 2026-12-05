@@ -129,7 +129,7 @@ export function ClipsTable({ rows }: { rows: ClipRow[] }) {
                   {c.notes && <span className="label mt-1 block max-w-[18rem] text-flare">{c.notes}</span>}
                 </td>
                 <td>
-                  <a href={`/admin/clippers/${c.user.id}`} className="flex items-center gap-2.5 text-bone hover:text-signal">
+                  <a href={`/admin/users/${c.user.id}`} className="flex items-center gap-2.5 text-bone hover:text-signal">
                     <Avatar src={c.user.avatarUrl} name={c.user.name} size={26} />
                     <span className="max-w-[9rem] truncate">{c.user.name}</span>
                   </a>

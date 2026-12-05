@@ -9,6 +9,9 @@ import { Avatar, PlatformGlyph, StatusPill } from "@/components/earn/bits";
 import { CONNECTABLE, audienceLabel, nicheLabel, platformInfo, type PlatformKey } from "@/lib/platforms";
 import { ago, compact, whole } from "@/lib/format";
 
+// Per-user page: it renders on request, so it opts out of instant-navigation checks.
+export const instant = false;
+
 export const metadata = { title: "Accounts" };
 
 const STATUSES = [["ALL", "All"], ["VERIFIED", "Verified"], ["PENDING", "Waiting for code"], ["DISCONNECTED", "Disconnected"]] as const;
@@ -62,7 +65,7 @@ export default async function Accounts({ searchParams }: PageProps<"/admin/accou
                   {a.displayName && <span className="label block text-dim">{a.displayName}</span>}
                 </td>
                 <td>
-                  <Link href={`/admin/clippers/${a.user.id}`} className="flex items-center gap-2 text-mute hover:text-bone">
+                  <Link href={`/admin/users/${a.user.id}`} className="flex items-center gap-2 text-mute hover:text-bone">
                     <Avatar src={a.user.avatarUrl} name={a.user.globalName || a.user.username} size={24} />
                     {a.user.globalName || a.user.username}
                   </Link>

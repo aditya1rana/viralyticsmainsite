@@ -6,6 +6,9 @@ import type { SubmissionStatus } from "@prisma/client";
 import { requireAdmin } from "@/lib/server/auth";
 import { attempt, UserError, type ActionResult } from "@/lib/server/result";
 import { CAMPAIGNS_TAG } from "@/lib/server/campaigns";
+import { CAMPAIGN_IMAGES_TAG, removeCampaignImage, setCampaignImage } from "@/lib/server/campaignImages";
+import { db } from "@/lib/server/db";
+import { guildId } from "@/lib/server/env";
 import {
   adminDisconnectAccount,
   createPayout,
@@ -29,7 +32,7 @@ export async function saveCampaignAction(_: unknown, form: FormData): Promise<Ac
     updateTag(CAMPAIGNS_TAG);
     return { ok: true, message: "Saved." };
   });
-  if (result.ok && !id) redirect(`/admin/campaigns/${savedId}?created=1`);
+  if (result.ok && !id) redirect(`/admin/campaigns/${savedId}/edit?created=1`);
   return result;
 }
 
@@ -41,6 +44,27 @@ export async function campaignStatusAction(_: unknown, form: FormData): Promise<
     await setCampaignStatus(String(form.get("id")), status);
     updateTag(CAMPAIGNS_TAG);
     return { ok: true };
+  });
+}
+
+/** Uploads, replaces or removes a campaign's photo (form field "photo", or "remove"). */
+export async function campaignPhotoAction(_: unknown, form: FormData): Promise<ActionResult> {
+  return attempt(async () => {
+    await requireAdmin();
+    const id = String(form.get("id") ?? "");
+    const exists = await db.campaign.findFirst({ where: { id, guildId: guildId() }, select: { id: true } });
+    if (!exists) throw new UserError("That campaign doesn't exist.");
+    if (form.get("remove")) {
+      await removeCampaignImage(id);
+    } else {
+      const file = form.get("photo");
+      if (!(file instanceof File) || file.size === 0) throw new UserError("Choose an image first.");
+      await setCampaignImage(id, file);
+    }
+    updateTag(CAMPAIGN_IMAGES_TAG);
+    updateTag(CAMPAIGNS_TAG);
+    updateTag(`campaign:${id}`);
+    return { ok: true, message: form.get("remove") ? "Photo removed." : "Photo saved. It shows on the campaign cards and pages now." };
   });
 }
 

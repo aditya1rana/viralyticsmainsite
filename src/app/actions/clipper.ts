@@ -5,7 +5,7 @@ import { requireViewer } from "@/lib/server/auth";
 import { attempt, UserError, type ActionResult } from "@/lib/server/result";
 import { disconnectAccount, refreshAccount, setAccountDetails, startConnection, verifyAccount } from "@/lib/server/accounts";
 import { joinCampaign, submitClip } from "@/lib/server/clipper";
-import { isConnectable, NICHES, AUDIENCES } from "@/lib/platforms";
+import { isAudience, isConnectable, isNiche } from "@/lib/platforms";
 import { CAMPAIGNS_TAG } from "@/lib/server/campaigns";
 
 const member = async () => {
@@ -19,7 +19,11 @@ export async function connectAccountAction(_: unknown, form: FormData): Promise<
     const viewer = await requireViewer();
     const platform = String(form.get("platform") ?? "");
     if (!isConnectable(platform)) throw new UserError("Pick Instagram, TikTok or YouTube.");
-    const account = await startConnection(viewer.id, platform, String(form.get("handle") ?? ""));
+    const niche = String(form.get("niche") ?? "");
+    const audience = String(form.get("audience") ?? "");
+    if (!isNiche(niche)) throw new UserError("Pick the page's niche. Choose Not sure if you don't know.");
+    if (!isAudience(audience)) throw new UserError("Pick where the page's audience is. Choose Not sure if you don't know.");
+    const account = await startConnection(viewer.id, platform, String(form.get("handle") ?? ""), { niche, audience });
     return { ok: true, data: { accountId: account.id, code: account.verificationCode, handle: account.handle } };
   });
 }
@@ -48,8 +52,8 @@ export async function accountDetailsAction(_: unknown, form: FormData): Promise<
     await setAccountDetails(
       String(form.get("accountId") ?? ""),
       viewer.id,
-      NICHES.some(([k]) => k === niche) ? niche : null,
-      AUDIENCES.some(([k]) => k === audience) ? audience : null,
+      isNiche(niche) ? niche : null,
+      isAudience(audience) ? audience : null,
     );
     return { ok: true, message: "Saved." };
   });
@@ -71,7 +75,7 @@ export async function joinCampaignAction(_: unknown, form: FormData): Promise<Ac
     updateTag(`campaign:${campaignId}`);
     return {
       ok: true,
-      message: result.autoApproved ? "You're in. Post your clips and submit the links below." : "Sent for review. Staff usually decide within a day.",
+      message: result.autoApproved ? "You're in. Post your clips and submit the links below." : "Sent for review. The team usually decides within a day.",
     };
   });
 }

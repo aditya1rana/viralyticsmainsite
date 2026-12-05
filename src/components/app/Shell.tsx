@@ -25,29 +25,39 @@ async function Who() {
 }
 
 /** Sidebar layout shared by the clipper dashboard and the admin dashboard. */
-export function Shell({ area, menu, children, extra }: { area: string; menu: "app" | "admin"; children: React.ReactNode; extra?: React.ReactNode }) {
+export function Shell({ area, menu, children, extra, topbar }: { area: string; menu: "app" | "admin"; children: React.ReactNode; extra?: React.ReactNode; topbar?: React.ReactNode }) {
   return (
-    <div className="mx-auto flex w-full max-w-[1480px] flex-1 flex-col lg:flex-row">
-      <aside className="border-b border-line lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-[260px] lg:shrink-0 lg:flex-col lg:border-b-0 lg:border-r">
-        <div className="flex h-[64px] items-center justify-between gap-3 px-4 lg:px-5">
-          <Link href="/earn" className="flex items-center gap-2.5" aria-label="Viralytics Earn">
-            <LogoMark className="h-[22px] w-auto" />
-            <span className="display text-[0.98rem] tracking-[-0.02em] text-bone">VIRALYTICS</span>
-          </Link>
-          <span className="label rounded-md border border-line-2 px-1.5 py-0.5 text-mute">{area}</span>
+    // Full-width wrapper so the clipper palette (.vx-app) reaches the window edges, not just the centred column.
+    <div className={`flex flex-1 flex-col ${menu === "app" ? "vx-app" : ""}`}>
+      <div className="mx-auto flex w-full max-w-[1480px] flex-1 flex-col lg:flex-row">
+        <aside className="border-b border-line lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-[260px] lg:shrink-0 lg:flex-col lg:overflow-y-auto lg:border-b-0 lg:border-r">
+          <div className="flex h-[64px] items-center justify-between gap-3 px-4 lg:px-5">
+            <Link href="/earn" className="flex items-center gap-2.5" aria-label="Viralytics Earn">
+              <LogoMark className="h-[22px] w-auto" />
+              <span className="display text-[0.98rem] tracking-[-0.02em] text-bone">VIRALYTICS</span>
+            </Link>
+            <span className="label rounded-md border border-line-2 px-1.5 py-0.5 text-mute">{area}</span>
+          </div>
+          <NavLinks menu={menu} />
+          <div className="hidden flex-1 lg:block" />
+          {extra && <div className="hidden px-5 pb-4 lg:block">{extra}</div>}
+          <div className="border-t border-line px-4 py-3 lg:px-5 lg:py-4">
+            <Suspense fallback={<div className="h-9" />}>
+              <Who />
+            </Suspense>
+          </div>
+        </aside>
+        <div className="flex min-w-0 flex-1 flex-col">
+          {topbar && (
+            <div className="sticky top-0 z-30 flex h-[64px] items-center justify-end gap-2 border-b border-line bg-ink/80 px-4 backdrop-blur-xl sm:px-6 lg:px-10">
+              {topbar}
+            </div>
+          )}
+          <main id="main" className="min-w-0 flex-1 px-4 pb-20 pt-6 sm:px-6 lg:px-10 lg:pt-9">
+            {children}
+          </main>
         </div>
-        <NavLinks menu={menu} />
-        <div className="hidden flex-1 lg:block" />
-        {extra && <div className="hidden px-5 pb-4 lg:block">{extra}</div>}
-        <div className="border-t border-line px-4 py-3 lg:px-5 lg:py-4">
-          <Suspense fallback={<div className="h-9" />}>
-            <Who />
-          </Suspense>
-        </div>
-      </aside>
-      <main id="main" className="min-w-0 flex-1 px-4 pb-20 pt-6 sm:px-6 lg:px-10 lg:pt-10">
-        {children}
-      </main>
+      </div>
     </div>
   );
 }

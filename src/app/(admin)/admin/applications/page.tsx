@@ -9,6 +9,9 @@ import { Avatar, PlatformGlyph } from "@/components/earn/bits";
 import { audienceLabel, nicheLabel, type PlatformKey } from "@/lib/platforms";
 import { ago, compact } from "@/lib/format";
 
+// Per-user page: it renders on request, so it opts out of instant-navigation checks.
+export const instant = false;
+
 export const metadata = { title: "Applications" };
 
 const STATUSES = [["PENDING", "Waiting"], ["APPROVED", "Approved"], ["REJECTED", "Declined"]] as const;
@@ -43,7 +46,7 @@ export default async function Applications({ searchParams }: PageProps<"/admin/a
                 return (
                   <tr key={r.id}>
                     <td>
-                      <Link href={`/admin/clippers/${u.id}`} className="flex items-center gap-2.5 text-bone hover:text-signal">
+                      <Link href={`/admin/users/${u.id}`} className="flex items-center gap-2.5 text-bone hover:text-signal">
                         <Avatar src={u.avatarUrl} name={u.globalName || u.username} size={26} />
                         {u.globalName || u.username}
                       </Link>

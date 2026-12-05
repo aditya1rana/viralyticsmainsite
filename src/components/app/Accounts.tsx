@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Check, Copy, ExternalLink, RefreshCw } from "lucide-react";
+import { Check, Copy, ExternalLink, Pencil, RefreshCw, Users } from "lucide-react";
 import {
   accountDetailsAction,
   connectAccountAction,
@@ -11,7 +11,8 @@ import {
   verifyAccountAction,
 } from "@/app/actions/clipper";
 import { PlatformGlyph, StatusPill } from "@/components/earn/bits";
-import { AUDIENCES, CONNECTABLE, NICHES, connectInfo, platformInfo, type ConnectableKey } from "@/lib/platforms";
+import { CONNECTABLE, audienceLabel, connectInfo, isAudience, isNiche, nicheLabel, platformInfo, type ConnectableKey } from "@/lib/platforms";
+import { AudiencePicker, NichePicker } from "./PagePickers";
 import { compact } from "@/lib/format";
 import { Result, Submit } from "./ui";
 
@@ -108,7 +109,15 @@ export function ConnectFlow() {
             {platform === "INSTAGRAM_REELS" && (
               <p className="label mt-2 text-dim">Instagram accounts need to be Creator or Business accounts (free to switch in settings).</p>
             )}
-            <div className="mt-4">
+            <div className="mt-6 space-y-5 border-t border-line pt-5">
+              <div>
+                <h3 className="font-medium text-bone">About this page</h3>
+                <p className="mt-0.5 text-[0.875rem] text-mute">Some campaigns only take certain niches or audiences. Followers are read from the profile, you don&apos;t need to type them.</p>
+              </div>
+              <NichePicker name="niche" />
+              <AudiencePicker name="audience" />
+            </div>
+            <div className="mt-6">
               <Submit pendingText="Getting your code">Get my code</Submit>
             </div>
             <Result state={state && !state.ok ? state : null} />
@@ -150,37 +159,42 @@ export function ConnectFlow() {
   );
 }
 
-function Details({ a }: { a: AccountView }) {
-  const [state, action] = useActionState(accountDetailsAction, null);
-  // Saves as soon as a menu changes; campaigns can limit niches and audiences.
-  return (
-    <form action={action} className="grid gap-2 sm:grid-cols-2" onChange={(e) => e.currentTarget.requestSubmit()}>
-      <input type="hidden" name="accountId" value={a.id} />
-      <label>
-        <span className="sr-only">Niche</span>
-        <select name="niche" defaultValue={a.niche ?? ""} className="field !h-10 !text-[0.875rem]">
-          <option value="">Niche: not set</option>
-          {NICHES.map(([k, v]) => (
-            <option key={k} value={k}>
-              {v}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        <span className="sr-only">Audience</span>
-        <select name="audience" defaultValue={a.audience ?? ""} className="field !h-10 !text-[0.875rem]">
-          <option value="">Audience: not set</option>
-          {AUDIENCES.map(([k, v]) => (
-            <option key={k} value={k}>
-              {v}
-            </option>
-          ))}
-        </select>
-      </label>
-      <div className="sm:col-span-2">
-        <Result state={state && !state.ok ? state : null} />
+/** Niche and audience: shown as facts, edited in place. Opens by itself when either is missing. */
+function AboutPage({ a }: { a: AccountView }) {
+  const missing = !a.niche || !isNiche(a.niche) || !a.audience || !isAudience(a.audience);
+  const [editing, setEditing] = useState(missing);
+  const [state, action] = useActionState(async (prev: Awaited<ReturnType<typeof accountDetailsAction>> | null, form: FormData) => {
+    const result = await accountDetailsAction(prev, form);
+    if (result.ok) setEditing(false);
+    return result;
+  }, null);
+
+  if (!editing) {
+    return (
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="inline-flex h-8 items-center rounded-full bg-bone/[0.06] px-3 text-[0.85rem] text-bone">{nicheLabel(a.niche)}</span>
+        <span className="inline-flex h-8 items-center rounded-full bg-bone/[0.06] px-3 text-[0.85rem] text-bone">{audienceLabel(a.audience)} audience</span>
+        <button type="button" onClick={() => setEditing(true)} className="inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[0.85rem] text-mute hover:bg-bone/5 hover:text-bone">
+          <Pencil className="h-3.5 w-3.5" aria-hidden /> Edit
+        </button>
       </div>
+    );
+  }
+  return (
+    <form action={action} className="space-y-4 rounded-2xl border border-line bg-ink/40 p-4">
+      <input type="hidden" name="accountId" value={a.id} />
+      {missing && <p className="text-[0.9rem] text-bone">Tell us about this page so it can join campaigns that ask for a niche or audience.</p>}
+      <NichePicker name="niche" defaultValue={a.niche} />
+      <AudiencePicker name="audience" defaultValue={a.audience} />
+      <div className="flex flex-wrap items-center gap-2">
+        <Submit pendingText="Saving">Save</Submit>
+        {!missing && (
+          <button type="button" onClick={() => setEditing(false)} className="h-11 rounded-full px-4 text-[0.9375rem] text-mute hover:text-bone">
+            Cancel
+          </button>
+        )}
+      </div>
+      <Result state={state && !state.ok ? state : null} />
     </form>
   );
 }
@@ -199,10 +213,11 @@ function SmallAction({ action, accountId, children, confirm, danger }: { action:
 }
 
 export function AccountCard({ a }: { a: AccountView }) {
+  const verified = a.status === "VERIFIED";
   return (
-    <li className="rounded-[18px] border border-line bg-panel p-5">
-      <div className="flex items-start gap-3">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-panel-3 text-bone">
+    <li className="rounded-[20px] border border-line bg-panel p-5">
+      <div className="flex items-start gap-3.5">
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-panel-3 text-bone">
           <PlatformGlyph platform={a.platform} className="h-5 w-5" />
         </span>
         <div className="min-w-0 flex-1">
@@ -210,32 +225,41 @@ export function AccountCard({ a }: { a: AccountView }) {
             <span className="truncate font-medium">@{a.handle}</span>
             <ExternalLink className="h-3.5 w-3.5 shrink-0 text-dim group-hover:text-bone" aria-hidden />
           </a>
-          <p className="label mt-0.5 truncate text-dim">
-            {a.status === "VERIFIED" ? (a.followers != null ? `${compact(a.followers)} followers` : "Follower count hidden") : `Waiting for the code in your ${platformInfo[a.platform].short} bio`}
-          </p>
+          <p className="mt-0.5 truncate text-[0.85rem] text-dim">{a.displayName || platformInfo[a.platform].label}</p>
         </div>
         <StatusPill status={a.status} />
       </div>
 
-      {a.status === "PENDING" ? (
+      {verified ? (
+        <>
+          <div className="mt-4 flex items-end justify-between gap-3 rounded-2xl bg-ink/50 px-4 py-3">
+            <div>
+              <p className="flex items-center gap-1.5 text-[0.8rem] text-mute">
+                <Users className="h-3.5 w-3.5" aria-hidden /> Followers, read from the profile
+              </p>
+              <p className="display mt-1 text-[1.6rem] leading-none text-bone">{a.followers != null ? compact(a.followers) : "Hidden"}</p>
+            </div>
+            <SmallAction action={refreshAccountAction} accountId={a.id}>
+              <RefreshCw className="h-3.5 w-3.5" aria-hidden /> Refresh
+            </SmallAction>
+          </div>
+          <div className="mt-3">
+            <AboutPage a={a} />
+          </div>
+          <div className="mt-3 flex justify-end">
+            <SmallAction action={disconnectAccountAction} accountId={a.id} confirm={`Disconnect @${a.handle}? It will leave any campaigns it's in.`} danger>
+              Disconnect
+            </SmallAction>
+          </div>
+        </>
+      ) : (
         <div className="mt-4 space-y-3">
+          <p className="text-[0.9rem] text-mute">Waiting for the code in your {platformInfo[a.platform].short} bio.</p>
           <CopyCode code={a.code} />
           <div className="flex flex-wrap items-start justify-between gap-2">
             <CheckBio accountId={a.id} />
             <SmallAction action={disconnectAccountAction} accountId={a.id} confirm={`Cancel connecting @${a.handle}?`} danger>
               Cancel
-            </SmallAction>
-          </div>
-        </div>
-      ) : (
-        <div className="mt-4 space-y-3">
-          <Details a={a} />
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <SmallAction action={refreshAccountAction} accountId={a.id}>
-              <RefreshCw className="h-3.5 w-3.5" aria-hidden /> Refresh followers
-            </SmallAction>
-            <SmallAction action={disconnectAccountAction} accountId={a.id} confirm={`Disconnect @${a.handle}? It will leave any campaigns it's in.`} danger>
-              Disconnect
             </SmallAction>
           </div>
         </div>

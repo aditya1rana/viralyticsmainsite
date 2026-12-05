@@ -8,6 +8,9 @@ import { Tabs, qs } from "@/components/admin/Filters";
 import { PLATFORMS, platformInfo, type PlatformKey } from "@/lib/platforms";
 import { ago, whole } from "@/lib/format";
 
+// Per-user page: it renders on request, so it opts out of instant-navigation checks.
+export const instant = false;
+
 export const metadata = { title: "Clips" };
 
 const STATUSES = [["ALL", "All"], ["PENDING", "Pending"], ["FLAGGED", "Flagged"], ["APPROVED", "Approved"], ["REJECTED", "Rejected"]] as const;

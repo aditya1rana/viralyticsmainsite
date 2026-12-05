@@ -4,6 +4,9 @@ import { requireAdmin } from "@/lib/server/auth";
 import { PageTitle } from "@/components/app/Shell";
 import { CampaignForm } from "@/components/admin/CampaignForm";
 
+// Per-user page: it renders on request, so it opts out of instant-navigation checks.
+export const instant = false;
+
 export const metadata = { title: "New campaign" };
 
 export default async function NewCampaign() {

@@ -11,6 +11,9 @@ import { Tabs } from "@/components/admin/Filters";
 import { Avatar, StatusPill } from "@/components/earn/bits";
 import { money, shortDate } from "@/lib/format";
 
+// Per-user page: it renders on request, so it opts out of instant-navigation checks.
+export const instant = false;
+
 export const metadata = { title: "Payouts" };
 
 const STATUSES = [["ALL", "All"], ["PENDING", "Pending"], ["PROCESSING", "Processing"], ["COMPLETED", "Paid"], ["FAILED", "Failed"]] as const;
@@ -46,7 +49,7 @@ export default async function Payouts({ searchParams }: PageProps<"/admin/payout
                 {rows.map((p) => (
                   <tr key={p.id}>
                     <td>
-                      <Link href={`/admin/clippers/${p.user.id}`} className="flex items-center gap-2.5 text-bone hover:text-signal">
+                      <Link href={`/admin/users/${p.user.id}`} className="flex items-center gap-2.5 text-bone hover:text-signal">
                         <Avatar src={p.user.avatarUrl} name={p.user.globalName || p.user.username} size={26} />
                         <span>
                           <span className="block">{p.user.globalName || p.user.username}</span>

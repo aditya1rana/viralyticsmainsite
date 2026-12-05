@@ -9,6 +9,9 @@ import { PlatformRow, StatusPill } from "@/components/earn/bits";
 import { rateLine } from "@/components/earn/CampaignCard";
 import { compact, money, whole } from "@/lib/format";
 
+// Per-user page: it renders on request, so it opts out of instant-navigation checks.
+export const instant = false;
+
 export const metadata = { title: "Campaigns" };
 
 export default async function AdminCampaigns() {

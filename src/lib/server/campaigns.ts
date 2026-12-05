@@ -3,8 +3,9 @@ import { cacheLife, cacheTag } from "next/cache";
 import type { Campaign, Prisma } from "@prisma/client";
 import { db } from "./db";
 import { guildId } from "./env";
+import { campaignImages } from "./campaignImages";
 import type { PlatformKey } from "@/lib/platforms";
-import { ago, daysLeft } from "@/lib/format";
+import { daysLeft } from "@/lib/format";
 
 export const CAMPAIGNS_TAG = "campaigns";
 
@@ -43,6 +44,8 @@ export type CampaignCard = {
   createdAt: Date;
   /** "12 days left", "Paused", "Ended". Worked out with the data, so cached pages never read the clock. */
   timeLeft: string;
+  /** The campaign's photo, set by an admin, or null for the plain banner. */
+  imageUrl: string | null;
   stats: CampaignStats;
 };
 
@@ -55,7 +58,31 @@ export type CampaignDetail = CampaignCard & {
   maxAccountsPerCreator: number | null;
   allowedNiches: string[];
   allowedAudiences: string[];
+  maxViewsPerCreator: number;
+  limits: PayoutLimits;
 };
+
+export type PayoutLimits = {
+  /** A clip needs this many views before it pays anything. 0 = no minimum. */
+  minViewsForPayout: number;
+  /** Most one clip can earn, or null when there's no per-clip view cap. */
+  maxPerVideo: number | null;
+  /** Most one clipper can earn in the campaign, or null when uncapped. */
+  maxPerCreator: number | null;
+};
+
+/** The payout caps implied by a campaign's view limits and rates. */
+export function payoutLimits(c: Pick<Campaign, "cpmRate" | "payPerApproved" | "minViewsPerVideo" | "maxViewsPerVideo" | "maxViewsPerCreator">): PayoutLimits {
+  const cpm = num(c.cpmRate) ?? 0;
+  const bonus = num(c.payPerApproved) ?? 0;
+  const perVideo = c.maxViewsPerVideo ?? 0;
+  const perCreator = c.maxViewsPerCreator ?? 0;
+  return {
+    minViewsForPayout: c.minViewsPerVideo ?? 0,
+    maxPerVideo: perVideo > 0 && cpm > 0 ? (perVideo / 1000) * cpm + bonus : null,
+    maxPerCreator: perCreator > 0 && cpm > 0 ? (perCreator / 1000) * cpm : null,
+  };
+}
 
 const num = (v: Prisma.Decimal | bigint | number | null | undefined) => (v == null ? null : Number(v));
 
@@ -73,7 +100,7 @@ export function computeStats(
   return { ...agg, spent, remaining: budget && budget > 0 ? Math.max(0, budget - spent) : null, progress };
 }
 
-export function toCard(c: Campaign, stats: CampaignStats): CampaignCard {
+export function toCard(c: Campaign, stats: CampaignStats, imageUrl: string | null = null): CampaignCard {
   return {
     id: c.id,
     name: c.name,
@@ -96,6 +123,7 @@ export function toCard(c: Campaign, stats: CampaignStats): CampaignCard {
     endsAt: c.endsAt,
     createdAt: c.createdAt,
     timeLeft: timeLeft(c),
+    imageUrl,
     stats,
   };
 }
@@ -110,9 +138,9 @@ function timeLeft(c: Pick<Campaign, "status" | "endsAt">) {
   return `${d} day${d === 1 ? "" : "s"} left`;
 }
 
-export function toDetail(c: Campaign, stats: CampaignStats): CampaignDetail {
+export function toDetail(c: Campaign, stats: CampaignStats, imageUrl: string | null = null): CampaignDetail {
   return {
-    ...toCard(c, stats),
+    ...toCard(c, stats, imageUrl),
     guidelines: c.guidelines,
     instructions: c.instructions,
     rules: c.rules,
@@ -121,6 +149,8 @@ export function toDetail(c: Campaign, stats: CampaignStats): CampaignDetail {
     maxAccountsPerCreator: c.maxAccountsPerCreator,
     allowedNiches: c.allowedNiches,
     allowedAudiences: c.allowedAudiences,
+    maxViewsPerCreator: c.maxViewsPerCreator ?? 0,
+    limits: payoutLimits(c),
   };
 }
 
@@ -161,13 +191,13 @@ export async function getBoard() {
   const rows = await db.campaign.findMany({
     where: { guildId: guildId(), status: { in: ["ACTIVE", "PAUSED", "CLOSED", "ARCHIVED"] } },
     orderBy: [{ createdAt: "desc" }],
-    take: 60,
+    take: 120,
   });
-  const stats = await statsFor(rows);
-  const cards = rows.map((c) => toCard(c, stats.get(c.id)!));
+  const [stats, images] = await Promise.all([statsFor(rows), campaignImages()]);
+  const cards = rows.map((c) => toCard(c, stats.get(c.id)!, images[c.id] ?? null));
   return {
     live: cards.filter((c) => c.status === "ACTIVE" || c.status === "PAUSED").sort(liveOrder),
-    ended: cards.filter((c) => c.status === "CLOSED" || c.status === "ARCHIVED").slice(0, 6),
+    ended: cards.filter((c) => c.status === "CLOSED" || c.status === "ARCHIVED"),
   };
 }
 
@@ -181,81 +211,11 @@ export async function getPublicCampaign(id: string): Promise<CampaignDetail | nu
   cacheLife("minutes");
   const c = await db.campaign.findFirst({ where: { id, guildId: guildId(), status: { not: "DRAFT" } } });
   if (!c) return null;
-  const stats = await statsFor([c]);
-  return toDetail(c, stats.get(c.id)!);
+  const [stats, images] = await Promise.all([statsFor([c]), campaignImages()]);
+  return toDetail(c, stats.get(c.id)!, images[c.id] ?? null);
 }
 
-export type PublicClip = {
-  id: string;
-  platform: PlatformKey;
-  url: string;
-  views: number;
-  likes: number;
-  thumbnailUrl: string | null;
-  clipper: string;
-  avatarUrl: string | null;
-  campaign: string;
-  createdAt: Date;
-  /** "3h ago", fixed when the data is read. */
-  when: string;
-};
-
-const clipSelect = {
-  id: true,
-  platform: true,
-  originalUrl: true,
-  viewsCount: true,
-  likesCount: true,
-  thumbnailUrl: true,
-  createdAt: true,
-  user: { select: { username: true, globalName: true, avatarUrl: true } },
-  campaign: { select: { name: true } },
-} satisfies Prisma.SubmissionSelect;
-
-type ClipRow = Prisma.SubmissionGetPayload<{ select: typeof clipSelect }>;
-const toClip = (s: ClipRow): PublicClip => ({
-  id: s.id,
-  platform: s.platform as PlatformKey,
-  url: s.originalUrl,
-  views: s.viewsCount,
-  likes: s.likesCount,
-  thumbnailUrl: s.thumbnailUrl,
-  clipper: s.user.globalName || s.user.username,
-  avatarUrl: s.user.avatarUrl,
-  campaign: s.campaign.name,
-  createdAt: s.createdAt,
-  when: ago(s.createdAt),
-});
-
-/** Top approved clips in a campaign. */
-export async function getTopClips(campaignId: string, take = 12) {
-  "use cache";
-  cacheTag(CAMPAIGNS_TAG, `campaign:${campaignId}`);
-  cacheLife("minutes");
-  const rows = await db.submission.findMany({
-    where: { campaignId, guildId: guildId(), status: "APPROVED" },
-    orderBy: { viewsCount: "desc" },
-    take,
-    select: clipSelect,
-  });
-  return rows.map(toClip);
-}
-
-/** Latest approved clips across the network, for the live feed. */
-export async function getRecentApproved(take = 14) {
-  "use cache";
-  cacheTag(CAMPAIGNS_TAG);
-  cacheLife("minutes");
-  const rows = await db.submission.findMany({
-    where: { guildId: guildId(), status: "APPROVED", campaign: { status: { not: "DRAFT" } } },
-    orderBy: { reviewedAt: { sort: "desc", nulls: "last" } },
-    take,
-    select: clipSelect,
-  });
-  return rows.map(toClip);
-}
-
-export type LeaderRow = { userId: string; name: string; avatarUrl: string | null; views: number; clips: number };
+export type LeaderRow = { userId: string; name: string; avatarUrl: string | null; views: number };
 
 /** Clippers ranked by approved views, across the network or inside one campaign. */
 export async function getLeaderboard(opts: { campaignId?: string; days?: number; take?: number } = {}) {
@@ -263,9 +223,9 @@ export async function getLeaderboard(opts: { campaignId?: string; days?: number;
   cacheTag(CAMPAIGNS_TAG, opts.campaignId ? `campaign:${opts.campaignId}` : "leaderboard");
   cacheLife("minutes");
   const since = opts.days ? new Date(Date.now() - opts.days * 86_400_000) : new Date(0);
-  const rows = await db.$queryRaw<{ userId: string; username: string; globalName: string | null; avatarUrl: string | null; views: bigint; clips: bigint }[]>`
+  const rows = await db.$queryRaw<{ userId: string; username: string; globalName: string | null; avatarUrl: string | null; views: bigint }[]>`
     SELECT s."userId", u.username, u."globalName", u."avatarUrl",
-           COALESCE(SUM(s."viewsCount"), 0) AS views, COUNT(*) AS clips
+           COALESCE(SUM(s."viewsCount"), 0) AS views
     FROM "Submission" s JOIN "User" u ON u.id = s."userId"
     WHERE s."guildId" = ${guildId()} AND s.status = 'APPROVED' AND s."createdAt" >= ${since}
       AND (${opts.campaignId ?? null}::text IS NULL OR s."campaignId" = ${opts.campaignId ?? null})
@@ -277,7 +237,6 @@ export async function getLeaderboard(opts: { campaignId?: string; days?: number;
     name: r.globalName || r.username,
     avatarUrl: r.avatarUrl,
     views: Number(r.views),
-    clips: Number(r.clips),
   }));
 }
 

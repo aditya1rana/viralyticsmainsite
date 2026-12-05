@@ -4,7 +4,7 @@ import { useActionState, useState } from "react";
 import { saveCampaignAction } from "@/app/actions/admin";
 import { Result, Submit } from "@/components/app/ui";
 import { PlatformGlyph } from "@/components/earn/bits";
-import { AUDIENCES, NICHES, PLATFORMS, platformInfo } from "@/lib/platforms";
+import { NICHES, PLATFORMS, audienceRuleOptions, platformInfo } from "@/lib/platforms";
 
 export type CampaignFormValues = {
   id?: string;
@@ -33,6 +33,7 @@ export type CampaignFormValues = {
   allowedAudiences?: string[];
   minViewsPerVideo?: number;
   maxViewsPerVideo?: number;
+  maxViewsPerCreator?: number;
   startsAt?: string | null;
   endsAt?: string | null;
 };
@@ -173,11 +174,11 @@ export function CampaignForm({ initial = {} }: { initial?: CampaignFormValues })
             </Field>
             <div className="sm:col-span-2">
               <span className="label mb-1.5 block text-mute">Allowed niches (none means any)</span>
-              <Chips name="allowedNiches" options={NICHES} initial={initial.allowedNiches ?? []} />
+              <Chips name="allowedNiches" options={NICHES.filter(([k]) => k !== "UNKNOWN")} initial={initial.allowedNiches ?? []} />
             </div>
             <div className="sm:col-span-2">
               <span className="label mb-1.5 block text-mute">Allowed audiences (none means any)</span>
-              <Chips name="allowedAudiences" options={AUDIENCES} initial={initial.allowedAudiences ?? []} />
+              <Chips name="allowedAudiences" options={audienceRuleOptions(initial.allowedAudiences ?? [])} initial={initial.allowedAudiences ?? []} />
             </div>
         </div>
       </Group>
@@ -194,6 +195,9 @@ export function CampaignForm({ initial = {} }: { initial?: CampaignFormValues })
         </Field>
         <Field label="Paid views per clip, at most">
           <input name="maxViewsPerVideo" inputMode="numeric" defaultValue={v(initial.maxViewsPerVideo)} className="field" />
+        </Field>
+        <Field label="Paid views per clipper, at most" hint="Caps what one clipper can earn here. Leave empty for no cap.">
+          <input name="maxViewsPerCreator" inputMode="numeric" defaultValue={v(initial.maxViewsPerCreator)} placeholder="No cap" className="field" />
         </Field>
         <Field label="Starts (UTC)">
           <input name="startsAt" type="datetime-local" defaultValue={initial.startsAt ?? ""} className="field" />

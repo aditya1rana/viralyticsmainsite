@@ -1,104 +1,105 @@
 import Link from "next/link";
-import { Check } from "lucide-react";
+import { Check, ChevronRight } from "lucide-react";
 import { requireViewer } from "@/lib/server/auth";
-import { overview, submittableCampaigns } from "@/lib/server/clipper";
-import { PageTitle, Panel, Stat } from "@/components/app/Shell";
+import { dashboard } from "@/lib/server/clipper";
+import { getBoard } from "@/lib/server/campaigns";
 import { MemberNotice } from "@/components/app/MemberNotice";
-import { SubmitClipForm } from "@/components/app/CampaignForms";
-import { compact, money, whole } from "@/lib/format";
+import { EarningsCard, ProfileCard, SplitStat } from "@/components/app/Cards";
+import { Rail } from "@/components/app/Rail";
+import { CampaignCard } from "@/components/earn/CampaignCard";
+import { money, whole } from "@/lib/format";
+
+export const metadata = { title: "Home" };
+// Per-user page: it renders on request, so it opts out of instant-navigation checks.
+export const instant = false;
 
 export default async function AppHome() {
   const viewer = await requireViewer("/app");
-  const [o, live] = await Promise.all([overview(viewer.id), submittableCampaigns()]);
+  const [d, board] = await Promise.all([dashboard(viewer.id), getBoard()]);
+  const live = board.live.filter((c) => c.status === "ACTIVE");
 
   const steps = [
-    { done: o.verifiedAccounts > 0, t: "Connect an account", d: "Prove a page is yours with a bio code.", href: "/app/accounts" },
-    { done: o.earnings.length > 0 || o.submissions > 0, t: "Pick a campaign", d: "Read the brief and join.", href: "/earn#campaigns" },
-    { done: o.submissions > 0, t: "Submit your first clip", d: "Paste the link after you post.", href: "/app/clips" },
+    { done: d.verifiedAccounts > 0, t: "Connect an account", note: "Prove a page is yours with a bio code.", href: "/app/accounts" },
+    { done: d.campaigns > 0, t: "Join a campaign", note: "Read the brief and pick your accounts.", href: "/app/discover" },
+    { done: d.submissions > 0, t: "Submit your first clip", note: "Post it, then paste the link on the campaign.", href: "/app/campaigns" },
   ];
-  const started = steps.every((s) => s.done);
+  const setup = steps.filter((s) => s.done).length;
 
   return (
     <>
       {!viewer.isMember && <MemberNotice />}
-      <PageTitle title={`Hey, ${viewer.name.split(" ")[0]}`} sub="Your clips, views and earnings across every campaign." />
+      <h1 className="display mb-6 text-[clamp(1.7rem,3vw,2.3rem)] text-bone">Welcome back, {viewer.name.split(" ")[0]}</h1>
 
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <Stat label="Estimated earnings" value={money(o.estimated)} hint="Approved views x campaign rate" />
-        <Stat label="Paid out" value={money(o.paid)} hint={o.owed > 0 ? `${money(o.owed)} on the way` : "Nothing pending"} />
-        <Stat label="Approved views" value={compact(o.approvedViews)} hint={`${whole(o.approved)} approved clips`} />
-        <Stat label="Waiting for review" value={whole(o.pending)} hint={o.rejected ? `${o.rejected} rejected` : "No rejections"} />
+      {/* Profile and earnings share a row at equal height; the stats get a full row of their own, so neither column leaves a gap. */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <div className="lg:col-span-7">
+          <ProfileCard viewer={viewer} d={d} className="h-full" />
+        </div>
+        <div className="lg:col-span-5">
+          <EarningsCard d={d} className="h-full" />
+        </div>
+      </div>
+      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <SplitStat label="Total views" total={d.totalViews} parts={{ approved: d.approvedViews, pending: d.pendingViews, rejected: d.rejectedViews }} href="/app/clips" />
+        <SplitStat label="Clips submitted" total={d.submissions} parts={{ approved: d.approved, pending: d.pending, rejected: d.rejected }} format={whole} href="/app/clips" />
+        <Link href="/app/payouts" className="group flex flex-col rounded-[22px] border border-line bg-panel p-5 transition-colors hover:border-line-2 sm:col-span-2 xl:col-span-1">
+          <p className="text-[0.9375rem] text-mute">Earned in the last 7 days</p>
+          <p className="display mt-2 text-[2.1rem] leading-none tabular-nums text-go">{money(d.week, "USD", { cents: true })}</p>
+          <p className="mt-auto pt-4 text-[0.9rem] text-mute">
+            <span className="tabular-nums text-bone">{money(d.today, "USD", { cents: true })}</span> today
+          </p>
+        </Link>
       </div>
 
-      <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-12">
-        <div className="space-y-6 xl:col-span-7">
-          {!started && (
-            <Panel title="Get set up">
-              <ol className="space-y-1">
-                {steps.map((s, i) => (
-                  <li key={s.t}>
-                    <Link href={s.href} className="flex items-center gap-4 rounded-xl p-2.5 transition-colors hover:bg-bone/[0.03]">
-                      <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full border ${s.done ? "border-go bg-go/10 text-go" : "border-line-2 text-mute"}`}>
-                        {s.done ? <Check className="h-4 w-4" aria-label="Done" /> : i + 1}
-                      </span>
-                      <span>
-                        <span className={`block ${s.done ? "text-mute line-through" : "text-bone"}`}>{s.t}</span>
-                        <span className="label block text-dim">{s.d}</span>
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ol>
-            </Panel>
-          )}
-          <Panel title="Earnings by campaign" pad={false}>
-            {o.earnings.length ? (
-              <div className="overflow-x-auto">
-                <table className="dtable">
-                  <thead>
-                    <tr>
-                      <th>Campaign</th>
-                      <th className="text-right">Approved clips</th>
-                      <th className="text-right">Views</th>
-                      <th className="text-right">Estimated</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {o.earnings.map((e) => (
-                      <tr key={e.campaignId}>
-                        <td>
-                          <Link href={`/earn/${e.campaignId}`} className="text-bone hover:text-signal">
-                            {e.campaign}
-                          </Link>
-                        </td>
-                        <td className="text-right tabular-nums">{e.clips}</td>
-                        <td className="text-right tabular-nums">{compact(e.views)}</td>
-                        <td className="text-right tabular-nums text-bone">{money(e.estimated, e.currency)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+      {setup < steps.length && (
+        <section className="mt-6 rounded-[22px] border border-line bg-panel p-5 sm:p-6" aria-labelledby="setup-title">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="setup-title" className="font-medium text-bone">
+              Get set up
+            </h2>
+            <p className="text-[0.9rem] text-mute">
+              {setup} of {steps.length} done
+            </p>
+          </div>
+          <ol className="mt-4 grid gap-2 md:grid-cols-3">
+            {steps.map((s, i) => (
+              <li key={s.t}>
+                <Link href={s.href} className="flex h-full items-start gap-3.5 rounded-2xl border border-line p-4 transition-colors hover:border-line-2 hover:bg-bone/[0.02]">
+                  <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full border text-[0.9rem] ${s.done ? "border-go bg-go/10 text-go" : "border-line-2 text-mute"}`}>
+                    {s.done ? <Check className="h-4 w-4" aria-label="Done" /> : i + 1}
+                  </span>
+                  <span>
+                    <span className={`block ${s.done ? "text-mute line-through" : "text-bone"}`}>{s.t}</span>
+                    <span className="mt-0.5 block text-[0.875rem] text-dim">{s.note}</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
+      <section className="mt-12" aria-labelledby="live-title">
+        <div className="mb-5 flex h-10 items-center gap-4 pr-28">
+          <h2 id="live-title" className="display text-[1.6rem] text-bone">
+            Live now
+          </h2>
+          <Link href="/app/discover" className="inline-flex items-center gap-1 text-[0.9375rem] text-signal hover:text-ember">
+            View all <ChevronRight className="h-4 w-4" aria-hidden />
+          </Link>
+        </div>
+        {live.length ? (
+          <Rail label="Live campaigns">
+            {live.map((c, i) => (
+              <div role="listitem" key={c.id}>
+                <CampaignCard c={c} priority={i < 2} href={`/app/campaigns/${c.id}`} />
               </div>
-            ) : (
-              <p className="px-5 py-10 text-center text-mute">Approved clips will show their earnings here.</p>
-            )}
-          </Panel>
-        </div>
-        <div className="xl:col-span-5">
-          <Panel title="Submit a clip">
-            {live.length ? (
-              viewer.isMember ? (
-                <SubmitClipForm campaigns={live.map((c) => ({ id: c.id, name: c.name }))} />
-              ) : (
-                <p className="text-mute">Join the Discord server first, then you can submit clips here.</p>
-              )
-            ) : (
-              <p className="text-mute">No campaigns are live right now. New ones are announced in the Discord.</p>
-            )}
-          </Panel>
-          <p className="label mt-3 px-1 text-dim">Estimates use each campaign&apos;s rate. Final amounts can be lower if a campaign&apos;s budget runs out, and payouts are confirmed by the team.</p>
-        </div>
-      </div>
+            ))}
+          </Rail>
+        ) : (
+          <p className="rounded-[20px] border border-dashed border-line-2 px-6 py-12 text-center text-mute">No campaigns are live right now. New ones are announced in the Discord first.</p>
+        )}
+      </section>
     </>
   );
 }

@@ -1,0 +1,233 @@
+import Link from "next/link";
+import { CircleCheck, Lock } from "lucide-react";
+import { Leaderboard } from "@/components/earn/Feeds";
+import { Meter } from "@/components/earn/Meter";
+import { SignInButton } from "@/components/earn/ViewerChip";
+import { JoinCampaignForm, JoinOpenForm } from "@/components/app/CampaignForms";
+import { getLeaderboard, type CampaignDetail } from "@/lib/server/campaigns";
+import { getViewer } from "@/lib/server/auth";
+import { hasJoined, joinState } from "@/lib/server/clipper";
+import { audienceLabel, nicheLabel, platformInfo } from "@/lib/platforms";
+import { compact, money, shortDate, whole } from "@/lib/format";
+import { site } from "@/lib/site";
+
+export const Prose = ({ text }: { text: string }) => <div className="space-y-3 whitespace-pre-line">{text}</div>;
+
+export function RulesList({ text }: { text: string }) {
+  return (
+    <ul className="space-y-2.5">
+      {text
+        .split("\n")
+        .map((r) => r.replace(/^[-•*]\s*/, "").trim())
+        .filter(Boolean)
+        .map((r) => (
+          <li key={r} className="flex gap-3">
+            <span className="mt-2.5 h-1 w-3 shrink-0 bg-signal" aria-hidden />
+            <span>{r}</span>
+          </li>
+        ))}
+    </ul>
+  );
+}
+
+/** Every eligibility and limit rule, as label/value rows. */
+export function Requirements({ c, single = false }: { c: CampaignDetail; single?: boolean }) {
+  const items: [string, string][] = [
+    ["Platforms", c.platforms.length ? c.platforms.map((p) => platformInfo[p].label).join(", ") : "Any"],
+    ["Connected accounts", c.requireAccounts ? (c.applicationMode === "MANUAL" ? "Required, reviewed by the team" : "Required, approved instantly") : "Not required"],
+  ];
+  if (c.requireAccounts) items.push(["Accounts per clipper", `Up to ${c.maxAccountsPerCreator && c.maxAccountsPerCreator > 0 ? c.maxAccountsPerCreator : 10}`]);
+  if (c.minAccountFollowers) items.push(["Minimum followers", whole(c.minAccountFollowers)]);
+  if (c.allowedNiches.length) items.push(["Niches", c.allowedNiches.map(nicheLabel).join(", ")]);
+  if (c.allowedAudiences.length) items.push(["Audience", c.allowedAudiences.map(audienceLabel).join(", ")]);
+  if (c.minViewsPerVideo) items.push(["Minimum views per clip", whole(c.minViewsPerVideo)]);
+  if (c.maxViewsPerVideo) items.push(["Paid views per clip", `Up to ${whole(c.maxViewsPerVideo)}`]);
+  if (c.maxViewsPerCreator) items.push(["Paid views per clipper", `Up to ${whole(c.maxViewsPerCreator)}`]);
+  if (c.maxSubmissionsPerUser) items.push(["Clips per clipper", `Up to ${c.maxSubmissionsPerUser}`]);
+  if (c.startsAt) items.push(["Starts", shortDate(c.startsAt)]);
+  if (c.endsAt) items.push(["Ends", shortDate(c.endsAt)]);
+  return (
+    <dl className={`grid gap-x-8 ${single ? "" : "sm:grid-cols-2"}`}>
+      {items.map(([k, v]) => (
+        <div key={k} className="flex justify-between gap-4 border-b border-line py-3 text-[0.9375rem]">
+          <dt className="text-mute">{k}</dt>
+          <dd className="text-right text-bone">{v}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** The payout numbers a clipper checks before joining. */
+export function PayoutTiles({ c }: { c: CampaignDetail }) {
+  const tiles = [
+    c.cpm ? { l: "Rate per 1,000 views", v: money(c.cpm, c.currency, { cents: true }) } : null,
+    c.payPerApproved ? { l: "Per approved clip", v: money(c.payPerApproved, c.currency, { cents: true }) } : null,
+    { l: "Minimum views for payout", v: c.limits.minViewsForPayout ? compact(c.limits.minViewsForPayout) : "None" },
+    { l: "Max payout per clip", v: c.limits.maxPerVideo != null ? money(c.limits.maxPerVideo, c.currency, { cents: true }) : "No cap" },
+    { l: "Max payout per clipper", v: c.limits.maxPerCreator != null ? money(c.limits.maxPerCreator, c.currency, { cents: true }) : "No cap" },
+    { l: "Clips per clipper", v: c.maxSubmissionsPerUser ? `Up to ${c.maxSubmissionsPerUser}` : "No limit" },
+  ].filter(Boolean) as { l: string; v: string }[];
+  return (
+    <dl className="grid grid-cols-2 gap-2.5 md:grid-cols-3">
+      {tiles.map((t) => (
+        <div key={t.l} className="rounded-2xl border border-line bg-panel-2/60 p-4">
+          <dt className="text-[0.85rem] text-mute">{t.l}</dt>
+          <dd className="display mt-1.5 text-[1.3rem] leading-none text-bone">{t.v}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** Top clippers in one campaign by approved views. Only shown to clippers who joined it. */
+export async function CampaignLeaders({ id, me }: { id: string; me?: string }) {
+  const rows = await getLeaderboard({ campaignId: id, take: 25 }).catch(() => []);
+  return <Leaderboard rows={rows} me={me} empty="No approved clips yet. The first approved clip takes the top spot." />;
+}
+
+/** What joining unlocks, shown where the locked sections would be. */
+export function LockedNote({ className = "" }: { className?: string }) {
+  return (
+    <div className={`flex items-start gap-4 rounded-2xl border border-dashed border-line-2 bg-ink/40 p-5 ${className}`}>
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-panel-3 text-mute">
+        <Lock className="h-[18px] w-[18px]" strokeWidth={1.8} aria-hidden />
+      </span>
+      <div>
+        <p className="font-medium text-bone">Join to see the rest</p>
+        <p className="mt-1 text-[0.9375rem] leading-relaxed text-mute">
+          Posting instructions, rules, hashtags and the campaign leaderboard open up once you&apos;re in. Your clips, views and earnings here are only ever shown to you.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+/** On the public page: the lock for visitors, or a way into the full campaign for clippers already in it. */
+export async function PublicLock({ id }: { id: string }) {
+  const viewer = await getViewer();
+  if (!viewer || !(await hasJoined(id, viewer.id))) return <LockedNote className="mt-2" />;
+  return (
+    <Link href={`/app/campaigns/${id}`} className="mt-2 flex items-center gap-4 rounded-2xl border border-line-2 bg-panel p-5 transition-colors hover:border-bone/30">
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-go/10 text-go">
+        <CircleCheck className="h-[18px] w-[18px]" aria-hidden />
+      </span>
+      <span>
+        <span className="block font-medium text-bone">You&apos;re in this campaign</span>
+        <span className="mt-0.5 block text-[0.9375rem] text-mute">Open it in your dashboard for the posting instructions, rules and leaderboard.</span>
+      </span>
+    </Link>
+  );
+}
+
+/** Budget and how much of it is left. Campaign-wide clip and clipper counts stay with the team. */
+export function BudgetCard({ c, children }: { c: CampaignDetail; children?: React.ReactNode }) {
+  const left = c.budget ? (c.stats.remaining ?? 0) : null;
+  return (
+    <div className="rounded-[22px] border border-line bg-panel p-5">
+      <p className="text-[0.9375rem] text-mute">{left != null ? "Budget left" : "Budget"}</p>
+      <p className="display mt-1.5 text-[2rem] leading-none text-go">{left != null ? money(left, c.currency) : "No cap"}</p>
+      {c.budget ? (
+        <>
+          <Meter value={c.stats.progress} ticks={40} height={18} className="mt-4" />
+          <p className="mt-3 text-[0.9rem] text-mute">
+            <span className="tabular-nums text-bone">{Math.round(c.stats.progress * 100)}%</span> used of {money(c.budget, c.currency)}
+          </p>
+        </>
+      ) : (
+        <p className="mt-3 text-[0.9rem] text-mute">This campaign pays until the team closes it.</p>
+      )}
+      {children}
+    </div>
+  );
+}
+
+/** Join and submit controls. Reads the session, so callers stream it in on its own. */
+export async function ActionPanel({ c, here }: { c: CampaignDetail; here: string }) {
+  const viewer = await getViewer();
+  const live = c.status === "ACTIVE";
+  if (!viewer) {
+    return (
+      <>
+        <p className="text-[0.9375rem] text-mute">Sign in with Discord to join this campaign and submit clips.</p>
+        <div className="mt-4">
+          <SignInButton next={here} label="Sign in to join" />
+        </div>
+      </>
+    );
+  }
+  if (!viewer.isMember) {
+    return (
+      <>
+        <p className="text-[0.9375rem] text-mute">Campaigns run through the Viralytics Discord. Join the server, then come back and sign in again.</p>
+        <div className="mt-4 flex flex-col gap-2">
+          <a href={site.discordUrl} target="_blank" rel="noopener noreferrer" className="inline-flex h-11 items-center justify-center rounded-full bg-[#5865f2] px-5 text-[0.9375rem] font-medium text-white">
+            Join the Discord
+          </a>
+          <a href={`/api/auth/discord?next=${encodeURIComponent(here)}`} className="inline-flex h-11 items-center justify-center rounded-full border border-line-2 px-5 text-[0.9375rem] text-bone">
+            I&apos;ve joined, check again
+          </a>
+        </div>
+      </>
+    );
+  }
+  const [state, joined] = await Promise.all([joinState(c.id, viewer.id), hasJoined(c.id, viewer.id)]);
+  const submitHref = `/app/campaigns/${c.id}/submit`;
+  const inApp = here.startsWith("/app/");
+
+  if (joined) {
+    return (
+      <div className="space-y-6">
+        <div>
+          <p className="inline-flex items-center gap-1.5 text-[0.9375rem] text-go">
+            <CircleCheck className="h-4 w-4" aria-hidden /> You&apos;re in this campaign
+          </p>
+          <p className="mt-2 text-[0.9375rem] text-mute">
+            {live ? "Post the clip on your account first, then submit the link. Your clips and earnings here are on the same page." : "This campaign isn't taking clips right now. Your clips and earnings in it are still there."}
+          </p>
+          <div className="mt-4 flex flex-col gap-2">
+            <Link href={submitHref} className="inline-flex h-11 items-center justify-center rounded-full bg-signal px-5 text-[0.9375rem] font-medium text-ink transition-colors hover:bg-ember">
+              {live ? "Submit a clip" : "See your clips"}
+            </Link>
+            {!inApp && (
+              <Link href={`/app/campaigns/${c.id}`} className="inline-flex h-11 items-center justify-center rounded-full border border-line-2 px-5 text-[0.9375rem] text-bone hover:border-bone/40">
+                Rules and leaderboard
+              </Link>
+            )}
+          </div>
+        </div>
+        {live && c.requireAccounts && state && (
+          <div className="border-t border-line pt-6">
+            <h3 className="font-medium text-bone">Your accounts in this campaign</h3>
+            <div className="mt-2">
+              <JoinCampaignForm campaignId={c.id} accounts={state.accounts} manual={state.applicationMode === "MANUAL"} maxAccounts={state.maxAccounts} />
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+  if (!live) {
+    return <p className="text-[0.9375rem] text-mute">{c.status === "PAUSED" ? "This campaign is paused. You can join once it's live again." : "This campaign has ended and isn't taking new clippers."}</p>;
+  }
+  if (!state) return null;
+  if (!c.requireAccounts) {
+    return (
+      <div>
+        <h3 className="font-medium text-bone">Join this campaign</h3>
+        <p className="mb-4 mt-1 text-[0.9375rem] text-mute">No accounts needed. Join to unlock the rules and leaderboard, then submit clips from any of your pages.</p>
+        <JoinOpenForm campaignId={c.id} />
+      </div>
+    );
+  }
+  const waiting = state.accounts.some((a) => a.linked === "PENDING");
+  return (
+    <div>
+      <h3 className="font-medium text-bone">{waiting ? "Waiting for the team" : "Join with your accounts"}</h3>
+      {waiting && <p className="mb-3 mt-1 text-[0.9375rem] text-mute">The team is checking your accounts. Once one is approved, the rules, leaderboard and clip submission open up.</p>}
+      <div className="mt-2">
+        <JoinCampaignForm campaignId={c.id} accounts={state.accounts} manual={state.applicationMode === "MANUAL"} maxAccounts={state.maxAccounts} />
+      </div>
+    </div>
+  );
+}

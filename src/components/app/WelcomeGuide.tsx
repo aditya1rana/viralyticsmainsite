@@ -1,0 +1,144 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
+import { AnimatePresence, motion } from "motion/react";
+import { CircleHelp, X } from "lucide-react";
+import { GUIDE_STEPS } from "@/lib/guide";
+
+const SEEN_KEY = "vx-guide-seen-v1";
+const OPEN_EVENT = "vx:open-guide";
+
+/** Button that opens the walkthrough from anywhere in the dashboard. */
+export function GuideButton() {
+  return (
+    <button
+      type="button"
+      onClick={() => window.dispatchEvent(new Event(OPEN_EVENT))}
+      className="grid h-10 w-10 place-items-center rounded-full border border-line-2 text-mute transition-colors hover:border-bone/30 hover:text-bone"
+      aria-label="How Viralytics works"
+      title="How Viralytics works"
+    >
+      <CircleHelp className="h-[18px] w-[18px]" strokeWidth={1.8} aria-hidden />
+    </button>
+  );
+}
+
+const subscribe = () => () => {};
+
+/** First-visit walkthrough. Shows once per browser, and again whenever the help button is pressed. */
+export function WelcomeGuide({ name }: { name: string }) {
+  const hydrated = useSyncExternalStore(subscribe, () => true, () => false);
+  const [dismissed, setDismissed] = useState(false);
+  const [forced, setForced] = useState(false);
+  const [step, setStep] = useState(0);
+  const dialog = useRef<HTMLDivElement>(null);
+
+  const firstVisit = hydrated && !dismissed && !localStorage.getItem(SEEN_KEY);
+  const open = forced || firstVisit;
+
+  const close = useCallback(() => {
+    localStorage.setItem(SEEN_KEY, "1");
+    setDismissed(true);
+    setForced(false);
+    setStep(0);
+  }, []);
+
+  useEffect(() => {
+    const onOpen = () => {
+      setStep(0);
+      setForced(true);
+    };
+    window.addEventListener(OPEN_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_EVENT, onOpen);
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    dialog.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close();
+      if (e.key === "ArrowRight") setStep((s) => Math.min(GUIDE_STEPS.length - 1, s + 1));
+      if (e.key === "ArrowLeft") setStep((s) => Math.max(0, s - 1));
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, close]);
+
+  const s = GUIDE_STEPS[step];
+  const last = step === GUIDE_STEPS.length - 1;
+
+  // Portalled to <body>: the sticky top bar uses backdrop-filter, which would trap a fixed overlay.
+  if (!hydrated) return null;
+  return createPortal(
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          className="fixed inset-0 z-[90] grid place-items-center bg-ink/70 p-4 backdrop-blur-sm"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          onClick={(e) => e.target === e.currentTarget && close()}
+        >
+          <motion.div
+            ref={dialog}
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="guide-title"
+            className="relative w-full max-w-[520px] overflow-hidden rounded-[24px] border border-line-2 bg-panel outline-none"
+            initial={{ opacity: 0, y: 24, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 12, scale: 0.98 }}
+            transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+          >
+            <div className="flex gap-1 px-6 pt-6" aria-hidden>
+              {GUIDE_STEPS.map((_, i) => (
+                <span key={i} className={`h-1 flex-1 rounded-full transition-colors duration-500 ${i <= step ? "bg-signal" : "bg-panel-3"}`} />
+              ))}
+            </div>
+            <button type="button" onClick={close} className="absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-full text-mute hover:bg-bone/5 hover:text-bone" aria-label="Close">
+              <X className="h-4 w-4" aria-hidden />
+            </button>
+            <div className="px-6 pb-6 pt-7">
+              <p className="text-[0.9rem] text-mute">
+                {step === 0 ? `Welcome, ${name}. Here's how it works.` : `Step ${step + 1} of ${GUIDE_STEPS.length}`}
+              </p>
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div key={step} initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -16 }} transition={{ duration: 0.25 }}>
+                  <h2 id="guide-title" className="display mt-3 text-[1.75rem] leading-[1.05] text-bone">
+                    {s.title}
+                  </h2>
+                  <p className="mt-3 leading-relaxed text-bone/75">{s.body}</p>
+                </motion.div>
+              </AnimatePresence>
+              <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
+                <Link href="/app/guide" onClick={close} className="text-[0.9375rem] text-mute underline-offset-4 hover:text-bone hover:underline">
+                  Read the full guide
+                </Link>
+                <div className="flex gap-2">
+                  {step > 0 && (
+                    <button type="button" onClick={() => setStep(step - 1)} className="inline-flex h-11 items-center rounded-full border border-line-2 px-5 text-[0.9375rem] text-bone hover:border-bone/40">
+                      Back
+                    </button>
+                  )}
+                  {last ? (
+                    <Link href={GUIDE_STEPS[0].href} onClick={close} className="inline-flex h-11 items-center rounded-full bg-signal px-5 text-[0.9375rem] font-medium text-ink hover:bg-ember">
+                      Connect my first account
+                    </Link>
+                  ) : (
+                    <button type="button" onClick={() => setStep(step + 1)} className="inline-flex h-11 items-center rounded-full bg-signal px-5 text-[0.9375rem] font-medium text-ink hover:bg-ember">
+                      Next
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>,
+    document.body,
+  );
+}

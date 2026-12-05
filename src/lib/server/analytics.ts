@@ -1,0 +1,52 @@
+import "server-only";
+import { db } from "./db";
+import { guildId } from "./env";
+
+export type DayPoint = { day: string; label: string; n: number };
+
+const DAY = 86_400_000;
+
+/** UTC midnight `days - 1` days ago, so a 30-day window includes today. */
+function windowStart(days: number) {
+  const now = new Date();
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) - (days - 1) * DAY);
+}
+
+/** Turns sparse per-day counts into one point per day, zeros included. */
+function fill(rows: { d: Date; n: bigint | number }[], days: number): DayPoint[] {
+  const start = windowStart(days);
+  const byDay = new Map(rows.map((r) => [new Date(r.d).toISOString().slice(0, 10), Number(r.n)]));
+  return Array.from({ length: days }, (_, i) => {
+    const d = new Date(start.getTime() + i * DAY);
+    const day = d.toISOString().slice(0, 10);
+    return { day, label: d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }), n: byDay.get(day) ?? 0 };
+  });
+}
+
+/** Clips submitted per day, optionally for one clipper or one campaign. */
+export async function clipsPerDay(opts: { userId?: string; campaignId?: string; days?: number } = {}) {
+  const days = opts.days ?? 30;
+  const rows = await db.$queryRaw<{ d: Date; n: bigint }[]>`
+    SELECT date_trunc('day', "createdAt" AT TIME ZONE 'UTC') AS d, COUNT(*) AS n
+    FROM "Submission"
+    WHERE "guildId" = ${guildId()} AND status <> 'DELETED' AND "createdAt" >= ${windowStart(days)}
+      AND (${opts.userId ?? null}::text IS NULL OR "userId" = ${opts.userId ?? null})
+      AND (${opts.campaignId ?? null}::text IS NULL OR "campaignId" = ${opts.campaignId ?? null})
+    GROUP BY 1 ORDER BY 1`;
+  return fill(rows, days);
+}
+
+/** People who joined the Discord server per day. */
+export async function membersPerDay(days = 30) {
+  const rows = await db.$queryRaw<{ d: Date; n: bigint }[]>`
+    SELECT date_trunc('day', "createdAt" AT TIME ZONE 'UTC') AS d, COUNT(*) AS n
+    FROM "Member"
+    WHERE "guildId" = ${guildId()} AND "createdAt" >= ${windowStart(days)}
+    GROUP BY 1 ORDER BY 1`;
+  return fill(rows, days);
+}
+
+/** Start of today in UTC, for "today's earnings". */
+export const todayStart = () => windowStart(1);
+/** Start of the 7-day window that ends today. */
+export const weekStart = () => windowStart(7);

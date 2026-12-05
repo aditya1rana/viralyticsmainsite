@@ -42,6 +42,22 @@
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+/* Clipper dashboard: a cool graphite instead of the brand site's flat black. The panels step up in
+   lightness so cards separate from the page by tone, which lets most borders go. Signal orange and
+   go green stay the only strong colours; they mean "act" and "money". */
+.vx-app {
+  --ink: #0c0b0f;
+  --ink-2: #111015;
+  --panel: #15141a;
+  --panel-2: #1b1a21;
+  --panel-3: #25242c;
+  --line: rgba(232, 228, 255, 0.07);
+  --line-2: rgba(232, 228, 255, 0.13);
+  --mute: #a3a0ad;
+  --dim: #6d6a78;
+  background: var(--ink);
+}
+
 /* ───────────────────────── Base ───────────────────────── */
 html {
   background: var(--ink);
@@ -442,4 +458,17 @@ select.field { appearance: none; background-image: url("data:image/svg+xml,%3Csv
 }
 @media (prefers-reduced-motion: reduce) {
   .earn-rise { animation: none; }
+}
+
+/* Clipper dashboard surfaces: a ruled banner with the signal glow, and a green-lit earnings panel. */
+.vx-banner {
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgba(255, 90, 31, 0.16), transparent 55%),
+    repeating-linear-gradient(90deg, rgba(243, 239, 232, 0.035) 0 1px, transparent 1px 22px),
+    var(--panel);
+}
+.vx-money {
+  background:
+    radial-gradient(90% 120% at 0% 100%, rgba(61, 220, 132, 0.12), transparent 60%),
+    var(--panel);
 }

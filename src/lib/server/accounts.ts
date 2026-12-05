@@ -99,7 +99,7 @@ async function owned(accountId: string, userId: string) {
 }
 
 /** Step 1: claim a handle and get a bio code. */
-export async function startConnection(userId: string, platform: ConnectableKey, input: string) {
+export async function startConnection(userId: string, platform: ConnectableKey, input: string, details: { niche: string; audience: string }) {
   const { handle, profileUrl } = parseHandle(platform, input);
   const gid = guildId();
 
@@ -121,6 +121,8 @@ export async function startConnection(userId: string, platform: ConnectableKey, 
     verificationCode: generateCode(),
     codeExpiresAt: freshExpiry(),
     checkAttempts: 0,
+    niche: details.niche,
+    audience: details.audience,
   };
   if (!existing) return db.socialAccount.create({ data: { ...data, guildId: gid, platform, handle } });
   if (existing.userId === userId) return db.socialAccount.update({ where: { id: existing.id }, data });
@@ -130,7 +132,7 @@ export async function startConnection(userId: string, platform: ConnectableKey, 
     await tx.campaignApplicationAccount.deleteMany({ where: { accountId: existing.id } });
     return tx.socialAccount.update({
       where: { id: existing.id },
-      data: { ...data, niche: null, audience: null, followers: null, displayName: null, verifiedAt: null },
+      data: { ...data, followers: null, displayName: null, verifiedAt: null },
     });
   });
 }

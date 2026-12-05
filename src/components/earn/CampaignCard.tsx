@@ -1,8 +1,9 @@
 import Link from "next/link";
 import type { CampaignCard as Card } from "@/lib/server/campaigns";
+import { CampaignArt } from "@/components/campaign/Art";
 import { compact, money } from "@/lib/format";
 import { Meter } from "./Meter";
-import { BrandTile, PlatformRow, StatusPill } from "./bits";
+import { PlatformRow, StatusPill } from "./bits";
 
 export function rateLine(c: Pick<Card, "cpm" | "payPerApproved" | "currency">) {
   if (c.cpm && c.cpm > 0) return { big: money(c.cpm, c.currency, { cents: true }), small: "per 1,000 views" };
@@ -10,35 +11,38 @@ export function rateLine(c: Pick<Card, "cpm" | "payPerApproved" | "currency">) {
   return { big: "Set in brief", small: "rate" };
 }
 
-export function CampaignCard({ c, priority = false }: { c: Card; priority?: boolean }) {
+export function CampaignCard({ c, priority = false, href }: { c: Card; priority?: boolean; href?: string }) {
   const rate = rateLine(c);
   const ended = c.status === "CLOSED" || c.status === "ARCHIVED";
   return (
     <Link
-      href={`/earn/${c.id}`}
+      href={href ?? `/earn/${c.id}`}
       prefetch={priority ? true : undefined}
-      className={`group relative flex flex-col rounded-[20px] border border-line bg-panel p-5 transition-[border-color,background,transform] duration-300 ease-[var(--ease-out-expo)] hover:-translate-y-0.5 hover:border-line-2 hover:bg-panel-2 sm:p-6 ${
+      className={`group relative flex h-full flex-col overflow-hidden rounded-[22px] border border-line bg-panel transition-[border-color,background,transform] duration-300 ease-[var(--ease-out-expo)] hover:-translate-y-0.5 hover:border-line-2 hover:bg-panel-2 ${
         ended ? "opacity-70 hover:opacity-100" : ""
       }`}
     >
-      <div className="flex items-center gap-3">
-        <BrandTile name={c.brandName || c.name} size={38} />
-        <span className="min-w-0 flex-1 truncate text-[0.9375rem] text-mute">{c.brandName || "Viralytics"}</span>
-        <StatusPill status={c.status} />
+      <div className="relative aspect-[4/3] [&_img]:transition-transform [&_img]:duration-700 [&_img]:ease-[var(--ease-out-expo)] group-hover:[&_img]:scale-[1.04]">
+        <CampaignArt name={c.brandName || c.name} imageUrl={c.imageUrl} priority={priority}>
+          <div className="absolute inset-x-4 top-4 flex items-center justify-between gap-3">
+            <StatusPill status={c.status} />
+            <span className="rounded-full bg-ink/55 px-2.5 py-1.5 backdrop-blur-md">
+              <PlatformRow platforms={c.platforms} className="text-bone" />
+            </span>
+          </div>
+          <div className="absolute inset-x-4 bottom-4">
+            <p className="truncate text-[0.875rem] text-bone/70">{c.brandName || "Viralytics"}</p>
+            <h3 className="wide mt-0.5 line-clamp-2 text-[1.3rem] font-semibold leading-[1.12] text-bone">{c.name}</h3>
+          </div>
+        </CampaignArt>
       </div>
 
-      <h3 className="wide mt-5 line-clamp-2 min-h-[2.6em] text-[1.35rem] font-semibold leading-[1.15] text-bone">{c.name}</h3>
-
-      <div className="mt-5 flex items-end justify-between gap-4">
-        <p>
-          <span className="display block text-[2rem] leading-none text-bone">{rate.big}</span>
-          <span className="label mt-1.5 block text-mute">{rate.small}</span>
+      <div className="flex flex-1 flex-col justify-end p-4 sm:p-5">
+        <p className="flex items-baseline gap-2">
+          <span className="display text-[1.75rem] leading-none text-bone">{rate.big}</span>
+          <span className="text-[0.875rem] text-mute">{rate.small}</span>
         </p>
-        <PlatformRow platforms={c.platforms} className="pb-1" />
-      </div>
-
-      <div className="mt-6">
-        <Meter value={c.stats.progress} />
+        <Meter value={c.stats.progress} className="mt-4" />
         <div className="label mt-2.5 flex items-center justify-between gap-3 text-mute">
           {c.budget ? (
             <span>
@@ -49,9 +53,7 @@ export function CampaignCard({ c, priority = false }: { c: Card; priority?: bool
               <span className="tabular-nums text-bone">{compact(c.stats.approvedViews)}</span> of {compact(c.viewsGoal)} views
             </span>
           ) : (
-            <span>
-              <span className="tabular-nums text-bone">{compact(c.stats.approvedViews)}</span> approved views
-            </span>
+            <span>No budget cap</span>
           )}
           <span className="shrink-0">{c.timeLeft}</span>
         </div>

@@ -1,9 +1,11 @@
 import "server-only";
-import type { Prisma, SubmissionStatus } from "@prisma/client";
+import { Prisma, type SubmissionStatus } from "@prisma/client";
 import { db } from "./db";
 import { guildId } from "./env";
 import { UserError } from "./result";
 import { statsFor, toDetail } from "./campaigns";
+import { campaignImages } from "./campaignImages";
+import { clipsPerDay, membersPerDay, todayStart } from "./analytics";
 import { PLATFORMS, type PlatformKey } from "@/lib/platforms";
 
 export const PAGE = 50;
@@ -11,7 +13,8 @@ export const PAGE = 50;
 export async function adminOverview() {
   const gid = guildId();
   const since = new Date(Date.now() - 7 * 86_400_000);
-  const [campaigns, subs, week, members, accounts, applications, payouts, recent] = await Promise.all([
+  const today = todayStart();
+  const [campaigns, subs, week, members, accounts, applications, payouts, recent, users, activeToday, activeWeek, perDay, joins, byPlatform, byCampaign, latestUsers] = await Promise.all([
     db.campaign.groupBy({ by: ["status"], where: { guildId: gid }, _count: { _all: true } }),
     db.submission.groupBy({ by: ["status"], where: { guildId: gid, status: { not: "DELETED" } }, _count: { _all: true }, _sum: { viewsCount: true } }),
     db.submission.count({ where: { guildId: gid, createdAt: { gte: since } } }),
@@ -25,7 +28,16 @@ export async function adminOverview() {
       take: 8,
       include: { user: { select: { username: true, globalName: true, avatarUrl: true } }, campaign: { select: { name: true } } },
     }),
+    db.user.count(),
+    db.user.count({ where: { updatedAt: { gte: today } } }),
+    db.user.count({ where: { updatedAt: { gte: since } } }),
+    clipsPerDay(),
+    membersPerDay(),
+    db.submission.groupBy({ by: ["platform"], where: { guildId: gid, status: { not: "DELETED" } }, _count: { _all: true }, _sum: { viewsCount: true } }),
+    db.submission.groupBy({ by: ["campaignId"], where: { guildId: gid, status: { not: "DELETED" } }, _count: { _all: true }, _sum: { viewsCount: true }, orderBy: { _count: { campaignId: "desc" } }, take: 8 }),
+    db.user.findMany({ orderBy: { updatedAt: "desc" }, take: 8, select: { id: true, username: true, globalName: true, avatarUrl: true, updatedAt: true, createdAt: true } }),
   ]);
+  const names = await db.campaign.findMany({ where: { id: { in: byCampaign.map((b) => b.campaignId) } }, select: { id: true, name: true } });
   const sub = (s: SubmissionStatus) => subs.find((r) => r.status === s);
   return {
     activeCampaigns: campaigns.find((c) => c.status === "ACTIVE")?._count._all ?? 0,
@@ -41,6 +53,16 @@ export async function adminOverview() {
     payoutsOwed: payouts.filter((p) => p.status === "PENDING" || p.status === "PROCESSING").reduce((n, p) => n + Number(p._sum.amount ?? 0), 0),
     payoutsPaid: payouts.filter((p) => p.status === "COMPLETED").reduce((n, p) => n + Number(p._sum.amount ?? 0), 0),
     recent,
+    users,
+    activeToday,
+    activeWeek,
+    perDay,
+    joins,
+    approvedClips: sub("APPROVED")?._count._all ?? 0,
+    rejectedClips: sub("REJECTED")?._count._all ?? 0,
+    byPlatform: byPlatform.map((p) => ({ platform: p.platform as PlatformKey, clips: p._count._all, views: p._sum.viewsCount ?? 0 })).sort((a, b) => b.clips - a.clips),
+    byCampaign: byCampaign.map((b) => ({ id: b.campaignId, name: names.find((n) => n.id === b.campaignId)?.name ?? "Deleted campaign", clips: b._count._all, views: b._sum.viewsCount ?? 0 })),
+    latestUsers,
   };
 }
 
@@ -48,15 +70,71 @@ export async function adminOverview() {
 
 export async function adminCampaigns() {
   const rows = await db.campaign.findMany({ where: { guildId: guildId() }, orderBy: [{ status: "asc" }, { createdAt: "desc" }] });
-  const stats = await statsFor(rows);
-  return rows.map((c) => toDetail(c, stats.get(c.id)!));
+  const [stats, images] = await Promise.all([statsFor(rows), campaignImages()]);
+  return rows.map((c) => toDetail(c, stats.get(c.id)!, images[c.id] ?? null));
 }
 
 export async function adminCampaign(id: string) {
   const c = await db.campaign.findFirst({ where: { id, guildId: guildId() } });
   if (!c) return null;
-  const stats = await statsFor([c]);
-  return { ...toDetail(c, stats.get(c.id)!), internalNotes: c.internalNotes, roleId: c.roleId };
+  const [stats, images] = await Promise.all([statsFor([c]), campaignImages()]);
+  return { ...toDetail(c, stats.get(c.id)!, images[c.id] ?? null), internalNotes: c.internalNotes, roleId: c.roleId };
+}
+
+/** Everything the admin campaign page charts and lists. */
+export async function adminCampaignInsight(id: string) {
+  const gid = guildId();
+  const [c, byStatus, perDay, byPlatform, leaders, apps, pending] = await Promise.all([
+    db.campaign.findFirst({ where: { id, guildId: gid }, select: { cpmRate: true, payPerApproved: true } }),
+    db.submission.groupBy({ by: ["status"], where: { campaignId: id, status: { not: "DELETED" } }, _count: { _all: true }, _sum: { viewsCount: true } }),
+    clipsPerDay({ campaignId: id }),
+    db.submission.groupBy({ by: ["platform"], where: { campaignId: id, status: { not: "DELETED" } }, _count: { _all: true }, _sum: { viewsCount: true } }),
+    db.$queryRaw<{ userId: string; username: string; globalName: string | null; avatarUrl: string | null; clips: bigint; approved: bigint; views: bigint; approvedViews: bigint }[]>`
+      SELECT s."userId", u.username, u."globalName", u."avatarUrl",
+        COUNT(*) AS clips,
+        COUNT(*) FILTER (WHERE s.status = 'APPROVED') AS approved,
+        COALESCE(SUM(s."viewsCount"), 0) AS views,
+        COALESCE(SUM(s."viewsCount") FILTER (WHERE s.status = 'APPROVED'), 0) AS "approvedViews"
+      FROM "Submission" s JOIN "User" u ON u.id = s."userId"
+      WHERE s."campaignId" = ${id} AND s.status <> 'DELETED'
+      GROUP BY s."userId", u.username, u."globalName", u."avatarUrl"
+      ORDER BY "approvedViews" DESC, clips DESC
+      LIMIT 50`,
+    db.campaignApplicationAccount.groupBy({ by: ["status"], where: { application: { campaignId: id } }, _count: { _all: true } }),
+    db.campaignApplicationAccount.findMany({
+      where: { status: "PENDING", application: { campaignId: id } },
+      orderBy: { createdAt: "asc" },
+      take: 50,
+      include: { account: true, application: { include: { user: { select: { id: true, username: true, globalName: true, avatarUrl: true } } } } },
+    }),
+  ]);
+  if (!c) return null;
+  const cpm = Number(c.cpmRate ?? 0);
+  const bonus = Number(c.payPerApproved ?? 0);
+  const st = (s: string) => byStatus.find((r) => r.status === s)?._count._all ?? 0;
+  const app = (s: string) => apps.find((r) => r.status === s)?._count._all ?? 0;
+  return {
+    approved: st("APPROVED"),
+    pending: st("PENDING") + st("FLAGGED"),
+    rejected: st("REJECTED"),
+    totalViews: byStatus.reduce((n, r) => n + (r._sum.viewsCount ?? 0), 0),
+    perDay,
+    byPlatform: byPlatform.map((p) => ({ platform: p.platform as PlatformKey, clips: p._count._all, views: p._sum.viewsCount ?? 0 })).sort((a, b) => b.clips - a.clips),
+    leaders: leaders.map((l) => ({
+      userId: l.userId,
+      name: l.globalName || l.username,
+      avatarUrl: l.avatarUrl,
+      clips: Number(l.clips),
+      approved: Number(l.approved),
+      views: Number(l.views),
+      approvedViews: Number(l.approvedViews),
+      estimated: (Number(l.approvedViews) / 1000) * cpm + Number(l.approved) * bonus,
+    })),
+    accountsApproved: app("APPROVED"),
+    accountsPending: app("PENDING"),
+    accountsRejected: app("REJECTED"),
+    pendingAccounts: pending,
+  };
 }
 
 const text = (f: FormData, k: string) => {
@@ -129,6 +207,7 @@ export function campaignFromForm(f: FormData) {
     allowedAudiences: list(f, "allowedAudiences"),
     minViewsPerVideo: int(f, "minViewsPerVideo") ?? 0,
     maxViewsPerVideo: int(f, "maxViewsPerVideo") ?? 0,
+    maxViewsPerCreator: int(f, "maxViewsPerCreator") ?? 0,
     startsAt,
     endsAt,
   } satisfies Omit<Prisma.CampaignUncheckedCreateInput, "guildId" | "createdBy">;
@@ -238,49 +317,126 @@ export async function setSubmissionViews(id: string, views: number, likes: numbe
 
 // ── Clippers, accounts, applications, payouts ──────────────────────────────────────────────────────
 
-export async function adminClippers(opts: { q?: string; page?: number }) {
+export const USER_FILTERS = { all: "Everyone", server: "In the server", left: "Left the server", accounts: "Connected an account", clips: "Submitted clips" } as const;
+export const USER_SORTS = { active: "Last active", views: "Most views", clips: "Most clips", joined: "Newest" } as const;
+export type UserFilter = keyof typeof USER_FILTERS;
+export type UserSort = keyof typeof USER_SORTS;
+
+type UserRow = {
+  id: string; username: string; globalName: string | null; avatarUrl: string | null;
+  firstSeen: Date; lastActive: Date; joined: Date | null; hasLeft: boolean | null;
+  clips: bigint; approved: bigint; views: bigint; accounts: bigint; followers: bigint; earned: number | null;
+};
+
+/** Everyone the bot or the site has seen, with their activity and clip totals. */
+export async function adminUsers(opts: { q?: string; page?: number; filter?: string; sort?: string }) {
   const page = Math.max(1, opts.page ?? 1);
   const q = opts.q?.trim() || null;
+  const filter: UserFilter = opts.filter && opts.filter in USER_FILTERS ? (opts.filter as UserFilter) : "all";
+  const sort: UserSort = opts.sort && opts.sort in USER_SORTS ? (opts.sort as UserSort) : "active";
   const gid = guildId();
-  const rows = await db.$queryRaw<
-    { id: string; username: string; globalName: string | null; avatarUrl: string | null; joined: Date; clips: bigint; approved: bigint; views: bigint; accounts: bigint }[]
-  >`
-    SELECT u.id, u.username, u."globalName", u."avatarUrl", m."createdAt" AS joined,
-      (SELECT COUNT(*) FROM "Submission" s WHERE s."userId" = u.id AND s."guildId" = ${gid} AND s.status <> 'DELETED') AS clips,
-      (SELECT COUNT(*) FROM "Submission" s WHERE s."userId" = u.id AND s."guildId" = ${gid} AND s.status = 'APPROVED') AS approved,
-      (SELECT COALESCE(SUM(s."viewsCount"), 0) FROM "Submission" s WHERE s."userId" = u.id AND s."guildId" = ${gid} AND s.status = 'APPROVED') AS views,
-      (SELECT COUNT(*) FROM "SocialAccount" a WHERE a."userId" = u.id AND a."guildId" = ${gid} AND a.status = 'VERIFIED') AS accounts
-    FROM "Member" m JOIN "User" u ON u.id = m."userId"
-    WHERE m."guildId" = ${gid} AND m."hasLeft" = false
-      AND (${q}::text IS NULL OR u.username ILIKE '%' || ${q} || '%' OR u."globalName" ILIKE '%' || ${q} || '%' OR u.id = ${q})
-    ORDER BY views DESC, clips DESC, m."createdAt" DESC
-    LIMIT ${PAGE} OFFSET ${(page - 1) * PAGE}`;
-  const total = await db.member.count({
-    where: {
-      guildId: gid,
-      hasLeft: false,
-      ...(q ? { OR: [{ user: { username: { contains: q, mode: "insensitive" } } }, { user: { globalName: { contains: q, mode: "insensitive" } } }, { userId: q }] } : {}),
-    },
-  });
+  const order = {
+    active: Prisma.sql`u."updatedAt" DESC`,
+    views: Prisma.sql`views DESC, clips DESC`,
+    clips: Prisma.sql`clips DESC, views DESC`,
+    joined: Prisma.sql`u."createdAt" DESC`,
+  }[sort];
+  const where = Prisma.sql`
+    (${q}::text IS NULL OR u.username ILIKE '%' || ${q} || '%' OR u."globalName" ILIKE '%' || ${q} || '%' OR u.id = ${q})
+    AND (${filter} <> 'server' OR (m.id IS NOT NULL AND m."hasLeft" = false))
+    AND (${filter} <> 'left' OR m."hasLeft" = true)
+    AND (${filter} <> 'accounts' OR EXISTS (SELECT 1 FROM "SocialAccount" a WHERE a."userId" = u.id AND a."guildId" = ${gid} AND a.status = 'VERIFIED'))
+    AND (${filter} <> 'clips' OR EXISTS (SELECT 1 FROM "Submission" s WHERE s."userId" = u.id AND s."guildId" = ${gid} AND s.status <> 'DELETED'))`;
+  const [rows, count] = await Promise.all([
+    db.$queryRaw<UserRow[]>`
+      SELECT u.id, u.username, u."globalName", u."avatarUrl", u."createdAt" AS "firstSeen", u."updatedAt" AS "lastActive",
+        m."createdAt" AS joined, m."hasLeft" AS "hasLeft",
+        COALESCE(st.clips, 0) AS clips, COALESCE(st.approved, 0) AS approved, COALESCE(st.views, 0) AS views,
+        st.earned::float8 AS earned,
+        (SELECT COUNT(*) FROM "SocialAccount" a WHERE a."userId" = u.id AND a."guildId" = ${gid} AND a.status = 'VERIFIED') AS accounts,
+        (SELECT COALESCE(SUM(a.followers), 0) FROM "SocialAccount" a WHERE a."userId" = u.id AND a."guildId" = ${gid} AND a.status = 'VERIFIED') AS followers
+      FROM "User" u
+      LEFT JOIN "Member" m ON m."userId" = u.id AND m."guildId" = ${gid}
+      LEFT JOIN LATERAL (
+        SELECT COUNT(*) AS clips,
+          COUNT(*) FILTER (WHERE s.status = 'APPROVED') AS approved,
+          COALESCE(SUM(s."viewsCount") FILTER (WHERE s.status = 'APPROVED'), 0) AS views,
+          SUM(CASE WHEN s.status = 'APPROVED' THEN s."viewsCount" / 1000.0 * COALESCE(c."cpmRate", 0) + COALESCE(c."payPerApproved", 0) ELSE 0 END) AS earned
+        FROM "Submission" s JOIN "Campaign" c ON c.id = s."campaignId"
+        WHERE s."userId" = u.id AND s."guildId" = ${gid} AND s.status <> 'DELETED'
+      ) st ON true
+      WHERE ${where}
+      ORDER BY ${order}
+      LIMIT ${PAGE} OFFSET ${(page - 1) * PAGE}`,
+    db.$queryRaw<{ n: bigint }[]>`
+      SELECT COUNT(*) AS n FROM "User" u LEFT JOIN "Member" m ON m."userId" = u.id AND m."guildId" = ${gid} WHERE ${where}`,
+  ]);
+  const total = Number(count[0]?.n ?? 0);
   return {
-    rows: rows.map((r) => ({ ...r, clips: Number(r.clips), approved: Number(r.approved), views: Number(r.views), accounts: Number(r.accounts) })),
+    rows: rows.map((r) => ({
+      ...r,
+      clips: Number(r.clips),
+      approved: Number(r.approved),
+      views: Number(r.views),
+      accounts: Number(r.accounts),
+      followers: Number(r.followers),
+      earned: r.earned ?? 0,
+    })),
     total,
     page,
     pages: Math.max(1, Math.ceil(total / PAGE)),
+    filter,
+    sort,
   };
 }
 
-export async function adminClipper(userId: string) {
+/** One person's full record: activity, accounts, applications, clips, money. */
+export async function adminUser(userId: string) {
   const gid = guildId();
-  const [user, member, accounts, payouts, byCampaign] = await Promise.all([
+  const [user, member, accounts, payouts, byCampaign, applications, recent, perDay] = await Promise.all([
     db.user.findUnique({ where: { id: userId } }),
     db.member.findUnique({ where: { guildId_userId: { guildId: gid, userId } } }),
-    db.socialAccount.findMany({ where: { guildId: gid, userId }, orderBy: { createdAt: "desc" } }),
+    db.socialAccount.findMany({ where: { guildId: gid, userId }, orderBy: [{ status: "desc" }, { createdAt: "desc" }] }),
     db.payout.findMany({ where: { guildId: gid, userId }, orderBy: { createdAt: "desc" }, include: { campaign: { select: { name: true } } } }),
     db.submission.groupBy({ by: ["campaignId", "status"], where: { guildId: gid, userId, status: { not: "DELETED" } }, _count: { _all: true }, _sum: { viewsCount: true } }),
+    db.campaignApplication.findMany({
+      where: { guildId: gid, userId },
+      orderBy: { createdAt: "desc" },
+      include: { campaign: { select: { id: true, name: true } }, accounts: { include: { account: { select: { platform: true, handle: true, followers: true } } } } },
+    }),
+    db.submission.findMany({
+      where: { guildId: gid, userId, status: { not: "DELETED" } },
+      orderBy: { createdAt: "desc" },
+      take: 12,
+      include: { campaign: { select: { name: true } } },
+    }),
+    clipsPerDay({ userId }),
   ]);
   if (!user) return null;
-  return { user, member, accounts, payouts, byCampaign };
+  const campaignIds = [...new Set(byCampaign.map((r) => r.campaignId))];
+  const campaigns = await db.campaign.findMany({ where: { id: { in: campaignIds } }, select: { id: true, name: true, status: true, cpmRate: true, payPerApproved: true, currency: true } });
+  const perCampaign = campaigns
+    .map((c) => {
+      const rows = byCampaign.filter((r) => r.campaignId === c.id);
+      const of = (s: string) => rows.find((r) => r.status === s);
+      const approved = of("APPROVED")?._count._all ?? 0;
+      const approvedViews = of("APPROVED")?._sum.viewsCount ?? 0;
+      return {
+        id: c.id,
+        name: c.name,
+        status: c.status,
+        currency: c.currency,
+        clips: rows.reduce((n, r) => n + r._count._all, 0),
+        approved,
+        pending: (of("PENDING")?._count._all ?? 0) + (of("FLAGGED")?._count._all ?? 0),
+        rejected: of("REJECTED")?._count._all ?? 0,
+        views: rows.reduce((n, r) => n + (r._sum.viewsCount ?? 0), 0),
+        approvedViews,
+        estimated: (approvedViews / 1000) * Number(c.cpmRate ?? 0) + approved * Number(c.payPerApproved ?? 0),
+      };
+    })
+    .sort((a, b) => b.approvedViews - a.approvedViews);
+  return { user, member, accounts, payouts, perCampaign, applications, recent, perDay };
 }
 
 export async function adminAccounts(opts: { status?: string; platform?: string; q?: string; page?: number }) {

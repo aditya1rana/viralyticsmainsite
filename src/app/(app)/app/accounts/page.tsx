@@ -5,6 +5,9 @@ import { isConnectable } from "@/lib/platforms";
 import { PageTitle } from "@/components/app/Shell";
 import { AccountCard, ConnectFlow, type AccountView } from "@/components/app/Accounts";
 
+// Per-user page: it renders on request, so it opts out of instant-navigation checks.
+export const instant = false;
+
 export const metadata = { title: "Accounts" };
 
 export default async function AccountsPage() {
@@ -54,7 +57,7 @@ export default async function AccountsPage() {
           <section>
             <h2 className="mb-3 font-medium text-bone">Verified</h2>
             {verified.length ? (
-              <ul className="grid gap-3 md:grid-cols-2">
+              <ul className="grid gap-3 2xl:grid-cols-2">
                 {verified.map((a) => (
                   <AccountCard key={a.id} a={a} />
                 ))}

@@ -17,7 +17,7 @@ const SORTS = { budget: "Most budget left", cpm: "Highest rate", new: "Newest" }
 type Sort = keyof typeof SORTS;
 
 /** The live campaign grid with platform filter and sort. Cards come prerendered from the server cache. */
-export function Board({ campaigns }: { campaigns: Card[] }) {
+export function Board({ campaigns, hrefBase = "/earn", emptyText = "No live campaigns on this platform right now." }: { campaigns: Card[]; hrefBase?: string; emptyText?: string }) {
   const [filter, setFilter] = useState<(typeof FILTERS)[number]["key"]>("ALL");
   const [sort, setSort] = useState<Sort>("budget");
 
@@ -81,14 +81,14 @@ export function Board({ campaigns }: { campaigns: Card[] }) {
                 exit={{ opacity: 0, scale: 0.97 }}
                 transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
               >
-                <CampaignCard c={c} priority={i < 3} />
+                <CampaignCard c={c} priority={i < 3} href={`${hrefBase}/${c.id}`} />
               </motion.li>
             ))}
           </AnimatePresence>
         </motion.ul>
       ) : (
         <div className="mt-6 rounded-[20px] border border-dashed border-line-2 px-6 py-14 text-center">
-          <p className="text-lg text-bone">No live campaigns on this platform right now.</p>
+          <p className="text-lg text-bone">{emptyText}</p>
           <p className="mt-2 text-mute">New campaigns are announced in the Discord first. Try another platform or check back soon.</p>
         </div>
       )}

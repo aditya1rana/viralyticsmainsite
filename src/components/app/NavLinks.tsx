@@ -4,54 +4,89 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "motion/react";
 import {
-  LayoutGrid, Megaphone, BadgeCheck, Clapperboard, Wallet, Users, Inbox, Compass, type LucideIcon,
+  House, Compass, Trophy, Megaphone, Clapperboard, Wallet, BadgeCheck, UserRound, BookOpen,
+  LayoutGrid, Users, Inbox, type LucideIcon,
 } from "lucide-react";
 
 type NavItem = { href: string; label: string; icon: LucideIcon; exact?: boolean };
+type NavGroup = { title: string; items: NavItem[] };
 
 // Icons are components, so the menus live on the client side of the boundary.
-const MENUS: Record<"app" | "admin", NavItem[]> = {
+const MENUS: Record<"app" | "admin", NavGroup[]> = {
   app: [
-    { href: "/app", label: "Overview", icon: LayoutGrid, exact: true },
-    { href: "/app/campaigns", label: "My campaigns", icon: Megaphone },
-    { href: "/app/clips", label: "My clips", icon: Clapperboard },
-    { href: "/app/accounts", label: "Accounts", icon: BadgeCheck },
-    { href: "/app/payouts", label: "Payouts", icon: Wallet },
-    { href: "/earn", label: "Browse campaigns", icon: Compass, exact: true },
+    {
+      title: "General",
+      items: [
+        { href: "/app", label: "Home", icon: House, exact: true },
+        { href: "/app/discover", label: "Discover", icon: Compass },
+        { href: "/app/leaderboard", label: "Leaderboard", icon: Trophy },
+      ],
+    },
+    {
+      title: "Activity",
+      items: [
+        { href: "/app/campaigns", label: "My campaigns", icon: Megaphone },
+        { href: "/app/clips", label: "My clips", icon: Clapperboard },
+        { href: "/app/payouts", label: "Earnings", icon: Wallet },
+      ],
+    },
+    {
+      title: "Account",
+      items: [
+        { href: "/app/accounts", label: "Connected accounts", icon: BadgeCheck },
+        { href: "/app/profile", label: "Profile", icon: UserRound },
+      ],
+    },
+    { title: "Help", items: [{ href: "/app/guide", label: "Clipper guide", icon: BookOpen }] },
   ],
   admin: [
-    { href: "/admin", label: "Overview", icon: LayoutGrid, exact: true },
-    { href: "/admin/campaigns", label: "Campaigns", icon: Megaphone },
-    { href: "/admin/clips", label: "Clips", icon: Clapperboard },
-    { href: "/admin/applications", label: "Applications", icon: Inbox },
-    { href: "/admin/clippers", label: "Clippers", icon: Users },
-    { href: "/admin/accounts", label: "Accounts", icon: BadgeCheck },
-    { href: "/admin/payouts", label: "Payouts", icon: Wallet },
+    {
+      title: "Operate",
+      items: [
+        { href: "/admin", label: "Overview", icon: LayoutGrid, exact: true },
+        { href: "/admin/campaigns", label: "Campaigns", icon: Megaphone },
+        { href: "/admin/clips", label: "Clips", icon: Clapperboard },
+        { href: "/admin/applications", label: "Applications", icon: Inbox },
+        { href: "/admin/payouts", label: "Payouts", icon: Wallet },
+      ],
+    },
+    {
+      title: "People",
+      items: [
+        { href: "/admin/users", label: "Users", icon: Users },
+        { href: "/admin/accounts", label: "Connected accounts", icon: BadgeCheck },
+      ],
+    },
   ],
 };
 
 export function NavLinks({ menu }: { menu: "app" | "admin" }) {
-  const items = MENUS[menu];
+  const groups = MENUS[menu];
   const pathname = usePathname();
   const active = (i: NavItem) => (i.exact ? pathname === i.href : pathname === i.href || pathname.startsWith(i.href + "/"));
   return (
-    <nav aria-label="Dashboard" className="flex gap-1 overflow-x-auto px-3 pb-3 [scrollbar-width:none] lg:flex-col lg:overflow-visible lg:px-3 lg:pb-0 lg:pt-2">
-      {items.map((i) => {
-        const on = active(i);
-        const Icon = i.icon;
-        return (
-          <Link
-            key={i.href}
-            href={i.href}
-            aria-current={on ? "page" : undefined}
-            className={`relative flex h-10 shrink-0 items-center gap-3 rounded-xl px-3 text-[0.9375rem] transition-colors ${on ? "text-bone" : "text-mute hover:text-bone"}`}
-          >
-            {on && <motion.span layoutId={`nav-${items[0].href}`} className="absolute inset-0 rounded-xl bg-bone/[0.07]" transition={{ type: "spring", stiffness: 420, damping: 36 }} />}
-            <Icon className={`relative h-[17px] w-[17px] ${on ? "text-signal" : ""}`} strokeWidth={1.8} aria-hidden />
-            <span className="relative">{i.label}</span>
-          </Link>
-        );
-      })}
+    <nav aria-label="Dashboard" className="flex gap-1 overflow-x-auto px-3 pb-3 [scrollbar-width:none] lg:flex-col lg:gap-5 lg:overflow-visible lg:pb-0 lg:pt-3">
+      {groups.map((g) => (
+        <div key={g.title} className="flex gap-1 lg:flex-col">
+          <p className="hidden px-3 pb-1 text-[0.8rem] text-dim lg:block">{g.title}</p>
+          {g.items.map((i) => {
+            const on = active(i);
+            const Icon = i.icon;
+            return (
+              <Link
+                key={i.href}
+                href={i.href}
+                aria-current={on ? "page" : undefined}
+                className={`relative flex h-10 shrink-0 items-center gap-3 rounded-xl px-3 text-[0.9375rem] transition-colors ${on ? "text-bone" : "text-mute hover:text-bone"}`}
+              >
+                {on && <motion.span layoutId={`nav-${menu}`} className="absolute inset-0 rounded-xl bg-bone/[0.07]" transition={{ type: "spring", stiffness: 420, damping: 36 }} />}
+                <Icon className={`relative h-[17px] w-[17px] ${on ? "text-signal" : ""}`} strokeWidth={1.8} aria-hidden />
+                <span className="relative whitespace-nowrap">{i.label}</span>
+              </Link>
+            );
+          })}
+        </div>
+      ))}
     </nav>
   );
 }

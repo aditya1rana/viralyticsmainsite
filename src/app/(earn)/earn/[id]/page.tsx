@@ -2,21 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ExternalLink } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { Container } from "@/components/ui/Section";
 import { Meter } from "@/components/earn/Meter";
-import { BrandTile, PlatformGlyph, PlatformRow, StatusPill } from "@/components/earn/bits";
+import { BrandTile, PlatformRow, StatusPill } from "@/components/earn/bits";
 import { rateLine } from "@/components/earn/CampaignCard";
-import { Leaderboard } from "@/components/earn/Feeds";
-import { SignInButton } from "@/components/earn/ViewerChip";
-import { JoinCampaignForm, SubmitClipForm } from "@/components/app/CampaignForms";
-import { getLeaderboard, getPublicCampaign, getTopClips, type CampaignDetail } from "@/lib/server/campaigns";
-import { getViewer } from "@/lib/server/auth";
-import { joinState } from "@/lib/server/clipper";
-import { audienceLabel, nicheLabel, platformInfo } from "@/lib/platforms";
-import { compact, money, shortDate, whole } from "@/lib/format";
-import { site } from "@/lib/site";
-
+import { CampaignArt } from "@/components/campaign/Art";
+import { ActionPanel, LockedNote, PayoutTiles, Prose, PublicLock, Requirements } from "@/components/campaign/Parts";
+import { getPublicCampaign } from "@/lib/server/campaigns";
+import { compact, money, shortDate } from "@/lib/format";
 export async function generateMetadata({ params }: PageProps<"/earn/[id]">): Promise<Metadata> {
   const { id } = await params;
   const c = await getPublicCampaign(id).catch(() => null);
@@ -38,138 +32,17 @@ function Block({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
-const Prose = ({ text }: { text: string }) => (
-  <div className="space-y-3 whitespace-pre-line">{text}</div>
-);
-
-function Requirements({ c }: { c: CampaignDetail }) {
-  const items: [string, string][] = [
-    ["Platforms", c.platforms.length ? c.platforms.map((p) => platformInfo[p].label).join(", ") : "Any"],
-    ["Connected accounts", c.requireAccounts ? (c.applicationMode === "MANUAL" ? "Required, reviewed by staff" : "Required, approved instantly") : "Not required"],
-  ];
-  if (c.minAccountFollowers) items.push(["Minimum followers", whole(c.minAccountFollowers)]);
-  if (c.maxAccountsPerCreator) items.push(["Accounts per clipper", `Up to ${c.maxAccountsPerCreator}`]);
-  if (c.allowedNiches.length) items.push(["Niches", c.allowedNiches.map(nicheLabel).join(", ")]);
-  if (c.allowedAudiences.length) items.push(["Audience", c.allowedAudiences.map(audienceLabel).join(", ")]);
-  if (c.minViewsPerVideo) items.push(["Minimum views per clip", whole(c.minViewsPerVideo)]);
-  if (c.maxViewsPerVideo) items.push(["Paid views per clip", `Up to ${whole(c.maxViewsPerVideo)}`]);
-  if (c.maxSubmissionsPerUser) items.push(["Clips per clipper", `Up to ${c.maxSubmissionsPerUser}`]);
-  if (c.startsAt) items.push(["Starts", shortDate(c.startsAt)]);
-  if (c.endsAt) items.push(["Ends", shortDate(c.endsAt)]);
-  return (
-    <dl className="grid gap-x-8 sm:grid-cols-2">
-      {items.map(([k, v]) => (
-        <div key={k} className="flex justify-between gap-4 border-b border-line py-3 text-[0.9375rem]">
-          <dt className="text-mute">{k}</dt>
-          <dd className="text-right text-bone">{v}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
-async function TopClips({ id }: { id: string }) {
-  const clips = await getTopClips(id, 9).catch(() => []);
-  if (!clips.length) return <p className="text-mute">No approved clips yet. Be the first.</p>;
-  return (
-    <ul className="grid gap-3 sm:grid-cols-3">
-      {clips.map((c, i) => (
-        <li key={c.id}>
-          <a
-            href={c.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="group flex aspect-[9/14] flex-col justify-between overflow-hidden rounded-2xl border border-line bg-panel-2 bg-cover bg-center p-3.5 transition-colors hover:border-line-2"
-            style={c.thumbnailUrl ? { backgroundImage: `linear-gradient(to top, rgba(8,8,8,.92), rgba(8,8,8,.1) 55%), url(${JSON.stringify(c.thumbnailUrl)})` } : undefined}
-          >
-            <span className="flex items-center justify-between text-bone/80">
-              <span className="label tabular-nums">{i + 1}</span>
-              <PlatformGlyph platform={c.platform} />
-            </span>
-            <span>
-              <span className="display block text-[1.6rem] leading-none text-bone">{compact(c.views)}</span>
-              <span className="label mt-1 flex items-center gap-1.5 text-mute">
-                views by {c.clipper}
-                <ExternalLink className="h-3 w-3 opacity-0 transition-opacity group-hover:opacity-100" aria-hidden />
-              </span>
-            </span>
-          </a>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-async function CampaignLeaders({ id }: { id: string }) {
-  const rows = await getLeaderboard({ campaignId: id, take: 10 }).catch(() => []);
-  return <Leaderboard rows={rows} empty="No approved clips yet." />;
-}
-
-/** Join and submit controls. Reads the session, so it streams in on its own. */
-async function ActionPanel({ c }: { c: CampaignDetail }) {
-  const viewer = await getViewer();
-  const live = c.status === "ACTIVE";
-  if (!viewer) {
-    return (
-      <>
-        <p className="text-[0.9375rem] text-mute">Sign in with Discord to join this campaign and submit clips.</p>
-        <div className="mt-4">
-          <SignInButton next={`/earn/${c.id}`} label="Sign in to join" />
-        </div>
-      </>
-    );
-  }
-  if (!viewer.isMember) {
-    return (
-      <>
-        <p className="text-[0.9375rem] text-mute">Campaigns run through the Viralytics Discord. Join the server, then come back and sign in again.</p>
-        <div className="mt-4 flex flex-col gap-2">
-          <a href={site.discordUrl} target="_blank" rel="noopener noreferrer" className="inline-flex h-11 items-center justify-center rounded-full bg-[#5865f2] px-5 text-[0.9375rem] font-medium text-white">
-            Join the Discord
-          </a>
-          <a href={`/api/auth/discord?next=/earn/${c.id}`} className="inline-flex h-11 items-center justify-center rounded-full border border-line-2 px-5 text-[0.9375rem] text-bone">
-            I&apos;ve joined, check again
-          </a>
-        </div>
-      </>
-    );
-  }
-  if (!live) {
-    return <p className="text-[0.9375rem] text-mute">{c.status === "PAUSED" ? "This campaign is paused. Clips can't be submitted until it's live again." : "This campaign has ended."}</p>;
-  }
-  const state = c.requireAccounts ? await joinState(c.id, viewer.id) : null;
-  const approved = state?.accounts.some((a) => a.linked === "APPROVED") ?? true;
-  return (
-    <div className="space-y-6">
-      {state && (
-        <div>
-          <h3 className="font-medium text-bone">{approved ? "Your accounts in this campaign" : "Join with your accounts"}</h3>
-          <div className="mt-2">
-            <JoinCampaignForm campaignId={c.id} accounts={state.accounts} manual={state.applicationMode === "MANUAL"} maxAccounts={state.maxAccounts} />
-          </div>
-        </div>
-      )}
-      {approved ? (
-        <div className={state ? "border-t border-line pt-6" : ""}>
-          <h3 className="font-medium text-bone">Submit a clip</h3>
-          <p className="mb-3 mt-1 text-[0.9375rem] text-mute">Post it first, then paste the link.</p>
-          <SubmitClipForm campaignId={c.id} />
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
 async function CampaignView({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const c = await getPublicCampaign(id);
   if (!c) notFound();
   const rate = rateLine(c);
+  // Public view: the pitch, the pay and the budget. Campaign-wide clip and clipper counts stay private.
   const stats = [
     { v: rate.big, l: rate.small },
     { v: c.budget ? money(c.stats.remaining ?? 0, c.currency) : "No cap", l: c.budget ? `left of ${money(c.budget, c.currency)}` : "budget" },
-    { v: compact(c.stats.approvedViews), l: "approved views" },
-    { v: whole(c.stats.clippers), l: c.stats.clippers === 1 ? "clipper" : "clippers" },
+    { v: c.limits.minViewsForPayout ? compact(c.limits.minViewsForPayout) : "None", l: "minimum views per clip" },
+    { v: c.endsAt ? shortDate(c.endsAt) : "Open", l: c.endsAt ? "last day" : "no end date" },
   ];
 
   return (
@@ -208,63 +81,31 @@ async function CampaignView({ params }: { params: Promise<{ id: string }> }) {
               <Prose text={c.description} />
             </Block>
           )}
-          {c.instructions && (
-            <Block title="How to post">
-              <Prose text={c.instructions} />
-            </Block>
-          )}
-          {c.guidelines && (
-            <Block title="Content guidelines">
-              <Prose text={c.guidelines} />
-            </Block>
-          )}
-          {c.rules && (
-            <Block title="Rules">
-              <ul className="space-y-2">
-                {c.rules.split("\n").filter(Boolean).map((r) => (
-                  <li key={r} className="flex gap-3">
-                    <span className="mt-2.5 h-1 w-3 shrink-0 bg-signal" aria-hidden />
-                    <span>{r.replace(/^[-•*]\s*/, "")}</span>
-                  </li>
-                ))}
-              </ul>
-            </Block>
-          )}
-          {c.hashtags.length > 0 && (
-            <Block title="Hashtags">
-              <p className="flex flex-wrap gap-2">
-                {c.hashtags.map((h) => (
-                  <span key={h} className="rounded-full border border-line-2 px-3 py-1 text-[0.9rem] text-bone">
-                    {h}
-                  </span>
-                ))}
-              </p>
-            </Block>
-          )}
-          <Block title="Requirements">
+          <Block title="Payouts">
+            <PayoutTiles c={c} />
+          </Block>
+          <Block title="Who can join">
             <Requirements c={c} />
           </Block>
-          <Block title="Top clips">
-            <Suspense fallback={<div className="h-64 rounded-2xl bg-panel" />}>
-              <TopClips id={c.id} />
-            </Suspense>
-          </Block>
-          <Block title="Leaderboard">
-            <Suspense fallback={<div className="h-64 rounded-2xl bg-panel" />}>
-              <CampaignLeaders id={c.id} />
-            </Suspense>
-          </Block>
+          <Suspense fallback={<LockedNote className="mt-2" />}>
+            <PublicLock id={c.id} />
+          </Suspense>
         </div>
 
         <aside className="lg:col-span-4">
-          <div className="rounded-[20px] border border-line bg-panel p-5 sm:p-6 lg:sticky lg:top-[92px]">
-            <div className="mb-5 flex items-center justify-between">
-              <PlatformRow platforms={c.platforms} />
-              <span className="label text-mute">{whole(c.stats.submissions)} clips submitted</span>
+          <div className="overflow-hidden rounded-[20px] border border-line bg-panel lg:sticky lg:top-[92px]">
+            <div className="relative aspect-[4/3]">
+              <CampaignArt name={c.brandName || c.name} imageUrl={c.imageUrl} sizes="(min-width: 1024px) 30vw, 100vw" priority>
+                <span className="absolute right-4 top-4 rounded-full bg-ink/55 px-2.5 py-1.5 backdrop-blur-md">
+                  <PlatformRow platforms={c.platforms} className="text-bone" />
+                </span>
+              </CampaignArt>
             </div>
+            <div className="p-5 sm:p-6">
             <Suspense fallback={<div className="h-40 animate-pulse rounded-xl bg-panel-2" />}>
-              <ActionPanel c={c} />
+              <ActionPanel c={c} here={`/earn/${c.id}`} />
             </Suspense>
+            </div>
           </div>
         </aside>
       </Container>
