@@ -16,6 +16,7 @@
   --ember: #ff8a3d;
   --flare: #ffc46b;
   --blood: #c3290b;
+  --go: #3ddc84;
   color-scheme: dark;
 }
 
@@ -34,6 +35,7 @@
   --color-ember: var(--ember);
   --color-flare: var(--flare);
   --color-blood: var(--blood);
+  --color-go: var(--go);
   --font-sans: var(--font-text), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
@@ -375,4 +377,69 @@ main > section:not(:first-child),
 footer {
   content-visibility: auto;
   contain-intrinsic-size: auto 900px;
+}
+
+/* ───────────────────────── Clipper platform ───────────────────────── */
+
+/* Budget meter: a strip of ticks like an editor's level meter. Lit ticks are budget still open. */
+.meter {
+  display: grid;
+  grid-template-columns: repeat(var(--ticks, 48), minmax(0, 1fr));
+  gap: 2px;
+  height: var(--meter-h, 22px);
+}
+.meter > i {
+  display: block;
+  border-radius: 1px;
+  background: var(--panel-3);
+}
+.meter > i[data-on] {
+  background: var(--signal);
+  animation: tick-in 0.5s var(--ease-out-expo, ease-out) both;
+  animation-delay: calc(var(--i) * 12ms);
+}
+.meter > i[data-on][data-hot] { background: var(--flare); }
+@keyframes tick-in {
+  from { transform: scaleY(0.25); opacity: 0.2; }
+  to { transform: none; opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .meter > i[data-on] { animation: none; }
+}
+
+/* Form controls on dark panels. */
+.field {
+  width: 100%;
+  height: 46px;
+  border-radius: 12px;
+  border: 1px solid var(--line-2);
+  background: var(--ink-2);
+  padding: 0 14px;
+  color: var(--bone);
+  font-size: 0.9375rem;
+  transition: border-color 0.2s, background 0.2s;
+}
+textarea.field { height: auto; min-height: 96px; padding: 12px 14px; line-height: 1.5; resize: vertical; }
+select.field { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23a19a90' stroke-width='1.6'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 36px; }
+.field::placeholder { color: var(--dim); }
+.field:hover { border-color: rgba(243, 239, 232, 0.25); }
+.field:focus { outline: none; border-color: var(--signal); background: var(--ink); }
+.field[aria-invalid="true"] { border-color: var(--blood); }
+
+/* Dashboard tables. */
+.dtable { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 0.875rem; }
+.dtable th { text-align: left; font-weight: 500; color: var(--dim); padding: 10px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.dtable td { padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.dtable tbody tr { transition: background 0.15s; }
+.dtable tbody tr:hover { background: rgba(243, 239, 232, 0.025); }
+.dtable tbody tr:last-child td { border-bottom: 0; }
+
+/* One entrance for the clipper landing hero. */
+.earn-rise { animation: earn-rise 0.9s var(--ease-out-expo, ease-out) both; }
+@keyframes earn-rise {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .earn-rise { animation: none; }
 }

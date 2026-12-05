@@ -130,7 +130,7 @@ export default function AboutPage() {
                 <Button href={site.discordUrl} variant="ghost">
                   Visit the Discord
                 </Button>
-                <Button href="/clippers" variant="ghost" arrow={false}>
+                <Button href="/earn" variant="ghost" arrow={false}>
                   For clippers
                 </Button>
               </div>

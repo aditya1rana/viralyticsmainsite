@@ -9,6 +9,8 @@ const nextConfig: NextConfig = {
       { source: "/book-a-campaign/:path*", destination: "/contact", permanent: true },
       { source: "/media-kit.html", destination: "/services", permanent: true },
       { source: "/index.html", destination: "/", permanent: true },
+      // The clipper side now lives at /earn (campaigns, sign-in and the clipper dashboard).
+      { source: "/clippers", destination: "/earn", permanent: true },
     ];
   },
   partialPrefetching: true,

@@ -1,9 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Archivo, Geist_Mono, Instrument_Sans } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
-import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
-import { DiscordLive } from "@/components/DiscordLive";
 import { site } from "@/lib/site";
 import { LITE_SCRIPT } from "@/lib/liteScript";
 import "./globals.css";
@@ -88,11 +85,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd) }}
         />
-        <Header discord={<DiscordLive />} />
-        <main id="main" className="flex-1">
-          {children}
-        </main>
-        <Footer />
+        {/* Each section (brand site, clipper site, dashboards) brings its own header and footer. */}
+        {children}
         <Analytics />
       </body>
     </html>

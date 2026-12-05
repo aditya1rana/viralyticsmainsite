@@ -1,0 +1,37 @@
+// Number and money formatting shared by every page.
+
+export function money(n: number, currency = "USD", opts: { cents?: boolean } = {}) {
+  const cents = opts.cents ?? (n > 0 && n < 100 && !Number.isInteger(n));
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency,
+    minimumFractionDigits: cents ? 2 : 0,
+    maximumFractionDigits: cents ? 2 : 0,
+  }).format(n);
+}
+
+export function compact(n: number) {
+  if (n < 1000) return String(Math.round(n));
+  return new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: n < 10_000 ? 1 : n < 1_000_000 ? 0 : 1 }).format(n);
+}
+
+export const whole = (n: number) => new Intl.NumberFormat("en-US").format(Math.round(n));
+
+export function ago(date: Date | string) {
+  const s = Math.max(0, (Date.now() - new Date(date).getTime()) / 1000);
+  if (s < 60) return "just now";
+  if (s < 3600) return `${Math.floor(s / 60)}m ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
+  if (s < 86400 * 30) return `${Math.floor(s / 86400)}d ago`;
+  return new Date(date).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+}
+
+export function shortDate(date: Date | string) {
+  return new Date(date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+}
+
+/** Days left until a date, or null when there is no end date. */
+export function daysLeft(end: Date | string | null) {
+  if (!end) return null;
+  return Math.ceil((new Date(end).getTime() - Date.now()) / 86_400_000);
+}

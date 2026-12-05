@@ -1,0 +1,106 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { updateTag } from "next/cache";
+import type { SubmissionStatus } from "@prisma/client";
+import { requireAdmin } from "@/lib/server/auth";
+import { attempt, UserError, type ActionResult } from "@/lib/server/result";
+import { CAMPAIGNS_TAG } from "@/lib/server/campaigns";
+import {
+  adminDisconnectAccount,
+  createPayout,
+  reviewApplicationAccount,
+  reviewSubmissions,
+  saveCampaign,
+  setCampaignStatus,
+  setPayoutStatus,
+  setSubmissionViews,
+} from "@/lib/server/admin";
+
+// Every action re-checks the admin list itself; the page being hidden is not the protection.
+
+export async function saveCampaignAction(_: unknown, form: FormData): Promise<ActionResult> {
+  const admin = await requireAdmin();
+  const id = String(form.get("id") ?? "") || null;
+  let savedId = id;
+  const result = await attempt<undefined>(async () => {
+    const c = await saveCampaign(id, form, admin.id);
+    savedId = c.id;
+    updateTag(CAMPAIGNS_TAG);
+    return { ok: true, message: "Saved." };
+  });
+  if (result.ok && !id) redirect(`/admin/campaigns/${savedId}?created=1`);
+  return result;
+}
+
+export async function campaignStatusAction(_: unknown, form: FormData): Promise<ActionResult> {
+  return attempt(async () => {
+    await requireAdmin();
+    const status = String(form.get("status"));
+    if (status !== "ACTIVE" && status !== "PAUSED" && status !== "CLOSED") throw new UserError("Unknown status.");
+    await setCampaignStatus(String(form.get("id")), status);
+    updateTag(CAMPAIGNS_TAG);
+    return { ok: true };
+  });
+}
+
+const REVIEWABLE: SubmissionStatus[] = ["APPROVED", "REJECTED", "PENDING", "FLAGGED", "DELETED"];
+
+export async function reviewClipsAction(_: unknown, form: FormData): Promise<ActionResult> {
+  return attempt(async () => {
+    const admin = await requireAdmin();
+    const status = String(form.get("decision")) as SubmissionStatus;
+    if (!REVIEWABLE.includes(status)) throw new UserError("Pick approve, reject or flag.");
+    const ids = form.getAll("id").map(String);
+    const note = form.has("note") ? String(form.get("note") ?? "").trim() : undefined;
+    const n = await reviewSubmissions(ids, status, admin.id, note);
+    updateTag(CAMPAIGNS_TAG);
+    const verb = { APPROVED: "Approved", REJECTED: "Rejected", PENDING: "Moved back to pending", FLAGGED: "Flagged", DELETED: "Removed" }[status];
+    return { ok: true, message: n ? `${verb} ${n} clip${n === 1 ? "" : "s"}.` : "Nothing changed." };
+  });
+}
+
+export async function clipViewsAction(_: unknown, form: FormData): Promise<ActionResult> {
+  return attempt(async () => {
+    await requireAdmin();
+    const likes = String(form.get("likes") ?? "").trim();
+    await setSubmissionViews(String(form.get("id")), Number(String(form.get("views")).replace(/,/g, "")), likes ? Number(likes) : null);
+    updateTag(CAMPAIGNS_TAG);
+    return { ok: true, message: "Views saved." };
+  });
+}
+
+export async function reviewApplicationAction(_: unknown, form: FormData): Promise<ActionResult> {
+  return attempt(async () => {
+    const admin = await requireAdmin();
+    const app = await reviewApplicationAccount(String(form.get("id")), form.get("decision") === "APPROVED", admin.id);
+    updateTag(`campaign:${app.campaignId}`);
+    return { ok: true };
+  });
+}
+
+export async function disconnectAccountAdminAction(_: unknown, form: FormData): Promise<ActionResult> {
+  return attempt(async () => {
+    await requireAdmin();
+    await adminDisconnectAccount(String(form.get("id")));
+    return { ok: true, message: "Disconnected." };
+  });
+}
+
+export async function createPayoutAction(_: unknown, form: FormData): Promise<ActionResult> {
+  return attempt(async () => {
+    const admin = await requireAdmin();
+    await createPayout(form, admin.id);
+    return { ok: true, message: "Payout added." };
+  });
+}
+
+export async function payoutStatusAction(_: unknown, form: FormData): Promise<ActionResult> {
+  return attempt(async () => {
+    const admin = await requireAdmin();
+    const status = String(form.get("status"));
+    if (!["PROCESSING", "COMPLETED", "FAILED", "CANCELLED"].includes(status)) throw new UserError("Unknown status.");
+    await setPayoutStatus(String(form.get("id")), status as "COMPLETED", admin.id, String(form.get("transactionId") ?? "").trim() || null);
+    return { ok: true };
+  });
+}

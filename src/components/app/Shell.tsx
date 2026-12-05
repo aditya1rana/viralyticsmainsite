@@ -1,0 +1,121 @@
+import Link from "next/link";
+import { Suspense } from "react";
+import { LogoMark } from "@/components/brand/Logo";
+import { getViewer } from "@/lib/server/auth";
+import { Avatar } from "@/components/earn/bits";
+import { NavLinks } from "./NavLinks";
+
+async function Who() {
+  const viewer = await getViewer();
+  if (!viewer) return null;
+  return (
+    <div className="flex items-center gap-3">
+      <Avatar src={viewer.avatarUrl} name={viewer.name} size={34} />
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-[0.9375rem] text-bone">{viewer.name}</p>
+        <p className="label truncate text-dim">@{viewer.username}</p>
+      </div>
+      <form action="/api/auth/logout" method="post">
+        <button type="submit" className="label rounded-full px-2.5 py-1.5 text-mute transition-colors hover:bg-bone/5 hover:text-bone">
+          Sign out
+        </button>
+      </form>
+    </div>
+  );
+}
+
+/** Sidebar layout shared by the clipper dashboard and the admin dashboard. */
+export function Shell({ area, menu, children, extra }: { area: string; menu: "app" | "admin"; children: React.ReactNode; extra?: React.ReactNode }) {
+  return (
+    <div className="mx-auto flex w-full max-w-[1480px] flex-1 flex-col lg:flex-row">
+      <aside className="border-b border-line lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-[260px] lg:shrink-0 lg:flex-col lg:border-b-0 lg:border-r">
+        <div className="flex h-[64px] items-center justify-between gap-3 px-4 lg:px-5">
+          <Link href="/earn" className="flex items-center gap-2.5" aria-label="Viralytics Earn">
+            <LogoMark className="h-[22px] w-auto" />
+            <span className="display text-[0.98rem] tracking-[-0.02em] text-bone">VIRALYTICS</span>
+          </Link>
+          <span className="label rounded-md border border-line-2 px-1.5 py-0.5 text-mute">{area}</span>
+        </div>
+        <NavLinks menu={menu} />
+        <div className="hidden flex-1 lg:block" />
+        {extra && <div className="hidden px-5 pb-4 lg:block">{extra}</div>}
+        <div className="border-t border-line px-4 py-3 lg:px-5 lg:py-4">
+          <Suspense fallback={<div className="h-9" />}>
+            <Who />
+          </Suspense>
+        </div>
+      </aside>
+      <main id="main" className="min-w-0 flex-1 px-4 pb-20 pt-6 sm:px-6 lg:px-10 lg:pt-10">
+        {children}
+      </main>
+    </div>
+  );
+}
+
+export function PageTitle({ title, sub, action }: { title: string; sub?: React.ReactNode; action?: React.ReactNode }) {
+  return (
+    <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <h1 className="display text-[clamp(2rem,4vw,3rem)]">{title}</h1>
+        {sub && <p className="mt-2 max-w-2xl text-mute">{sub}</p>}
+      </div>
+      {action}
+    </div>
+  );
+}
+
+export function Panel({ title, action, children, className = "", pad = true }: { title?: string; action?: React.ReactNode; children: React.ReactNode; className?: string; pad?: boolean }) {
+  return (
+    <section className={`rounded-[18px] border border-line bg-panel ${className}`}>
+      {title && (
+        <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
+          <h2 className="font-medium text-bone">{title}</h2>
+          {action}
+        </div>
+      )}
+      <div className={pad ? "p-5" : ""}>{children}</div>
+    </section>
+  );
+}
+
+export function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
+  return (
+    <div className="rounded-[18px] border border-line bg-panel p-5">
+      <p className="label text-mute">{label}</p>
+      <p className="display mt-3 text-[clamp(1.6rem,2.6vw,2.2rem)] leading-none text-bone">{value}</p>
+      {hint && <p className="label mt-2 text-dim">{hint}</p>}
+    </div>
+  );
+}
+
+export function Empty({ title, children }: { title: string; children?: React.ReactNode }) {
+  return (
+    <div className="rounded-[18px] border border-dashed border-line-2 px-6 py-12 text-center">
+      <p className="text-lg text-bone">{title}</p>
+      {children && <div className="mx-auto mt-2 max-w-md text-mute">{children}</div>}
+    </div>
+  );
+}
+
+export function Pager({ page, pages, href }: { page: number; pages: number; href: (p: number) => string }) {
+  if (pages <= 1) return null;
+  return (
+    <nav aria-label="Pages" className="mt-5 flex items-center justify-between text-[0.9375rem]">
+      <span className="text-mute">
+        Page {page} of {pages}
+      </span>
+      <span className="flex gap-2">
+        {page > 1 && (
+          <Link href={href(page - 1)} className="rounded-full border border-line-2 px-4 py-2 text-bone hover:border-bone/40">
+            Previous
+          </Link>
+        )}
+        {page < pages && (
+          <Link href={href(page + 1)} className="rounded-full border border-line-2 px-4 py-2 text-bone hover:border-bone/40">
+            Next
+          </Link>
+        )}
+      </span>
+    </nav>
+  );
+}

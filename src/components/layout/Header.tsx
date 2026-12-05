@@ -114,7 +114,7 @@ export function Header({ discord }: { discord: ReactNode }) {
             className="fixed inset-0 z-40 overflow-y-auto bg-ink pt-[68px] lg:hidden"
           >
             <nav aria-label="Mobile" className="flex flex-col px-4 pb-10 pt-6 sm:px-6">
-              {[...primaryNav, { label: "Clippers", href: "/clippers" }, { label: "Docs", href: "/docs" }, { label: "Contact", href: "/contact" }].map((item, i) => (
+              {[...primaryNav, { label: "Docs", href: "/docs" }, { label: "Contact", href: "/contact" }].map((item, i) => (
                 <motion.div
                   key={item.href}
                   initial={{ opacity: 0, y: 16 }}

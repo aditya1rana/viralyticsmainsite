@@ -2,9 +2,15 @@ import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Section";
 import { site } from "@/lib/site";
+import { Header } from "@/components/layout/Header";
+import { Footer } from "@/components/layout/Footer";
+import { DiscordLive } from "@/components/DiscordLive";
 
 export default function NotFound() {
   return (
+    <>
+    <Header discord={<DiscordLive />} />
+    <main id="main" className="flex-1">
     <section className="relative isolate flex min-h-[80svh] items-center overflow-hidden pt-[68px]">
       <div aria-hidden className="grid-lines absolute inset-0 -z-10 opacity-40 [mask-image:radial-gradient(ellipse_at_center,black,transparent_70%)]" />
       <Container>
@@ -30,5 +36,8 @@ export default function NotFound() {
         </p>
       </Container>
     </section>
+    </main>
+    <Footer />
+    </>
   );
 }

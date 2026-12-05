@@ -1,0 +1,217 @@
+"use client";
+
+import { useActionState, useState } from "react";
+import { saveCampaignAction } from "@/app/actions/admin";
+import { Result, Submit } from "@/components/app/ui";
+import { PlatformGlyph } from "@/components/earn/bits";
+import { AUDIENCES, NICHES, PLATFORMS, platformInfo } from "@/lib/platforms";
+
+export type CampaignFormValues = {
+  id?: string;
+  name?: string;
+  brandName?: string | null;
+  description?: string | null;
+  status?: string;
+  platforms?: string[];
+  hashtags?: string[];
+  guidelines?: string | null;
+  instructions?: string | null;
+  rules?: string | null;
+  internalNotes?: string | null;
+  budget?: number | null;
+  cpm?: number | null;
+  payPerApproved?: number | null;
+  currency?: string;
+  viewsGoal?: number | null;
+  maxSubmissionsPerUser?: number | null;
+  maxTotalSubmissions?: number | null;
+  requireAccounts?: boolean;
+  applicationMode?: string;
+  maxAccountsPerCreator?: number | null;
+  minAccountFollowers?: number | null;
+  allowedNiches?: string[];
+  allowedAudiences?: string[];
+  minViewsPerVideo?: number;
+  maxViewsPerVideo?: number;
+  startsAt?: string | null;
+  endsAt?: string | null;
+};
+
+function Field({ label, hint, children, wide }: { label: string; hint?: string; children: React.ReactNode; wide?: boolean }) {
+  return (
+    <label className={`block ${wide ? "sm:col-span-2" : ""}`}>
+      <span className="label mb-1.5 block text-mute">{label}</span>
+      {children}
+      {hint && <span className="label mt-1.5 block text-dim">{hint}</span>}
+    </label>
+  );
+}
+
+function Group({ title, sub, children }: { title: string; sub?: string; children: React.ReactNode }) {
+  return (
+    <fieldset className="grid gap-x-8 gap-y-5 border-t border-line py-8 first:border-t-0 first:pt-0 lg:grid-cols-12">
+      <legend className="sr-only">{title}</legend>
+      <div className="lg:col-span-4">
+        <h2 className="font-medium text-bone">{title}</h2>
+        {sub && <p className="mt-1 text-[0.9rem] text-mute">{sub}</p>}
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:col-span-8">{children}</div>
+    </fieldset>
+  );
+}
+
+function Chips({ name, options, initial }: { name: string; options: readonly (readonly [string, string])[]; initial: string[] }) {
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {options.map(([k, v]) => (
+        <label key={k} className="cursor-pointer">
+          <input type="checkbox" name={name} value={k} defaultChecked={initial.includes(k)} className="peer sr-only" />
+          <span className="inline-flex h-8 items-center rounded-full border border-line-2 px-3 text-[0.8125rem] text-mute transition-colors peer-checked:border-signal peer-checked:bg-signal/10 peer-checked:text-bone peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-signal">
+            {v}
+          </span>
+        </label>
+      ))}
+    </div>
+  );
+}
+
+export function CampaignForm({ initial = {} }: { initial?: CampaignFormValues }) {
+  const [state, action] = useActionState(saveCampaignAction, null);
+  const [requireAccounts, setRequireAccounts] = useState(initial.requireAccounts ?? false);
+  const v = (x: number | null | undefined) => (x == null || x === 0 ? "" : String(x));
+
+  return (
+    <form action={action}>
+      {initial.id && <input type="hidden" name="id" value={initial.id} />}
+
+      <Group title="Basics" sub="What clippers see first on the campaign board.">
+        <Field label="Campaign name" wide>
+          <input name="name" required maxLength={90} defaultValue={initial.name} className="field" />
+        </Field>
+        <Field label="Brand or creator">
+          <input name="brandName" defaultValue={initial.brandName ?? ""} className="field" />
+        </Field>
+        <Field label="Status" hint="Drafts are hidden. Live campaigns take clips.">
+          <select name="status" defaultValue={initial.status ?? "DRAFT"} className="field">
+            <option value="DRAFT">Draft</option>
+            <option value="ACTIVE">Live</option>
+            <option value="PAUSED">Paused</option>
+            <option value="CLOSED">Ended</option>
+            <option value="ARCHIVED">Archived</option>
+          </select>
+        </Field>
+        <Field label="The brief" wide>
+          <textarea name="description" rows={4} defaultValue={initial.description ?? ""} className="field" />
+        </Field>
+        <div className="sm:col-span-2">
+          <span className="label mb-1.5 block text-mute">Platforms (none selected means any)</span>
+          <div className="flex flex-wrap gap-1.5">
+            {PLATFORMS.map((p) => (
+              <label key={p} className="cursor-pointer">
+                <input type="checkbox" name="platforms" value={p} defaultChecked={initial.platforms?.includes(p)} className="peer sr-only" />
+                <span className="inline-flex h-9 items-center gap-2 rounded-full border border-line-2 px-3.5 text-[0.875rem] text-mute transition-colors peer-checked:border-signal peer-checked:bg-signal/10 peer-checked:text-bone peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-signal">
+                  <PlatformGlyph platform={p} className="h-3.5 w-3.5" />
+                  {platformInfo[p].short}
+                </span>
+              </label>
+            ))}
+          </div>
+        </div>
+      </Group>
+
+      <Group title="Money" sub="Budget left on the board is approved views times the rate, capped at the budget.">
+        <Field label="Budget" hint="Total the campaign can pay out.">
+          <input name="contractValue" inputMode="decimal" defaultValue={v(initial.budget)} placeholder="5000" className="field" />
+        </Field>
+        <Field label="Rate per 1,000 views">
+          <input name="cpmRate" inputMode="decimal" defaultValue={v(initial.cpm)} placeholder="1.50" className="field" />
+        </Field>
+        <Field label="Bonus per approved clip" hint="Optional flat amount.">
+          <input name="payPerApproved" inputMode="decimal" defaultValue={v(initial.payPerApproved)} className="field" />
+        </Field>
+        <Field label="Currency">
+          <input name="currency" maxLength={3} defaultValue={initial.currency ?? "USD"} className="field uppercase" />
+        </Field>
+        <Field label="Views goal" hint="Used for progress when there's no budget.">
+          <input name="viewsGoal" inputMode="numeric" defaultValue={v(initial.viewsGoal)} className="field" />
+        </Field>
+      </Group>
+
+      <Group title="Brief details" sub="Shown on the campaign page. One rule per line.">
+        <Field label="How to post" wide>
+          <textarea name="instructions" rows={3} defaultValue={initial.instructions ?? ""} className="field" />
+        </Field>
+        <Field label="Content guidelines" wide>
+          <textarea name="guidelines" rows={3} defaultValue={initial.guidelines ?? ""} className="field" />
+        </Field>
+        <Field label="Rules" wide>
+          <textarea name="rules" rows={4} defaultValue={initial.rules ?? ""} className="field" />
+        </Field>
+        <Field label="Hashtags" hint="Separate with spaces or commas." wide>
+          <input name="hashtags" defaultValue={initial.hashtags?.join(" ") ?? ""} className="field" />
+        </Field>
+      </Group>
+
+      <Group title="Who can take part" sub="Connected-account rules match the ones the bot uses in Discord.">
+        <label className="flex items-center gap-3 sm:col-span-2">
+          <input type="checkbox" name="requireAccounts" checked={requireAccounts} onChange={(e) => setRequireAccounts(e.target.checked)} className="h-4 w-4 accent-[var(--signal)]" />
+          <span className="text-bone">Clippers must join with verified accounts</span>
+        </label>
+        {/* Kept in the form while hidden so saved rules survive switching the requirement off and on. */}
+        <div className={requireAccounts ? "contents" : "hidden"}>
+            <Field label="Approval">
+              <select name="applicationMode" defaultValue={initial.applicationMode ?? "AUTO"} className="field">
+                <option value="AUTO">Approve eligible accounts instantly</option>
+                <option value="MANUAL">Staff review each account</option>
+              </select>
+            </Field>
+            <Field label="Max accounts per clipper">
+              <input name="maxAccountsPerCreator" inputMode="numeric" defaultValue={v(initial.maxAccountsPerCreator)} className="field" />
+            </Field>
+            <Field label="Minimum followers">
+              <input name="minAccountFollowers" inputMode="numeric" defaultValue={v(initial.minAccountFollowers)} className="field" />
+            </Field>
+            <div className="sm:col-span-2">
+              <span className="label mb-1.5 block text-mute">Allowed niches (none means any)</span>
+              <Chips name="allowedNiches" options={NICHES} initial={initial.allowedNiches ?? []} />
+            </div>
+            <div className="sm:col-span-2">
+              <span className="label mb-1.5 block text-mute">Allowed audiences (none means any)</span>
+              <Chips name="allowedAudiences" options={AUDIENCES} initial={initial.allowedAudiences ?? []} />
+            </div>
+        </div>
+      </Group>
+
+      <Group title="Limits and dates">
+        <Field label="Clips per clipper">
+          <input name="maxSubmissionsPerUser" inputMode="numeric" defaultValue={v(initial.maxSubmissionsPerUser)} placeholder="No limit" className="field" />
+        </Field>
+        <Field label="Total clips">
+          <input name="maxTotalSubmissions" inputMode="numeric" defaultValue={v(initial.maxTotalSubmissions)} placeholder="No limit" className="field" />
+        </Field>
+        <Field label="Minimum views per clip">
+          <input name="minViewsPerVideo" inputMode="numeric" defaultValue={v(initial.minViewsPerVideo)} className="field" />
+        </Field>
+        <Field label="Paid views per clip, at most">
+          <input name="maxViewsPerVideo" inputMode="numeric" defaultValue={v(initial.maxViewsPerVideo)} className="field" />
+        </Field>
+        <Field label="Starts (UTC)">
+          <input name="startsAt" type="datetime-local" defaultValue={initial.startsAt ?? ""} className="field" />
+        </Field>
+        <Field label="Ends (UTC)">
+          <input name="endsAt" type="datetime-local" defaultValue={initial.endsAt ?? ""} className="field" />
+        </Field>
+        <Field label="Staff notes" hint="Never shown to clippers." wide>
+          <textarea name="internalNotes" rows={2} defaultValue={initial.internalNotes ?? ""} className="field" />
+        </Field>
+      </Group>
+
+      <div className="sticky bottom-4 mt-4 flex items-center justify-between gap-4 rounded-2xl border border-line-2 bg-ink/90 px-4 py-3 backdrop-blur">
+        <div className="min-w-0 flex-1">
+          <Result state={state} />
+        </div>
+        <Submit pendingText="Saving">{initial.id ? "Save changes" : "Create campaign"}</Submit>
+      </div>
+    </form>
+  );
+}
