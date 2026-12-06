@@ -89,9 +89,7 @@ export async function submitClipAction(_: unknown, form: FormData): Promise<Acti
     updateTag(CAMPAIGNS_TAG);
     return {
       ok: true,
-      message: result.flagged
-        ? `Submitted (#${result.shortId}). We couldn't confirm which account posted it, so staff will check it by hand.`
-        : `Submitted (#${result.shortId}). It's waiting for review.`,
+      message: `Submitted (#${result.shortId}) from @${result.account}. It's waiting for review.`,
     };
   });
 }

@@ -5,11 +5,12 @@ import type { Campaign, Prisma, SocialAccount } from "@prisma/client";
 import { db } from "./db";
 import { guildId } from "./env";
 import { UserError } from "./result";
-import { parseVideoUrl, videoMeta } from "./urls";
+import { parseVideoUrl, videoMeta, type ParsedVideoUrl, type VideoMeta } from "./urls";
+import { findInstagramReelOwner, instagramShortcode } from "./profileLookup";
 import { CLIPPER_CAMPAIGNS_SINCE, clipperCampaign, statsFor, toCard, type CampaignCard } from "./campaigns";
 import { campaignImages } from "./campaignImages";
 import { todayStart, weekStart } from "./analytics";
-import { audienceLabel, nicheLabel, platformInfo, type PlatformKey } from "@/lib/platforms";
+import { audienceLabel, isConnectable, nicheLabel, platformInfo, type PlatformKey } from "@/lib/platforms";
 
 // ── Campaign eligibility (same rules as the bot's applicationService) ─────────────────────────────
 
@@ -146,12 +147,47 @@ export async function joinCampaign(campaignId: string, userId: string, accountId
 
 const PLACEHOLDER_OWNERS = new Set(["instagram_creator", "tiktok_creator", "yt_creator", "youtube_creator", "creator", "unknown"]);
 
+const handleList = (accounts: SocialAccount[]) => accounts.map((a) => "@" + a.handle).join(", ");
+
+/**
+ * Which of these accounts posted the video. Throws a clipper-facing reason when it's none of them or
+ * when the platform won't say who posted it: an unconfirmed clip is never taken.
+ */
+async function confirmOwner(parsed: Extract<ParsedVideoUrl, { ok: true }>, meta: VideoMeta, accounts: SocialAccount[], scope: string): Promise<SocialAccount> {
+  if (parsed.platform === "INSTAGRAM_REELS") {
+    const shortcode = instagramShortcode(parsed.normalizedUrl);
+    if (!shortcode) throw new UserError("That link doesn't point to one reel. Open the reel, tap Share, copy the link and paste it here.");
+    const found = await findInstagramReelOwner(parsed.url, shortcode, accounts.map((a) => a.handle.toLowerCase()));
+    if (!found.ok) throw new UserError(`We couldn't check who posted this reel, so it wasn't submitted. ${found.error}`);
+    const account = accounts.find((a) => a.handle.toLowerCase() === found.owner);
+    if (!account) {
+      throw new UserError(
+        `This reel isn't on ${scope} (${handleList(accounts)}). Only clips posted from your own connected accounts are accepted. If you just posted it from one of them, check the account is public and try again.`,
+      );
+    }
+    return account;
+  }
+  const owner = meta.ownerHandle;
+  if (!owner || PLACEHOLDER_OWNERS.has(owner)) {
+    throw new UserError("We couldn't confirm which account posted this video, so it wasn't submitted. Check the video is public and try again in a minute.");
+  }
+  const account = accounts.find(
+    (a) => a.handle.toLowerCase() === owner || (a.platform === "YOUTUBE_SHORTS" && Boolean(meta.ownerName) && a.displayName?.trim().toLowerCase() === meta.ownerName!.trim().toLowerCase()),
+  );
+  if (!account) throw new UserError(`This video is from @${owner}, which isn't ${scope} (${handleList(accounts)}). Only clips posted from your own connected accounts are accepted.`);
+  return account;
+}
+
 export async function submitClip(userId: string, campaignId: string, link: string) {
   const c = await liveCampaign(campaignId);
   const parsed = parseVideoUrl(link);
   if (!parsed.ok) throw new UserError(parsed.error);
   if (c.platforms.length && !c.platforms.includes(parsed.platform)) {
     throw new UserError(`This campaign takes ${c.platforms.map((p) => platformInfo[p as PlatformKey].short).join(", ")} clips only.`);
+  }
+  const short = platformInfo[parsed.platform].short;
+  if (!isConnectable(parsed.platform)) {
+    throw new UserError(`Clips have to be posted from an account connected to your dashboard, and ${short} accounts can't be connected yet.`);
   }
 
   if (!c.requireAccounts && !(await hasJoined(campaignId, userId))) {
@@ -167,30 +203,27 @@ export async function submitClip(userId: string, campaignId: string, link: strin
   if (c.maxSubmissionsPerUser && mine >= c.maxSubmissionsPerUser) throw new UserError(`You've reached this campaign's limit of ${c.maxSubmissionsPerUser} clips.`);
   if (c.maxTotalSubmissions && total >= c.maxTotalSubmissions) throw new UserError("This campaign isn't taking new clips anymore.");
 
-  const meta = await videoMeta(parsed.platform, parsed.url);
-  let note: string | null = null;
-
-  if (c.requireAccounts) {
-    const approved = await db.campaignApplicationAccount.findMany({
-      where: { status: "APPROVED", application: { campaignId, userId }, account: { status: "VERIFIED", platform: parsed.platform } },
-      include: { account: true },
-    });
-    if (!approved.length) {
-      throw new UserError(`You need an approved ${platformInfo[parsed.platform].short} account in this campaign before submitting. Join the campaign with one first.`);
-    }
-    const owner = meta.ownerHandle;
-    if (!owner || PLACEHOLDER_OWNERS.has(owner)) {
-      note = `Owner not confirmed. Allowed accounts: ${approved.map((a) => "@" + a.account.handle).join(", ")}`;
-    } else if (
-      !approved.some(
-        (a) =>
-          a.account.handle.toLowerCase() === owner ||
-          (a.account.platform === "YOUTUBE_SHORTS" && a.account.displayName?.trim().toLowerCase() === meta.ownerName?.trim().toLowerCase()),
-      )
-    ) {
-      throw new UserError(`This video is from @${owner}, which isn't one of your approved accounts in this campaign.`);
-    }
+  // Only the clipper's own verified accounts count: in a campaign that approves accounts, the ones
+  // approved in it; otherwise any of theirs on this platform.
+  const own = { userId, guildId: gid, status: "VERIFIED" as const, platform: parsed.platform };
+  const accounts = c.requireAccounts
+    ? (
+        await db.campaignApplicationAccount.findMany({
+          where: { status: "APPROVED", application: { campaignId, userId }, account: own },
+          select: { account: true },
+        })
+      ).map((a) => a.account)
+    : await db.socialAccount.findMany({ where: own });
+  if (!accounts.length) {
+    throw new UserError(
+      c.requireAccounts
+        ? `You need an approved ${short} account in this campaign before submitting. Join the campaign with one first.`
+        : `Connect and verify your ${short} account on your dashboard first. Only clips posted from your own connected accounts are accepted.`,
+    );
   }
+
+  const meta = await videoMeta(parsed.platform, parsed.url);
+  const account = await confirmOwner(parsed, meta, accounts, c.requireAccounts ? "one of your approved accounts in this campaign" : "one of your connected accounts");
 
   const created = await db.$transaction(async (tx) => {
     const s = await tx.submission.create({
@@ -202,16 +235,15 @@ export async function submitClip(userId: string, campaignId: string, link: strin
         platform: parsed.platform,
         originalUrl: parsed.url,
         normalizedUrl: parsed.normalizedUrl,
-        notes: note,
         thumbnailUrl: meta.thumbnailUrl,
-        creatorHandle: meta.ownerHandle,
+        creatorHandle: meta.ownerHandle ?? account.handle.toLowerCase(),
         status: "PENDING",
       },
     });
     await tx.member.updateMany({ where: { guildId: gid, userId }, data: { totalSubmissions: { increment: 1 } } });
     return s;
   });
-  return { shortId: created.shortId, flagged: Boolean(note) };
+  return { shortId: created.shortId, account: account.handle };
 }
 
 // ── Dashboard data ─────────────────────────────────────────────────────────────────────────────────

@@ -32,6 +32,13 @@ export function SubmitClipForm({ campaignId, campaigns }: { campaignId?: string;
       <label className="block">
         <span className="label mb-1.5 block text-mute">Video link</span>
         <input name="url" type="url" inputMode="url" required placeholder="https://www.tiktok.com/@you/video/..." className="field" autoComplete="off" />
+        <span className="mt-1.5 block text-[0.85rem] text-dim">
+          Only clips posted from an account you&apos;ve connected and verified in{" "}
+          <Link href="/app/accounts" className="text-mute underline underline-offset-2 hover:text-bone">
+            your accounts
+          </Link>{" "}
+          are accepted.
+        </span>
       </label>
       <Submit pendingText="Checking the link" pending={pending} className="w-full">
         Submit clip

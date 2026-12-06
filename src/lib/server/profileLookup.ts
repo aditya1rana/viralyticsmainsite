@@ -231,6 +231,65 @@ async function lookupYouTube(handle: string): Promise<ProfileInfo> {
   return { found: true, bio, followers: parseCount(subsLabel), displayName: title, isPrivate: false };
 }
 
+// ── Instagram: which of these accounts posted a reel ─────────────────────────
+
+/** The shortcode in an Instagram post or reel link (instagram.com/reel/<code>, /p/<code>, /tv/<code>). */
+export const instagramShortcode = (link: string) => link.match(/\/(?:reel|reels|p|tv)\/([A-Za-z0-9_-]+)/)?.[1] ?? null;
+
+/** How many of an account's latest posts are searched for the reel. A clip is submitted soon after it's posted. */
+const RECENT_POSTS = 50;
+
+export type ReelOwner = { ok: true; owner: string | null } | { ok: false; error: string };
+
+/**
+ * Which of `handles` (lowercase, no @) posted the reel with this shortcode, or null for none of them.
+ * With Meta credentials it searches each account's latest posts through Business Discovery (official,
+ * free); otherwise it asks Apify who owns the post. Failures come back as `error`, never as "not theirs".
+ */
+export async function findInstagramReelOwner(url: string, shortcode: string, handles: string[]): Promise<ReelOwner> {
+  return withSlot(async () => {
+    try {
+      if (metaConfigured()) {
+        for (const handle of handles) {
+          if ((await recentShortcodesMeta(handle)).has(shortcode)) return { ok: true, owner: handle };
+        }
+        return { ok: true, owner: null };
+      }
+      const items = await runApify('apify~instagram-scraper', { directUrls: [url], resultsType: 'posts', resultsLimit: 1, addParentData: false });
+      const owner = String(items.find((i) => i?.ownerUsername)?.ownerUsername || '').toLowerCase();
+      if (!owner) return { ok: false, error: "Instagram didn't say who posted this reel. Check it's public and try again in a minute." };
+      return { ok: true, owner: handles.includes(owner) ? owner : null };
+    } catch (err: any) {
+      const message = err?.name === 'AbortError' ? 'Instagram took too long to respond. Try again in a minute.' : err?.message || String(err);
+      logger.warn(`[clips] Instagram owner check failed for ${shortcode}: ${message}`);
+      return { ok: false, error: message };
+    }
+  });
+}
+
+/** Shortcodes of an Instagram Creator/Business account's latest posts, through Meta Business Discovery. */
+async function recentShortcodesMeta(handle: string): Promise<Set<string>> {
+  const token = env('META_ACCESS_TOKEN');
+  const version = env('META_GRAPH_VERSION') || 'v21.0';
+  const fields = `business_discovery.username(${handle}){media.limit(${RECENT_POSTS}){permalink}}`;
+  const params = new URLSearchParams({ fields, access_token: token });
+  const secret = env('META_APP_SECRET');
+  if (secret) params.set('appsecret_proof', crypto.createHmac('sha256', secret).update(token).digest('hex'));
+
+  const res = await fetchWithTimeout(`https://graph.facebook.com/${version}/${env('META_IG_BUSINESS_ID')}?${params}`, {}, 20_000);
+  const body: any = await res.json().catch(() => null);
+  const err = body?.error;
+  if (err) {
+    // The account went private or stopped being a Creator/Business account: it has no posts we can see.
+    if (err.code === 110 || err.error_subcode === 2207013 || /cannot be found|not.*business/i.test(err.message || '')) return new Set();
+    if (err.code === 190) throw new Error('The Meta access token is invalid or expired (META_ACCESS_TOKEN). Staff need to renew it.');
+    if (err.code === 4 || err.code === 17 || err.code === 32 || err.code === 613) throw new Error('Instagram is rate-limiting checks right now. Try again in a few minutes.');
+    throw new Error(`Instagram check failed: ${err.message || 'unknown error'}`);
+  }
+  const media: any[] = body?.business_discovery?.media?.data ?? [];
+  return new Set(media.map((m) => instagramShortcode(String(m?.permalink || ''))).filter((c): c is string => Boolean(c)));
+}
+
 /** Reads a public profile's bio and follower count. Never throws — failures come back in `error`. */
 export async function lookupProfile(platform: ConnectablePlatform, handle: string): Promise<ProfileInfo> {
   return withSlot(async () => {
