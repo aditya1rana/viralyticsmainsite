@@ -86,7 +86,7 @@ export default async function AdminCampaign({ params }: PageProps<"/admin/campai
         <Meter value={c.stats.progress} ticks={96} height={22} className="mt-4" />
       </div>
 
-      <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-3 2xl:grid-cols-6">
+      <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-3">
         <Stat label="Clips submitted" value={whole(c.stats.submissions)} hint={c.maxTotalSubmissions ? `limit ${whole(c.maxTotalSubmissions)}` : undefined} />
         <Stat label="Approved" value={whole(x.approved)} hint={reviewed ? `${Math.round((x.approved / reviewed) * 100)}% of reviewed` : "None reviewed"} />
         <Stat label="Waiting for review" value={whole(x.pending)} hint={`${whole(x.rejected)} rejected`} />

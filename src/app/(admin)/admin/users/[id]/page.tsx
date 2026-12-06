@@ -55,7 +55,7 @@ export default async function UserPage({ params }: PageProps<"/admin/users/[id]"
         </Link>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 2xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
         <Stat label="Estimated earnings" value={money(earned, "USD", { cents: true })} />
         <Stat label="Paid out" value={money(paid)} hint={owed ? `${money(owed)} pending` : "Nothing pending"} />
         <Stat label="Clips" value={whole(sum((c) => c.clips))} hint={`${approved} approved, ${sum((c) => c.pending)} in review`} />

@@ -88,12 +88,16 @@ export function Panel({ title, action, children, className = "", pad = true }: {
   );
 }
 
+// The number is sized from the tile's own width (container units), not the window's, so long values
+// like "$5,094.90" fit whether the row holds two tiles or six.
 export function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <div className="rounded-[18px] border border-line bg-panel p-5">
-      <p className="label text-mute">{label}</p>
-      <p className="display mt-3 text-[clamp(1.6rem,2.6vw,2.2rem)] leading-none text-bone">{value}</p>
-      {hint && <p className="label mt-2 text-dim">{hint}</p>}
+    <div className="@container min-w-0 rounded-[18px] border border-line bg-panel p-5">
+      <p className="label truncate text-mute">{label}</p>
+      <p className="display mt-3 whitespace-nowrap text-[clamp(1.25rem,13cqi,2.2rem)] leading-none tabular-nums text-bone" title={value}>
+        {value}
+      </p>
+      {hint && <p className="label mt-2 truncate text-dim">{hint}</p>}
     </div>
   );
 }
