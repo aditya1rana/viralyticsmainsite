@@ -3,7 +3,8 @@
  * cleanly (muted, looping, no platform chrome, not clickable).
  *
  * To add one: put `<id>.mp4` (540x960, ~6s, H.264, no audio), `<id>-sm.mp4` (360x640, ~5s)
- * and `<id>.jpg` (poster) in public/reels/, then add an entry below. `source` is kept for your records only;
+ * and `<id>.jpg` (poster) in public/reels/, then add an entry below. Browsers cache these files for a
+ * year (next.config.ts), so never replace a file in place: give a changed clip a new name. `source` is kept for your records only;
  * it is never rendered or linked on the site.
  */
 export type Reel = {

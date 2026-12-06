@@ -46,6 +46,10 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
+      // Reel clips and posters are named by clip id and never change in place (a new clip gets a
+      // new file), so browsers and the CDN keep them for a year instead of fetching them on every
+      // visit. Replacing a file under the same name would need a new name to show up.
+      { source: "/reels/:file*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
       ...["/admin", "/admin/:path*", "/client", "/client/:path*", "/app", "/app/:path*", "/login"].map((source) => ({ source, headers: noIndex })),
     ];
   },

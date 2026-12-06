@@ -10,6 +10,7 @@ import { site } from "@/lib/site";
 import { ReelDeck } from "@/components/reels/ReelDeck";
 import { Parallax } from "@/components/ui/Parallax";
 import { reels } from "@/content/reels";
+import { Tunnel } from "./Tunnel";
 
 // Deterministic pseudo-random layout so server and client agree.
 function rand(i: number) {
@@ -49,13 +50,13 @@ export function Hero() {
       />
 
       {/* Frames flying toward the viewer */}
-      <div aria-hidden className="tunnel pointer-events-none absolute inset-0 -z-10">
+      <Tunnel>
         {FRAMES.map((f) => (
           <div key={f.i} className="tunnel-frame" style={{ ...f.style, fontSize: "calc(var(--w) / 6.2)" }}>
             <ClipTile seed={f.i} />
           </div>
         ))}
-      </div>
+      </Tunnel>
       {/* Readability vignette */}
       <div
         aria-hidden
@@ -101,7 +102,7 @@ export function Hero() {
           </Reveal>
 
           <Reveal delay={0.7} y={0} className="mt-12">
-            <dl className="grid max-w-2xl grid-cols-2 overflow-hidden rounded-2xl border border-line bg-ink/60 backdrop-blur-md sm:grid-cols-4">
+            <dl className="grid max-w-2xl grid-cols-2 overflow-hidden rounded-2xl border border-line bg-ink/85 sm:grid-cols-4">
               {[
                 { k: "Clippers", v: <LiveClipperCount />, live: true },
                 { k: "Posts published", v: <Counter to={site.postsPublished} suffix="+" /> },

@@ -3,6 +3,7 @@
 import {
   motion,
   useAnimationFrame,
+  useInView,
   useMotionValue,
   useReducedMotion,
   useScroll,
@@ -23,9 +24,12 @@ export function VelocityMarquee({ children, baseVelocity = -2.2, className = "" 
   const factor = useTransform(smooth, [0, 1000], [0, 4], { clamp: false });
   const x = useTransform(baseX, (v) => `${wrap(-25, -50, v)}%`);
   const dir = useRef(1);
+  // Only drift while on screen: off screen it would still run every frame.
+  const root = useRef<HTMLDivElement>(null);
+  const inView = useInView(root);
 
   useAnimationFrame((_, delta) => {
-    if (reduce) return;
+    if (reduce || !inView) return;
     let move = dir.current * baseVelocity * (delta / 1000);
     const f = factor.get();
     if (f < 0) dir.current = -1;
@@ -35,7 +39,7 @@ export function VelocityMarquee({ children, baseVelocity = -2.2, className = "" 
   });
 
   return (
-    <div className={`overflow-hidden whitespace-nowrap ${className}`}>
+    <div ref={root} className={`overflow-hidden whitespace-nowrap ${className}`}>
       <motion.div className="flex w-max flex-nowrap" style={{ x }}>
         {[0, 1, 2, 3].map((k) => (
           <span key={k} className="flex shrink-0 items-center" aria-hidden={k > 0}>

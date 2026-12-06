@@ -203,6 +203,12 @@ body {
   animation-delay: var(--delay, 0s);
   opacity: 0;
 }
+/* Off screen or in a hidden tab (set by Tunnel.tsx). */
+.tunnel.paused .tunnel-frame { animation-play-state: paused; }
+/* Each frame is its own moving layer: anything animating inside it, or a large blurred shadow,
+   makes the browser repaint the whole frame every tick. At half opacity neither shows. */
+.tunnel .wave-bar { animation: none; transform: scaleY(0.7); }
+.tunnel-frame > * { box-shadow: none; }
 @keyframes tunnel-fly {
   0% { transform: translate3d(var(--x), var(--y), -1600px) rotateY(var(--ry, 0deg)); opacity: 0; }
   30% { opacity: 0; }
