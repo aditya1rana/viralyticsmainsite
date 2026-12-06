@@ -1,13 +1,13 @@
-import Link from "next/link";
 import { LogoMark } from "@/components/brand/Logo";
 import { site } from "@/lib/site";
 
+// Brand pages live on the main domain, so these are full addresses rather than in-app links.
 const LINKS = [
-  { href: "/", label: "For brands" },
-  { href: site.discordUrl, label: "Discord" },
-  { href: "/support", label: "Support" },
-  { href: "/terms", label: "Terms" },
-  { href: "/privacy", label: "Privacy" },
+  { href: site.url, label: "For brands" },
+  { href: site.discordUrl, label: "Discord", external: true },
+  { href: `${site.url}/support`, label: "Support" },
+  { href: `${site.url}/terms`, label: "Terms" },
+  { href: `${site.url}/privacy`, label: "Privacy" },
 ];
 
 export function EarnFooter() {
@@ -19,17 +19,16 @@ export function EarnFooter() {
           <span className="text-[0.9rem]">Viralytics Earn pays clippers for the views their posts get.</span>
         </div>
         <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-2 text-[0.9rem]">
-          {LINKS.map((l) =>
-            l.href.startsWith("http") ? (
-              <a key={l.href} href={l.href} target="_blank" rel="noopener noreferrer" className="text-mute transition-colors hover:text-bone">
-                {l.label}
-              </a>
-            ) : (
-              <Link key={l.href} href={l.href} className="text-mute transition-colors hover:text-bone">
-                {l.label}
-              </Link>
-            ),
-          )}
+          {LINKS.map((l) => (
+            <a
+              key={l.href}
+              href={l.href}
+              {...(l.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+              className="text-mute transition-colors hover:text-bone"
+            >
+              {l.label}
+            </a>
+          ))}
         </nav>
       </div>
     </footer>

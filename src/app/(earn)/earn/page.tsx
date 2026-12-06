@@ -10,7 +10,7 @@ import { site } from "@/lib/site";
 export const metadata: Metadata = {
   title: "Earn: get paid for clipping",
   description: "Post clips on your own Instagram, TikTok and YouTube pages and get paid for the views they get.",
-  alternates: { canonical: "/earn" },
+  alternates: { canonical: "/" },
 };
 
 const PLATFORMS: Platform[] = ["instagram", "tiktok", "shorts"];

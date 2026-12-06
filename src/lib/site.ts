@@ -4,6 +4,8 @@
 export const site = {
   name: "Viralytics",
   url: "https://www.viralytics.online",
+  // The clipper side (earn page, dashboard, admin, sign-in) lives on its own subdomain.
+  earnUrl: "https://earn.viralytics.online",
   tagline: "Your content. Everywhere.",
   description:
     "Viralytics turns long-form video into short-form clips and distributes them through a network of 1,000+ clippers across Instagram Reels, TikTok and YouTube Shorts.",
@@ -28,12 +30,8 @@ export type NavItem = { label: string; href: string; description?: string };
 
 export const primaryNav: NavItem[] = [
   { label: "Services", href: "/services" },
-  { label: "Campaigns", href: "/campaigns" },
-  { label: "Solutions", href: "/solutions" },
-  { label: "Reels", href: "/work" },
   { label: "Results", href: "/case-studies" },
   { label: "About", href: "/about" },
-  { label: "For clippers", href: "/earn" },
 ];
 
 export const footerNav: { title: string; items: (NavItem & { external?: boolean })[] }[] = [
@@ -56,7 +54,7 @@ export const footerNav: { title: string; items: (NavItem & { external?: boolean 
       { label: "Who we work with", href: "/solutions" },
       { label: "Reels from the network", href: "/work" },
       { label: "Case studies", href: "/case-studies" },
-      { label: "Earn as a clipper", href: "/earn" },
+      { label: "Clip for Viralytics", href: "/earn" },
       { label: "Contact", href: "/contact" },
     ],
   },

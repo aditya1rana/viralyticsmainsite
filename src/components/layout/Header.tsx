@@ -4,12 +4,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { Menu, X } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { Logo } from "@/components/brand/Logo";
 import { Button } from "@/components/ui/Button";
 import { primaryNav, site } from "@/lib/site";
 
-export function Header({ discord }: { discord: ReactNode }) {
+export function Header() {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
@@ -56,7 +56,7 @@ export function Header({ discord }: { discord: ReactNode }) {
         <div className="mx-auto flex h-[68px] max-w-[1320px] items-center justify-between gap-5 px-4 sm:px-6 lg:px-10">
           <Logo />
 
-          <nav aria-label="Primary" className="hidden items-center gap-0.5 xl:flex">
+          <nav aria-label="Primary" className="hidden items-center gap-0.5 lg:flex">
             {primaryNav.map((item) => (
               <Link
                 key={item.href}
@@ -79,10 +79,9 @@ export function Header({ discord }: { discord: ReactNode }) {
           </nav>
 
           <div className="flex shrink-0 items-center gap-2">
-            {discord}
             <Link
               href="/contact"
-              className="hidden h-11 items-center whitespace-nowrap rounded-full border border-line-2 px-4 text-[0.9rem] text-bone transition-colors hover:border-bone/40 min-[1440px]:inline-flex"
+              className="hidden h-11 items-center whitespace-nowrap rounded-full border border-line-2 px-4 text-[0.9rem] text-bone transition-colors hover:border-bone/40 md:inline-flex"
             >
               Send an inquiry
             </Link>
@@ -95,7 +94,7 @@ export function Header({ discord }: { discord: ReactNode }) {
               aria-expanded={open}
               aria-controls="mobile-menu"
               aria-label={open ? "Close menu" : "Open menu"}
-              className="grid h-11 w-11 place-items-center rounded-full border border-line-2 text-bone xl:hidden"
+              className="grid h-11 w-11 place-items-center rounded-full border border-line-2 text-bone lg:hidden"
             >
               {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
@@ -111,7 +110,7 @@ export function Header({ discord }: { discord: ReactNode }) {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.25 }}
-            className="fixed inset-0 z-40 overflow-y-auto bg-ink pt-[68px] xl:hidden"
+            className="fixed inset-0 z-40 overflow-y-auto bg-ink pt-[68px] lg:hidden"
           >
             <nav aria-label="Mobile" className="flex flex-col px-4 pb-10 pt-6 sm:px-6">
               {[...primaryNav, { label: "Docs", href: "/docs" }, { label: "Contact", href: "/contact" }].map((item, i) => (
@@ -124,10 +123,9 @@ export function Header({ discord }: { discord: ReactNode }) {
                   <Link
                     href={item.href}
                     onClick={() => setOpen(false)}
-                    className="display flex items-center justify-between border-b border-line py-5 text-[2rem]"
+                    className="display flex items-center border-b border-line py-5 text-[2rem]"
                   >
                     {item.label}
-                    <span className="label text-dim">0{i + 1}</span>
                   </Link>
                 </motion.div>
               ))}
@@ -137,9 +135,6 @@ export function Header({ discord }: { discord: ReactNode }) {
                 </Button>
                 <Button href="/contact" variant="ghost" size="lg" arrow={false}>
                   Send an inquiry
-                </Button>
-                <Button href={site.discordUrl} variant="ghost" size="lg">
-                  Join the clipper Discord
                 </Button>
               </div>
             </nav>
