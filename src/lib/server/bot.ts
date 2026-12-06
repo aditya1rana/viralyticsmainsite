@@ -24,11 +24,10 @@ export async function discordOverview() {
     db.member.count({ where: { guildId: gid, hasLeft: true, leftAt: { gte: week } } }),
     db.member.groupBy({ by: ["verificationStatus"], where: { guildId: gid, hasLeft: false }, _count: { _all: true } }),
     db.invite.groupBy({ by: ["status"], where: { guildId: gid }, _count: { _all: true } }),
+    // Every member with any invites: valid is computed, so the ranking happens below.
     db.member.findMany({
-      where: { guildId: gid, totalInvites: { gt: 0 } },
-      orderBy: { totalInvites: "desc" },
-      take: 8,
-      select: { totalInvites: true, fakeInvites: true, leftInvites: true, user: userBrief },
+      where: { guildId: gid, OR: [{ totalInvites: { gt: 0 } }, { bonusInvites: { gt: 0 } }] },
+      select: { totalInvites: true, bonusInvites: true, fakeInvites: true, leftInvites: true, hasLeft: true, createdAt: true, user: userBrief },
     }),
     db.ticket.groupBy({ by: ["status"], where: { guildId: gid }, _count: { _all: true } }),
     db.ticket.groupBy({ by: ["category"], where: { guildId: gid }, _count: { _all: true } }),
@@ -52,7 +51,11 @@ export async function discordOverview() {
       left: invites.find((i) => i.status === "LEFT")?._count._all ?? 0,
       fake: (invites.find((i) => i.status === "FAKE")?._count._all ?? 0) + (invites.find((i) => i.status === "REVOKED")?._count._all ?? 0),
     },
-    topInviters,
+    /** Ranked like the bot's invite leaderboard: valid (total + bonus - left - fake), then total. */
+    topInviters: topInviters
+      .map((m) => ({ ...m, valid: m.totalInvites + m.bonusInvites - m.leftInvites - m.fakeInvites }))
+      .sort((a, b) => b.valid - a.valid || b.totalInvites - a.totalInvites)
+      .slice(0, 8),
     ticketsOpen: t("OPEN", "IN_PROGRESS", "AWAITING_RESPONSE", "ON_HOLD"),
     ticketsClosed: t("RESOLVED", "CLOSED"),
     ticketCats: ticketCats.map((c) => ({ category: c.category, n: c._count._all })).sort((a, b) => b.n - a.n),

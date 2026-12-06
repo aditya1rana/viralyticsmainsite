@@ -5,7 +5,7 @@ import { guildId } from "./env";
 import { UserError } from "./result";
 import { statsFor, toDetail } from "./campaigns";
 import { campaignImages } from "./campaignImages";
-import { clipStatusPerDay, clipsPerDay, viewsPerDay } from "./analytics";
+import { clipsPerDay } from "./analytics";
 import { nanoid } from "nanoid";
 import { parseVideoUrl, videoMeta } from "./urls";
 import { PLATFORMS, platformInfo, type PlatformKey } from "@/lib/platforms";
@@ -14,8 +14,11 @@ export const PAGE = 50;
 
 export async function adminOverview() {
   const gid = guildId();
-  const [subs, accounts, applications, payouts, recent, perDay, views, byPlatform, byCampaign] = await Promise.all([
-    db.submission.groupBy({ by: ["status"], where: { guildId: gid, status: { not: "DELETED" } }, _count: { _all: true } }),
+  const since = new Date(Date.now() - 7 * 86_400_000);
+  const [campaigns, subs, week, accounts, applications, payouts, recent, perDay, byPlatform, byCampaign, latestUsers] = await Promise.all([
+    db.campaign.groupBy({ by: ["status"], where: { guildId: gid }, _count: { _all: true } }),
+    db.submission.groupBy({ by: ["status"], where: { guildId: gid, status: { not: "DELETED" } }, _count: { _all: true }, _sum: { viewsCount: true } }),
+    db.submission.count({ where: { guildId: gid, createdAt: { gte: since } } }),
     db.socialAccount.groupBy({ by: ["status"], where: { guildId: gid }, _count: { _all: true } }),
     db.campaignApplicationAccount.count({ where: { status: "PENDING", application: { guildId: gid } } }),
     db.payout.groupBy({ by: ["status"], where: { guildId: gid }, _sum: { amount: true }, _count: { _all: true } }),
@@ -25,33 +28,33 @@ export async function adminOverview() {
       take: 8,
       include: { user: { select: { username: true, globalName: true, avatarUrl: true } }, campaign: { select: { name: true } } },
     }),
-    clipStatusPerDay(30),
-    viewsPerDay(30),
+    clipsPerDay(),
     db.submission.groupBy({ by: ["platform"], where: { guildId: gid, status: { not: "DELETED" } }, _count: { _all: true }, _sum: { viewsCount: true } }),
     db.submission.groupBy({ by: ["campaignId"], where: { guildId: gid, status: { not: "DELETED" } }, _count: { _all: true }, _sum: { viewsCount: true }, orderBy: { _count: { campaignId: "desc" } }, take: 8 }),
+    db.user.findMany({ orderBy: { updatedAt: "desc" }, take: 8, select: { id: true, username: true, globalName: true, avatarUrl: true, updatedAt: true, createdAt: true } }),
   ]);
   const names = await db.campaign.findMany({ where: { id: { in: byCampaign.map((b) => b.campaignId) } }, select: { id: true, name: true } });
   const sub = (s: SubmissionStatus) => subs.find((r) => r.status === s);
+  const account = (s: string) => accounts.find((a) => a.status === s)?._count._all ?? 0;
   return {
+    activeCampaigns: campaigns.find((c) => c.status === "ACTIVE")?._count._all ?? 0,
+    totalCampaigns: campaigns.reduce((n, c) => n + c._count._all, 0),
     pendingClips: (sub("PENDING")?._count._all ?? 0) + (sub("FLAGGED")?._count._all ?? 0),
-    pendingAccounts: accounts.find((a) => a.status === "PENDING")?._count._all ?? 0,
+    totalClips: subs.reduce((n, r) => n + r._count._all, 0),
+    clipsThisWeek: week,
+    approvedViews: sub("APPROVED")?._sum.viewsCount ?? 0,
+    verifiedAccounts: account("VERIFIED"),
+    pendingAccounts: account("PENDING"),
     pendingApplications: applications,
     payoutsOwed: payouts.filter((p) => p.status === "PENDING" || p.status === "PROCESSING").reduce((n, p) => n + Number(p._sum.amount ?? 0), 0),
     payoutsPaid: payouts.filter((p) => p.status === "COMPLETED").reduce((n, p) => n + Number(p._sum.amount ?? 0), 0),
     recent,
-    /** Clips per day for 30 days, split by review status. */
     perDay,
-    /** Current views of the clips submitted each day, 30 days. */
-    viewsPerDay: views,
-    flaggedClips: sub("FLAGGED")?._count._all ?? 0,
-    accounts: {
-      verified: accounts.find((a) => a.status === "VERIFIED")?._count._all ?? 0,
-      pending: accounts.find((a) => a.status === "PENDING")?._count._all ?? 0,
-    },
     approvedClips: sub("APPROVED")?._count._all ?? 0,
     rejectedClips: sub("REJECTED")?._count._all ?? 0,
     byPlatform: byPlatform.map((p) => ({ platform: p.platform as PlatformKey, clips: p._count._all, views: p._sum.viewsCount ?? 0 })).sort((a, b) => b.clips - a.clips),
     byCampaign: byCampaign.map((b) => ({ id: b.campaignId, name: names.find((n) => n.id === b.campaignId)?.name ?? "Deleted campaign", clips: b._count._all, views: b._sum.viewsCount ?? 0 })),
+    latestUsers,
   };
 }
 

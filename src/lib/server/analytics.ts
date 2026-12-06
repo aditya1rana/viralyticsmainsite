@@ -60,35 +60,6 @@ export async function leavesPerDay(days = 30) {
   return fill(rows, days);
 }
 
-export type StatusDay = { day: string; label: string; approved: number; pending: number; rejected: number };
-
-/** Clips submitted per day, split by where they are in review (flagged counts as waiting). */
-export async function clipStatusPerDay(days = 30): Promise<StatusDay[]> {
-  const rows = await db.$queryRaw<{ d: Date; status: string; n: bigint }[]>`
-    SELECT date_trunc('day', "createdAt" AT TIME ZONE 'UTC') AS d, status::text AS status, COUNT(*) AS n
-    FROM "Submission"
-    WHERE "guildId" = ${guildId()} AND status <> 'DELETED' AND "createdAt" >= ${windowStart(days)}
-    GROUP BY 1, 2`;
-  const byDay = new Map<string, { approved: number; pending: number; rejected: number }>();
-  for (const r of rows) {
-    const day = new Date(r.d).toISOString().slice(0, 10);
-    const e = byDay.get(day) ?? { approved: 0, pending: 0, rejected: 0 };
-    e[r.status === "APPROVED" ? "approved" : r.status === "REJECTED" ? "rejected" : "pending"] += Number(r.n);
-    byDay.set(day, e);
-  }
-  return fill([], days).map((p) => ({ day: p.day, label: p.label, ...(byDay.get(p.day) ?? { approved: 0, pending: 0, rejected: 0 }) }));
-}
-
-/** Current views of the clips submitted each day (views keep growing after a clip is posted). */
-export async function viewsPerDay(days = 30) {
-  const rows = await db.$queryRaw<{ d: Date; n: bigint }[]>`
-    SELECT date_trunc('day', "createdAt" AT TIME ZONE 'UTC') AS d, COALESCE(SUM("viewsCount"), 0) AS n
-    FROM "Submission"
-    WHERE "guildId" = ${guildId()} AND status <> 'DELETED' AND "createdAt" >= ${windowStart(days)}
-    GROUP BY 1 ORDER BY 1`;
-  return fill(rows, days);
-}
-
 /**
  * Joins and leaves per day, and the member count at the end of each day (the count before the window,
  * plus joins, minus leaves).
@@ -104,12 +75,6 @@ export async function memberFlow(days = 90) {
   let n = joinedBefore - leftBefore;
   const count = joins.map((j, i) => ({ ...j, n: (n += j.n - leaves[i].n) }));
   return { count, joins, leaves };
-}
-
-/** Sum of the last `n` points, and of the `n` before them, for "vs the previous week" deltas. */
-export function lastTwo(points: { n: number }[], n = 7) {
-  const sum = (xs: { n: number }[]) => xs.reduce((t, p) => t + p.n, 0);
-  return { now: sum(points.slice(-n)), before: sum(points.slice(-2 * n, -n)) };
 }
 
 /** Start of today in UTC, for "today's earnings". */
