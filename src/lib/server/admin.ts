@@ -5,7 +5,7 @@ import { guildId } from "./env";
 import { UserError } from "./result";
 import { statsFor, toDetail } from "./campaigns";
 import { campaignImages } from "./campaignImages";
-import { clipsPerDay, membersPerDay, todayStart } from "./analytics";
+import { clipsPerDay } from "./analytics";
 import { PLATFORMS, type PlatformKey } from "@/lib/platforms";
 
 export const PAGE = 50;
@@ -13,12 +13,10 @@ export const PAGE = 50;
 export async function adminOverview() {
   const gid = guildId();
   const since = new Date(Date.now() - 7 * 86_400_000);
-  const today = todayStart();
-  const [campaigns, subs, week, members, accounts, applications, payouts, recent, users, activeToday, activeWeek, perDay, joins, byPlatform, byCampaign, latestUsers] = await Promise.all([
+  const [campaigns, subs, week, accounts, applications, payouts, recent, perDay, byPlatform, byCampaign, latestUsers] = await Promise.all([
     db.campaign.groupBy({ by: ["status"], where: { guildId: gid }, _count: { _all: true } }),
     db.submission.groupBy({ by: ["status"], where: { guildId: gid, status: { not: "DELETED" } }, _count: { _all: true }, _sum: { viewsCount: true } }),
     db.submission.count({ where: { guildId: gid, createdAt: { gte: since } } }),
-    db.member.count({ where: { guildId: gid, hasLeft: false } }),
     db.socialAccount.groupBy({ by: ["status"], where: { guildId: gid }, _count: { _all: true } }),
     db.campaignApplicationAccount.count({ where: { status: "PENDING", application: { guildId: gid } } }),
     db.payout.groupBy({ by: ["status"], where: { guildId: gid }, _sum: { amount: true }, _count: { _all: true } }),
@@ -28,11 +26,7 @@ export async function adminOverview() {
       take: 8,
       include: { user: { select: { username: true, globalName: true, avatarUrl: true } }, campaign: { select: { name: true } } },
     }),
-    db.user.count(),
-    db.user.count({ where: { updatedAt: { gte: today } } }),
-    db.user.count({ where: { updatedAt: { gte: since } } }),
     clipsPerDay(),
-    membersPerDay(),
     db.submission.groupBy({ by: ["platform"], where: { guildId: gid, status: { not: "DELETED" } }, _count: { _all: true }, _sum: { viewsCount: true } }),
     db.submission.groupBy({ by: ["campaignId"], where: { guildId: gid, status: { not: "DELETED" } }, _count: { _all: true }, _sum: { viewsCount: true }, orderBy: { _count: { campaignId: "desc" } }, take: 8 }),
     db.user.findMany({ orderBy: { updatedAt: "desc" }, take: 8, select: { id: true, username: true, globalName: true, avatarUrl: true, updatedAt: true, createdAt: true } }),
@@ -46,18 +40,13 @@ export async function adminOverview() {
     totalClips: subs.reduce((n, r) => n + r._count._all, 0),
     clipsThisWeek: week,
     approvedViews: sub("APPROVED")?._sum.viewsCount ?? 0,
-    members,
     verifiedAccounts: accounts.find((a) => a.status === "VERIFIED")?._count._all ?? 0,
     pendingAccounts: accounts.find((a) => a.status === "PENDING")?._count._all ?? 0,
     pendingApplications: applications,
     payoutsOwed: payouts.filter((p) => p.status === "PENDING" || p.status === "PROCESSING").reduce((n, p) => n + Number(p._sum.amount ?? 0), 0),
     payoutsPaid: payouts.filter((p) => p.status === "COMPLETED").reduce((n, p) => n + Number(p._sum.amount ?? 0), 0),
     recent,
-    users,
-    activeToday,
-    activeWeek,
     perDay,
-    joins,
     approvedClips: sub("APPROVED")?._count._all ?? 0,
     rejectedClips: sub("REJECTED")?._count._all ?? 0,
     byPlatform: byPlatform.map((p) => ({ platform: p.platform as PlatformKey, clips: p._count._all, views: p._sum.viewsCount ?? 0 })).sort((a, b) => b.clips - a.clips),
@@ -78,7 +67,26 @@ export async function adminCampaign(id: string) {
   const c = await db.campaign.findFirst({ where: { id, guildId: guildId() } });
   if (!c) return null;
   const [stats, images] = await Promise.all([statsFor([c]), campaignImages()]);
-  return { ...toDetail(c, stats.get(c.id)!, images[c.id] ?? null), internalNotes: c.internalNotes, roleId: c.roleId };
+  return {
+    ...toDetail(c, stats.get(c.id)!, images[c.id] ?? null),
+    internalNotes: c.internalNotes,
+    minViewsPerCreator: c.minViewsPerCreator ?? 0,
+    minViewsPerCampaign: c.minViewsPerCampaign ?? 0,
+    maxViewsPerCampaign: c.maxViewsPerCampaign ?? 0,
+    discord: {
+      roleId: c.roleId,
+      channelId: c.channelId,
+      submitChannelId: c.submitChannelId,
+      logChannelId: c.logChannelId,
+      categoryId: c.categoryId,
+      budgetVoiceChannelId: c.budgetVoiceChannelId,
+    },
+    createdBy: c.createdBy,
+    createdAt: c.createdAt,
+    updatedAt: c.updatedAt,
+    closedAt: c.closedAt,
+    archivedAt: c.archivedAt,
+  };
 }
 
 /** Everything the admin campaign page charts and lists. */
@@ -141,26 +149,44 @@ const text = (f: FormData, k: string) => {
   const v = String(f.get(k) ?? "").trim();
   return v ? v : null;
 };
+// Field names as the form labels them, so errors point at the box to fix.
+const LABELS: Record<string, string> = {
+  contractValue: "Budget", cpmRate: "Rate per 1,000 views", payPerApproved: "Bonus per approved clip", viewsGoal: "Views goal",
+  maxSubmissionsPerUser: "Clips per clipper", maxTotalSubmissions: "Total clips", maxAccountsPerCreator: "Max accounts per clipper",
+  minAccountFollowers: "Minimum followers", minViewsPerVideo: "Minimum views per clip", maxViewsPerVideo: "Paid views per clip",
+  minViewsPerCreator: "Minimum views per clipper", maxViewsPerCreator: "Paid views per clipper", minViewsPerCampaign: "Minimum views for the campaign",
+  maxViewsPerCampaign: "Views cap for the campaign", startsAt: "Starts", endsAt: "Ends",
+};
+const label = (k: string) => LABELS[k] ?? k;
 const int = (f: FormData, k: string) => {
   const v = text(f, k);
   if (v == null) return null;
-  const n = Number(v.replace(/,/g, ""));
-  if (!Number.isFinite(n) || n < 0) throw new UserError(`${k} must be a positive number.`);
+  const n = Number(v.replace(/[,_\s]/g, ""));
+  if (!Number.isFinite(n) || n < 0) throw new UserError(`${label(k)} must be a whole number, 0 or more.`);
+  if (n > 2_000_000_000) throw new UserError(`${label(k)} is too large.`);
   return Math.floor(n);
 };
 const decimal = (f: FormData, k: string) => {
   const v = text(f, k);
   if (v == null) return null;
-  const n = Number(v.replace(/[$,]/g, ""));
-  if (!Number.isFinite(n) || n < 0) throw new UserError(`${k} must be a positive amount.`);
+  const n = Number(v.replace(/[$,\s]/g, ""));
+  if (!Number.isFinite(n) || n < 0) throw new UserError(`${label(k)} must be an amount, 0 or more.`);
+  if (n >= 1e10) throw new UserError(`${label(k)} is too large.`);
   return n.toFixed(2);
+};
+/** A Discord id box: empty, or a snowflake. */
+const snowflake = (f: FormData, k: string, name: string) => {
+  const v = text(f, k);
+  if (v == null) return null;
+  if (!/^\d{17,20}$/.test(v)) throw new UserError(`${name} must be a Discord id (17 to 20 digits), or empty.`);
+  return v;
 };
 const date = (f: FormData, k: string) => {
   const v = text(f, k);
   if (!v) return null;
   // datetime-local has no zone; the form labels these times as UTC.
   const d = new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(v) ? v : `${v}Z`);
-  if (Number.isNaN(d.getTime())) throw new UserError(`${k} isn't a valid date.`);
+  if (Number.isNaN(d.getTime())) throw new UserError(`${label(k)} isn't a valid date.`);
   return d;
 };
 const list = (f: FormData, k: string) => f.getAll(k).map(String).filter(Boolean);
@@ -205,9 +231,19 @@ export function campaignFromForm(f: FormData) {
     minAccountFollowers: int(f, "minAccountFollowers"),
     allowedNiches: list(f, "allowedNiches"),
     allowedAudiences: list(f, "allowedAudiences"),
+    // The bot reads 0 (or empty) as "no limit" for every view rule, so an empty box saves 0.
     minViewsPerVideo: int(f, "minViewsPerVideo") ?? 0,
     maxViewsPerVideo: int(f, "maxViewsPerVideo") ?? 0,
+    minViewsPerCreator: int(f, "minViewsPerCreator") ?? 0,
     maxViewsPerCreator: int(f, "maxViewsPerCreator") ?? 0,
+    minViewsPerCampaign: int(f, "minViewsPerCampaign") ?? 0,
+    maxViewsPerCampaign: int(f, "maxViewsPerCampaign") ?? 0,
+    roleId: snowflake(f, "roleId", "Campaign role"),
+    channelId: snowflake(f, "channelId", "Campaign channel"),
+    submitChannelId: snowflake(f, "submitChannelId", "Submit channel"),
+    logChannelId: snowflake(f, "logChannelId", "Log channel"),
+    categoryId: snowflake(f, "categoryId", "Channel category"),
+    budgetVoiceChannelId: snowflake(f, "budgetVoiceChannelId", "Budget voice channel"),
     startsAt,
     endsAt,
   } satisfies Omit<Prisma.CampaignUncheckedCreateInput, "guildId" | "createdBy">;

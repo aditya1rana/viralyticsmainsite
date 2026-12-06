@@ -379,6 +379,9 @@ body {
    3D flying frames, full-screen grain, backdrop blur, and paint-heavy looping animations. */
 .lite .tunnel { display: none; }
 .lite .grain::after { display: none; }
+/* The dashboards scroll long tables under a blurred top bar; a full-screen texture layer on top of
+   that makes every scroll frame repaint, so they go without it. */
+.grain:has(.vx-app)::after { display: none; }
 .lite *, .lite *::before, .lite *::after { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
 .lite .wave-bar,
 .lite .node-ping,

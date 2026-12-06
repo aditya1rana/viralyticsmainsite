@@ -71,7 +71,11 @@ export default async function EditCampaign({ params, searchParams }: PageProps<"
           allowedAudiences: c.allowedAudiences,
           minViewsPerVideo: c.minViewsPerVideo,
           maxViewsPerVideo: c.maxViewsPerVideo,
+          minViewsPerCreator: c.minViewsPerCreator,
           maxViewsPerCreator: c.maxViewsPerCreator,
+          minViewsPerCampaign: c.minViewsPerCampaign,
+          maxViewsPerCampaign: c.maxViewsPerCampaign,
+          discord: c.discord,
           startsAt: local(c.startsAt),
           endsAt: local(c.endsAt),
         }}

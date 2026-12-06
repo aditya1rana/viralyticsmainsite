@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CLIPPER_CAMPAIGNS_SINCE } from "@/lib/server/campaigns";
 import { requireViewer } from "@/lib/server/auth";
 import { dashboard, myAccounts, myCampaigns } from "@/lib/server/clipper";
 import { clipsPerDay } from "@/lib/server/analytics";
@@ -15,7 +16,7 @@ export const metadata = { title: "Profile" };
 
 export default async function Profile() {
   const viewer = await requireViewer("/app/profile");
-  const [d, campaigns, accounts, perDay] = await Promise.all([dashboard(viewer.id), myCampaigns(viewer.id), myAccounts(viewer.id), clipsPerDay({ userId: viewer.id })]);
+  const [d, campaigns, accounts, perDay] = await Promise.all([dashboard(viewer.id), myCampaigns(viewer.id), myAccounts(viewer.id), clipsPerDay({ userId: viewer.id, campaignsSince: CLIPPER_CAMPAIGNS_SINCE })]);
   const lp = d.levelProgress;
   const earnings = [
     { l: "Lifetime", v: d.estimated },

@@ -1,8 +1,8 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { saveCampaignAction } from "@/app/actions/admin";
-import { Result, Submit } from "@/components/app/ui";
+import { Result, Submit, useKeptForm } from "@/components/app/ui";
 import { PlatformGlyph } from "@/components/earn/bits";
 import { NICHES, PLATFORMS, audienceRuleOptions, platformInfo } from "@/lib/platforms";
 
@@ -33,10 +33,23 @@ export type CampaignFormValues = {
   allowedAudiences?: string[];
   minViewsPerVideo?: number;
   maxViewsPerVideo?: number;
+  minViewsPerCreator?: number;
   maxViewsPerCreator?: number;
+  minViewsPerCampaign?: number;
+  maxViewsPerCampaign?: number;
+  discord?: Partial<Record<"roleId" | "channelId" | "submitChannelId" | "logChannelId" | "categoryId" | "budgetVoiceChannelId", string | null>>;
   startsAt?: string | null;
   endsAt?: string | null;
 };
+
+const DISCORD_FIELDS = [
+  ["roleId", "Campaign role"],
+  ["channelId", "Campaign channel"],
+  ["submitChannelId", "Submit channel"],
+  ["logChannelId", "Log channel"],
+  ["categoryId", "Channel category"],
+  ["budgetVoiceChannelId", "Budget voice channel"],
+] as const;
 
 function Field({ label, hint, children, wide }: { label: string; hint?: string; children: React.ReactNode; wide?: boolean }) {
   return (
@@ -77,12 +90,12 @@ function Chips({ name, options, initial }: { name: string; options: readonly (re
 }
 
 export function CampaignForm({ initial = {} }: { initial?: CampaignFormValues }) {
-  const [state, action] = useActionState(saveCampaignAction, null);
+  const { state, pending, form } = useKeptForm(saveCampaignAction);
   const [requireAccounts, setRequireAccounts] = useState(initial.requireAccounts ?? false);
   const v = (x: number | null | undefined) => (x == null || x === 0 ? "" : String(x));
 
   return (
-    <form action={action}>
+    <form {...form}>
       {initial.id && <input type="hidden" name="id" value={initial.id} />}
 
       <Group title="Basics" sub="What clippers see first on the campaign board.">
@@ -183,21 +196,33 @@ export function CampaignForm({ initial = {} }: { initial?: CampaignFormValues })
         </div>
       </Group>
 
+      <Group title="View rules" sub="The same rules the bot uses to work out pay. Leave a box empty, or put 0, for no limit: nothing about the campaign changes.">
+        <Field label="Minimum views per clip" hint="Clips below this earn nothing.">
+          <input name="minViewsPerVideo" inputMode="numeric" defaultValue={v(initial.minViewsPerVideo)} placeholder="No minimum" className="field" />
+        </Field>
+        <Field label="Paid views per clip, at most" hint="Views past this aren't paid.">
+          <input name="maxViewsPerVideo" inputMode="numeric" defaultValue={v(initial.maxViewsPerVideo)} placeholder="No cap" className="field" />
+        </Field>
+        <Field label="Minimum views per clipper" hint="A clipper's approved views in total must reach this to be paid.">
+          <input name="minViewsPerCreator" inputMode="numeric" defaultValue={v(initial.minViewsPerCreator)} placeholder="No minimum" className="field" />
+        </Field>
+        <Field label="Paid views per clipper, at most" hint="Caps what one clipper can earn here.">
+          <input name="maxViewsPerCreator" inputMode="numeric" defaultValue={v(initial.maxViewsPerCreator)} placeholder="No cap" className="field" />
+        </Field>
+        <Field label="Minimum views for the campaign" hint="Stored for the bot; not used in pay yet.">
+          <input name="minViewsPerCampaign" inputMode="numeric" defaultValue={v(initial.minViewsPerCampaign)} placeholder="No minimum" className="field" />
+        </Field>
+        <Field label="Views cap for the campaign" hint="Stored for the bot; not used in pay yet.">
+          <input name="maxViewsPerCampaign" inputMode="numeric" defaultValue={v(initial.maxViewsPerCampaign)} placeholder="No cap" className="field" />
+        </Field>
+      </Group>
+
       <Group title="Limits and dates">
         <Field label="Clips per clipper">
           <input name="maxSubmissionsPerUser" inputMode="numeric" defaultValue={v(initial.maxSubmissionsPerUser)} placeholder="No limit" className="field" />
         </Field>
         <Field label="Total clips">
           <input name="maxTotalSubmissions" inputMode="numeric" defaultValue={v(initial.maxTotalSubmissions)} placeholder="No limit" className="field" />
-        </Field>
-        <Field label="Minimum views per clip">
-          <input name="minViewsPerVideo" inputMode="numeric" defaultValue={v(initial.minViewsPerVideo)} className="field" />
-        </Field>
-        <Field label="Paid views per clip, at most">
-          <input name="maxViewsPerVideo" inputMode="numeric" defaultValue={v(initial.maxViewsPerVideo)} className="field" />
-        </Field>
-        <Field label="Paid views per clipper, at most" hint="Caps what one clipper can earn here. Leave empty for no cap.">
-          <input name="maxViewsPerCreator" inputMode="numeric" defaultValue={v(initial.maxViewsPerCreator)} placeholder="No cap" className="field" />
         </Field>
         <Field label="Starts (UTC)">
           <input name="startsAt" type="datetime-local" defaultValue={initial.startsAt ?? ""} className="field" />
@@ -210,11 +235,21 @@ export function CampaignForm({ initial = {} }: { initial?: CampaignFormValues })
         </Field>
       </Group>
 
+      <Group title="Discord" sub="Ids the bot uses for this campaign. Campaigns made with the bot fill these in; leave them as they are unless you've moved a channel or role.">
+        {DISCORD_FIELDS.map(([k, l]) => (
+          <Field key={k} label={l}>
+            <input name={k} inputMode="numeric" defaultValue={initial.discord?.[k] ?? ""} placeholder="Not set" className="field font-mono text-[0.875rem]" />
+          </Field>
+        ))}
+      </Group>
+
       <div className="sticky bottom-4 mt-4 flex items-center justify-between gap-4 rounded-2xl border border-line-2 bg-ink/90 px-4 py-3 backdrop-blur">
         <div className="min-w-0 flex-1">
           <Result state={state} />
         </div>
-        <Submit pendingText="Saving">{initial.id ? "Save changes" : "Create campaign"}</Submit>
+        <Submit pendingText="Saving" pending={pending}>
+          {initial.id ? "Save changes" : "Create campaign"}
+        </Submit>
       </div>
     </form>
   );

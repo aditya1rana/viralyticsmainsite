@@ -9,6 +9,14 @@ import { daysLeft } from "@/lib/format";
 
 export const CAMPAIGNS_TAG = "campaigns";
 
+/**
+ * Clippers only see campaigns created on or after this moment. Older campaigns, and every clip,
+ * earning and payout that belongs to them, stay in the database and in the admin area, but the
+ * clipper side treats them as if they don't exist. Move the date to change the cutoff.
+ */
+export const CLIPPER_CAMPAIGNS_SINCE = new Date("2026-12-06T00:00:00Z");
+export const clipperCampaign = { createdAt: { gte: CLIPPER_CAMPAIGNS_SINCE } } satisfies Prisma.CampaignWhereInput;
+
 export type CampaignStats = {
   approvedViews: number;
   approvedClips: number;
@@ -189,7 +197,7 @@ export async function getLiveCampaigns(): Promise<CampaignCard[]> {
   cacheTag(CAMPAIGNS_TAG);
   cacheLife("minutes");
   const rows = await db.campaign.findMany({
-    where: { guildId: guildId(), status: "ACTIVE" },
+    where: { guildId: guildId(), status: "ACTIVE", ...clipperCampaign },
     orderBy: [{ createdAt: "desc" }],
     take: 120,
   });
@@ -201,7 +209,7 @@ export async function getPublicCampaign(id: string): Promise<CampaignDetail | nu
   "use cache";
   cacheTag(CAMPAIGNS_TAG, `campaign:${id}`);
   cacheLife("minutes");
-  const c = await db.campaign.findFirst({ where: { id, guildId: guildId(), status: { not: "DRAFT" } } });
+  const c = await db.campaign.findFirst({ where: { id, guildId: guildId(), status: { not: "DRAFT" }, ...clipperCampaign } });
   if (!c) return null;
   const [stats, images] = await Promise.all([statsFor([c]), campaignImages()]);
   return toDetail(c, stats.get(c.id)!, images[c.id] ?? null);

@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { motion } from "motion/react";
 import {
   House, Compass, Trophy, Megaphone, Clapperboard, Wallet, BadgeCheck, UserRound, BookOpen,
-  LayoutGrid, Users, Inbox, type LucideIcon,
+  LayoutGrid, Users, Inbox, Briefcase, UsersRound, LifeBuoy, ScrollText, Tag, Server, Settings2, type LucideIcon,
 } from "lucide-react";
 
 type NavItem = { href: string; label: string; icon: LucideIcon; exact?: boolean };
@@ -53,8 +53,20 @@ const MENUS: Record<"app" | "admin", NavGroup[]> = {
     {
       title: "People",
       items: [
-        { href: "/admin/users", label: "Users", icon: Users },
+        { href: "/admin/users", label: "Clippers", icon: Users },
         { href: "/admin/accounts", label: "Connected accounts", icon: BadgeCheck },
+        { href: "/admin/clients", label: "Clients", icon: Briefcase },
+      ],
+    },
+    {
+      title: "Discord",
+      items: [
+        { href: "/admin/members", label: "Members", icon: UsersRound },
+        { href: "/admin/moderation", label: "Tickets and moderation", icon: LifeBuoy },
+        { href: "/admin/logs", label: "Activity log", icon: ScrollText },
+        { href: "/admin/promos", label: "Promo offers", icon: Tag },
+        { href: "/admin/servers", label: "Servers", icon: Server },
+        { href: "/admin/settings", label: "Bot settings", icon: Settings2 },
       ],
     },
   ],

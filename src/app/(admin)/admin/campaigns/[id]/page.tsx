@@ -2,7 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { requireAdmin } from "@/lib/server/auth";
+import { CLIPPER_CAMPAIGNS_SINCE } from "@/lib/server/campaigns";
 import { adminCampaign, adminCampaignInsight } from "@/lib/server/admin";
+import { clientsForCampaign } from "@/lib/server/clients";
 import { campaignStatusAction, reviewApplicationAction } from "@/app/actions/admin";
 import { PageTitle, Panel, Stat } from "@/components/app/Shell";
 import { ActionButton } from "@/components/admin/ActionButton";
@@ -23,7 +25,7 @@ export const metadata = { title: "Campaign" };
 export default async function AdminCampaign({ params }: PageProps<"/admin/campaigns/[id]">) {
   await requireAdmin();
   const { id } = await params;
-  const [c, x] = await Promise.all([adminCampaign(id), adminCampaignInsight(id)]);
+  const [c, x, clients] = await Promise.all([adminCampaign(id), adminCampaignInsight(id), clientsForCampaign(id)]);
   if (!c || !x) notFound();
   const rate = rateLine(c);
   const reviewed = x.approved + x.rejected;
@@ -38,6 +40,7 @@ export default async function AdminCampaign({ params }: PageProps<"/admin/campai
         sub={
           <span className="flex flex-wrap items-center gap-2">
             <StatusPill status={c.status} />
+            {c.createdAt < CLIPPER_CAMPAIGNS_SINCE && <Pill>Hidden from clippers</Pill>}
             <span>
               {c.brandName || "No brand set"}, {rate.big} {rate.small}, {c.applicationMode === "MANUAL" ? "accounts reviewed by the team" : c.requireAccounts ? "accounts approved instantly" : "no accounts needed"}, {c.timeLeft.toLowerCase()}.
             </span>
@@ -55,8 +58,13 @@ export default async function AdminCampaign({ params }: PageProps<"/admin/campai
                 Go live
               </ActionButton>
             )}
-            <Link href={`/admin/campaigns/${c.id}/edit`} className="inline-flex h-11 items-center rounded-full border border-line-2 px-5 text-[0.9375rem] text-bone hover:border-bone/40">
-              Edit
+            {(c.status === "ACTIVE" || c.status === "PAUSED") && (
+              <ActionButton action={campaignStatusAction} fields={{ id: c.id, status: "CLOSED" }} variant="danger" small={false} confirm={`End "${c.name}"? It stops taking clips.`}>
+                End
+              </ActionButton>
+            )}
+            <Link href={`/admin/campaigns/${c.id}/edit`} className="inline-flex h-11 items-center rounded-full bg-signal px-5 text-[0.9375rem] font-medium text-ink hover:bg-ember">
+              Edit everything
             </Link>
             {c.status !== "DRAFT" && (
               <Link href={`/earn/${c.id}`} className="inline-flex h-11 items-center gap-2 rounded-full border border-line-2 px-5 text-[0.9375rem] text-bone hover:border-bone/40">
@@ -242,8 +250,121 @@ export default async function AdminCampaign({ params }: PageProps<"/admin/campai
             </div>
           </dl>
           {c.internalNotes && <p className="mt-4 rounded-xl border border-line bg-panel-2 p-3 text-[0.875rem] text-mute">{c.internalNotes}</p>}
+          <div className="mt-5 border-t border-line pt-4">
+            <p className="flex items-center justify-between text-[0.9375rem] text-mute">
+              Clients who can see it
+              <Link href="/admin/clients" className="text-[0.875rem] hover:text-bone">
+                Manage
+              </Link>
+            </p>
+            {clients.length ? (
+              <ul className="mt-2 space-y-1">
+                {clients.map((cl) => (
+                  <li key={cl.id}>
+                    <Link href={`/admin/clients/${cl.id}`} className="text-[0.9375rem] text-bone hover:text-signal">
+                      {cl.displayName || cl.username}
+                    </Link>
+                    {!cl.isActive && <span className="ml-2 text-[0.8rem] text-dim">switched off</span>}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-2 text-[0.875rem] text-dim">None yet.</p>
+            )}
+          </div>
+        </Panel>
+
+        <Panel title="Every setting" className="xl:col-span-12" action={<Link href={`/admin/campaigns/${c.id}/edit`} className="text-[0.875rem] text-mute hover:text-bone">Edit</Link>}>
+          <div className="grid gap-x-10 gap-y-8 md:grid-cols-2 xl:grid-cols-3">
+            {settingGroups(c).map((g) => (
+              <section key={g.title}>
+                <h3 className="text-[0.9375rem] font-medium text-bone">{g.title}</h3>
+                <dl className="mt-3 divide-y divide-line text-[0.9rem]">
+                  {g.rows.map(([k, v]) => (
+                    <div key={k} className="flex items-baseline justify-between gap-4 py-2">
+                      <dt className="text-mute">{k}</dt>
+                      <dd className={`min-w-0 text-right ${v == null ? "text-dim" : "text-bone"} break-words`}>{v ?? "Not set"}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+            ))}
+          </div>
         </Panel>
       </div>
     </>
   );
+}
+
+const limit = (n: number | null | undefined, none = "No limit") => (n && n > 0 ? whole(n) : none);
+const when = (d: Date | null | undefined) => (d ? `${new Date(d).toISOString().slice(0, 16).replace("T", " ")} UTC` : null);
+
+/** Every stored setting of a campaign, grouped as the editor groups them. Empty means the bot's default. */
+function settingGroups(c: NonNullable<Awaited<ReturnType<typeof adminCampaign>>>): { title: string; rows: [string, string | null][] }[] {
+  return [
+    {
+      title: "Money",
+      rows: [
+        ["Budget", c.budget != null ? money(c.budget, c.currency) : "No cap"],
+        ["Rate per 1,000 views", c.cpm != null ? money(c.cpm, c.currency, { cents: true }) : null],
+        ["Bonus per approved clip", c.payPerApproved ? money(c.payPerApproved, c.currency, { cents: true }) : null],
+        ["Currency", c.currency],
+        ["Views goal", c.viewsGoal ? whole(c.viewsGoal) : null],
+      ],
+    },
+    {
+      title: "View rules",
+      rows: [
+        ["Minimum views per clip", limit(c.minViewsPerVideo, "No minimum")],
+        ["Paid views per clip, at most", limit(c.maxViewsPerVideo, "No cap")],
+        ["Minimum views per clipper", limit(c.minViewsPerCreator, "No minimum")],
+        ["Paid views per clipper, at most", limit(c.maxViewsPerCreator, "No cap")],
+        ["Minimum views for the campaign", limit(c.minViewsPerCampaign, "No minimum")],
+        ["Views cap for the campaign", limit(c.maxViewsPerCampaign, "No cap")],
+      ],
+    },
+    {
+      title: "Limits",
+      rows: [
+        ["Clips per clipper", limit(c.maxSubmissionsPerUser)],
+        ["Total clips", limit(c.maxTotalSubmissions)],
+        ["Platforms", c.platforms.length ? c.platforms.map((p) => platformInfo[p as PlatformKey].short).join(", ") : "Any"],
+        ["Hashtags", c.hashtags.length ? c.hashtags.join(" ") : null],
+      ],
+    },
+    {
+      title: "Accounts",
+      rows: [
+        ["Verified accounts needed", c.requireAccounts ? "Yes" : "No"],
+        ["Approval", c.applicationMode === "MANUAL" ? "Staff review" : "Instant"],
+        ["Max accounts per clipper", limit(c.maxAccountsPerCreator, "10 (default)")],
+        ["Minimum followers", limit(c.minAccountFollowers, "No minimum")],
+        ["Niches", c.allowedNiches.length ? c.allowedNiches.map(nicheLabel).join(", ") : "Any"],
+        ["Audiences", c.allowedAudiences.length ? c.allowedAudiences.map(audienceLabel).join(", ") : "Any"],
+      ],
+    },
+    {
+      title: "Dates",
+      rows: [
+        ["Starts", when(c.startsAt)],
+        ["Ends", when(c.endsAt)],
+        ["Created", when(c.createdAt)],
+        ["Last changed", when(c.updatedAt)],
+        ["Ended", when(c.closedAt)],
+        ["Archived", when(c.archivedAt)],
+        ["Created by", c.createdBy],
+      ],
+    },
+    {
+      title: "Discord",
+      rows: [
+        ["Campaign role", c.discord.roleId],
+        ["Campaign channel", c.discord.channelId],
+        ["Submit channel", c.discord.submitChannelId],
+        ["Log channel", c.discord.logChannelId],
+        ["Channel category", c.discord.categoryId],
+        ["Budget voice channel", c.discord.budgetVoiceChannelId],
+      ],
+    },
+  ];
 }

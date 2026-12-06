@@ -6,12 +6,12 @@ import { joinCampaignAction, submitClipAction } from "@/app/actions/clipper";
 import { PlatformGlyph, Pill } from "@/components/earn/bits";
 import { compact } from "@/lib/format";
 import type { PlatformKey } from "@/lib/platforms";
-import { Result, Submit } from "./ui";
+import { Result, Submit, useKeptForm } from "./ui";
 
 export function SubmitClipForm({ campaignId, campaigns }: { campaignId?: string; campaigns?: { id: string; name: string }[] }) {
-  const [state, action] = useActionState(submitClipAction, null);
+  const { state, pending, form } = useKeptForm(submitClipAction, { resetOnSuccess: true });
   return (
-    <form action={action} className="space-y-3">
+    <form {...form} className="space-y-3">
       {campaignId ? (
         <input type="hidden" name="campaignId" value={campaignId} />
       ) : (
@@ -33,7 +33,7 @@ export function SubmitClipForm({ campaignId, campaigns }: { campaignId?: string;
         <span className="label mb-1.5 block text-mute">Video link</span>
         <input name="url" type="url" inputMode="url" required placeholder="https://www.tiktok.com/@you/video/..." className="field" autoComplete="off" />
       </label>
-      <Submit pendingText="Checking the link" className="w-full">
+      <Submit pendingText="Checking the link" pending={pending} className="w-full">
         Submit clip
       </Submit>
       <Result state={state} />

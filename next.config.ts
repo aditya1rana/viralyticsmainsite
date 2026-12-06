@@ -9,6 +9,9 @@ const nextConfig: NextConfig = {
   experimental: {
     // Campaign photo uploads go through a server action; photos are capped at 4 MB.
     serverActions: { bodySizeLimit: "4.5mb" },
+    // Keep visited dashboard pages for 30 seconds, so going back and forth between them is instant
+    // instead of a round trip to Sydney each time. Saving anything refreshes the page regardless.
+    staleTimes: { dynamic: 30 },
   },
   // Keep links to the previous site's pages working.
   async redirects() {

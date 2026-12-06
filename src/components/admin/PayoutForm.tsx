@@ -1,13 +1,12 @@
 "use client";
 
-import { useActionState } from "react";
 import { createPayoutAction } from "@/app/actions/admin";
-import { Result, Submit } from "@/components/app/ui";
+import { Result, Submit, useKeptForm } from "@/components/app/ui";
 
 export function PayoutForm({ campaigns }: { campaigns: { id: string; name: string }[] }) {
-  const [state, action] = useActionState(createPayoutAction, null);
+  const { state, pending, form } = useKeptForm(createPayoutAction, { resetOnSuccess: true });
   return (
-    <form action={action} className="grid gap-3 sm:grid-cols-2">
+    <form {...form} className="grid gap-3 sm:grid-cols-2">
       <label className="block sm:col-span-2">
         <span className="label mb-1.5 block text-mute">Clipper&apos;s Discord user id</span>
         <input name="userId" required inputMode="numeric" placeholder="e.g. 712345678901234567" className="field" />
@@ -40,7 +39,7 @@ export function PayoutForm({ campaigns }: { campaigns: { id: string; name: strin
         <input name="note" className="field" />
       </label>
       <div className="sm:col-span-2">
-        <Submit pendingText="Adding">Add payout</Submit>
+        <Submit pendingText="Adding" pending={pending}>Add payout</Submit>
         <Result state={state} />
       </div>
     </form>

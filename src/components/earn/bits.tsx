@@ -59,12 +59,13 @@ export function Pill({ tone = "quiet", children, dot = false }: { tone?: keyof t
 const statusTone: Record<string, keyof typeof tones> = {
   ACTIVE: "live", APPROVED: "live", VERIFIED: "live", COMPLETED: "live",
   PENDING: "warn", PAUSED: "warn", PROCESSING: "warn", FLAGGED: "hot",
-  REJECTED: "bad", FAILED: "bad", CANCELLED: "quiet", CLOSED: "quiet", ARCHIVED: "quiet", DRAFT: "quiet", DISCONNECTED: "quiet",
+  OPEN: "warn", IN_PROGRESS: "warn", AWAITING_RESPONSE: "warn", RESOLVED: "live", ON_HOLD: "quiet", UNVERIFIED: "quiet",
+  REJECTED: "bad", FAILED: "bad", DENIED: "bad", SUSPENDED: "bad", CANCELLED: "quiet", CLOSED: "quiet", ARCHIVED: "quiet", DRAFT: "quiet", DISCONNECTED: "quiet",
 };
 const statusText: Record<string, string> = { ACTIVE: "Live", VERIFIED: "Verified", PENDING: "Pending", FLAGGED: "Flagged", CLOSED: "Ended", ARCHIVED: "Archived" };
 
 export function StatusPill({ status }: { status: string }) {
-  const label = statusText[status] ?? status.charAt(0) + status.slice(1).toLowerCase();
+  const label = statusText[status] ?? status.charAt(0) + status.slice(1).toLowerCase().replace(/_/g, " ");
   return (
     <Pill tone={statusTone[status] ?? "quiet"} dot={status === "ACTIVE"}>
       {label}

@@ -1,5 +1,6 @@
 "use client";
 
+import { startTransition, useActionState, useEffect, useRef } from "react";
 import { useFormStatus } from "react-dom";
 import { Check, AlertCircle, Loader2 } from "lucide-react";
 import type { ActionResult } from "@/lib/server/result";
@@ -12,6 +13,7 @@ export function Submit({
   disabled,
   name,
   value,
+  pending: pendingProp,
 }: {
   children: React.ReactNode;
   pendingText?: string;
@@ -20,8 +22,11 @@ export function Submit({
   disabled?: boolean;
   name?: string;
   value?: string;
+  /** Set by forms that submit through useKeptForm, which useFormStatus can't see. */
+  pending?: boolean;
 }) {
-  const { pending } = useFormStatus();
+  const status = useFormStatus();
+  const pending = pendingProp ?? status.pending;
   const styles = {
     primary: "bg-signal text-ink hover:bg-ember",
     light: "bg-bone text-ink hover:bg-white",
@@ -54,4 +59,28 @@ export function Result({ state }: { state: ActionResult<unknown> | null }) {
       <span>{state.ok ? state.message : state.error}</span>
     </p>
   );
+}
+
+/**
+ * A form action that keeps what was typed when it fails. React clears a `<form action>` after every
+ * submit, so one wrong field would wipe the whole form. Submitting through `onSubmit` skips that;
+ * `action` stays on the form so it still posts without JavaScript. Pass `resetOnSuccess` for forms
+ * that create something, so the next entry starts empty.
+ */
+export function useKeptForm<S extends ActionResult<unknown>>(
+  action: (prev: S | null, form: FormData) => Promise<S>,
+  { resetOnSuccess = false }: { resetOnSuccess?: boolean } = {},
+) {
+  const [state, run, pending] = useActionState(action, null);
+  const ref = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (resetOnSuccess && state?.ok) ref.current?.reset();
+  }, [state, resetOnSuccess]);
+  const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    if (e.defaultPrevented) return;
+    e.preventDefault();
+    const data = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter);
+    startTransition(() => run(data));
+  };
+  return { state, pending, form: { ref, action: run, onSubmit } };
 }

@@ -23,8 +23,11 @@ function fill(rows: { d: Date; n: bigint | number }[], days: number): DayPoint[]
   });
 }
 
-/** Clips submitted per day, optionally for one clipper or one campaign. */
-export async function clipsPerDay(opts: { userId?: string; campaignId?: string; days?: number } = {}) {
+/**
+ * Clips submitted per day, optionally for one clipper or one campaign. `campaignsSince` keeps only
+ * clips in campaigns created on or after that date (the clipper side's cutoff).
+ */
+export async function clipsPerDay(opts: { userId?: string; campaignId?: string; days?: number; campaignsSince?: Date } = {}) {
   const days = opts.days ?? 30;
   const rows = await db.$queryRaw<{ d: Date; n: bigint }[]>`
     SELECT date_trunc('day', "createdAt" AT TIME ZONE 'UTC') AS d, COUNT(*) AS n
@@ -32,6 +35,7 @@ export async function clipsPerDay(opts: { userId?: string; campaignId?: string; 
     WHERE "guildId" = ${guildId()} AND status <> 'DELETED' AND "createdAt" >= ${windowStart(days)}
       AND (${opts.userId ?? null}::text IS NULL OR "userId" = ${opts.userId ?? null})
       AND (${opts.campaignId ?? null}::text IS NULL OR "campaignId" = ${opts.campaignId ?? null})
+      AND (${opts.campaignsSince ?? null}::timestamp IS NULL OR "campaignId" IN (SELECT id FROM "Campaign" WHERE "createdAt" >= ${opts.campaignsSince ?? null}))
     GROUP BY 1 ORDER BY 1`;
   return fill(rows, days);
 }
@@ -42,6 +46,16 @@ export async function membersPerDay(days = 30) {
     SELECT date_trunc('day', "createdAt" AT TIME ZONE 'UTC') AS d, COUNT(*) AS n
     FROM "Member"
     WHERE "guildId" = ${guildId()} AND "createdAt" >= ${windowStart(days)}
+    GROUP BY 1 ORDER BY 1`;
+  return fill(rows, days);
+}
+
+/** People who left the Discord server per day. */
+export async function leavesPerDay(days = 30) {
+  const rows = await db.$queryRaw<{ d: Date; n: bigint }[]>`
+    SELECT date_trunc('day', "leftAt" AT TIME ZONE 'UTC') AS d, COUNT(*) AS n
+    FROM "Member"
+    WHERE "guildId" = ${guildId()} AND "hasLeft" AND "leftAt" >= ${windowStart(days)}
     GROUP BY 1 ORDER BY 1`;
   return fill(rows, days);
 }

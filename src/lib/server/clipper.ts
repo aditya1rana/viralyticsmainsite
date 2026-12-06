@@ -6,7 +6,7 @@ import { db } from "./db";
 import { guildId } from "./env";
 import { UserError } from "./result";
 import { parseVideoUrl, videoMeta } from "./urls";
-import { statsFor, toCard, type CampaignCard } from "./campaigns";
+import { CLIPPER_CAMPAIGNS_SINCE, clipperCampaign, statsFor, toCard, type CampaignCard } from "./campaigns";
 import { campaignImages } from "./campaignImages";
 import { todayStart, weekStart } from "./analytics";
 import { audienceLabel, nicheLabel, platformInfo, type PlatformKey } from "@/lib/platforms";
@@ -33,7 +33,7 @@ export function ineligibleReason(campaign: Rules, account: SocialAccount): strin
 }
 
 async function liveCampaign(campaignId: string) {
-  const c = await db.campaign.findFirst({ where: { id: campaignId, guildId: guildId() } });
+  const c = await db.campaign.findFirst({ where: { id: campaignId, guildId: guildId(), ...clipperCampaign } });
   if (!c) throw new UserError("That campaign doesn't exist.");
   if (c.status !== "ACTIVE") throw new UserError(c.status === "PAUSED" ? "This campaign is paused right now." : "This campaign has ended.");
   const now = new Date();
@@ -58,7 +58,7 @@ export const accountCap = (max: number | null) => (max && max > 0 ? max : 10);
 
 /** The viewer's accounts split into usable and not usable for a campaign, plus their application. */
 export async function joinState(campaignId: string, userId: string) {
-  const c = await db.campaign.findFirst({ where: { id: campaignId, guildId: guildId() } });
+  const c = await db.campaign.findFirst({ where: { id: campaignId, guildId: guildId(), ...clipperCampaign } });
   if (!c) return null;
   const [accounts, application] = await Promise.all([
     db.socialAccount.findMany({
@@ -216,11 +216,17 @@ export async function submitClip(userId: string, campaignId: string, link: strin
 
 // ── Dashboard data ─────────────────────────────────────────────────────────────────────────────────
 
+/** Payouts a clipper sees: ones for campaigns they can see, or campaign-less ones made since the cutoff. */
+const clipperPayout = {
+  OR: [{ campaign: clipperCampaign }, { campaignId: null, createdAt: { gte: CLIPPER_CAMPAIGNS_SINCE } }],
+} satisfies Prisma.PayoutWhereInput;
+
+
 /** Estimated earnings for approved clips, using each campaign's CPM and per-clip bonus. */
 export async function earningsByCampaign(userId: string, since?: Date) {
   const rows = await db.submission.groupBy({
     by: ["campaignId"],
-    where: { userId, guildId: guildId(), status: "APPROVED", ...(since ? { createdAt: { gte: since } } : {}) },
+    where: { userId, guildId: guildId(), status: "APPROVED", campaign: clipperCampaign, ...(since ? { createdAt: { gte: since } } : {}) },
     _sum: { viewsCount: true },
     _count: { _all: true },
   });
@@ -245,15 +251,15 @@ const totalXpForLevel = (level: number) => Array.from({ length: level }, (_, i) 
 async function loadDashboard(userId: string) {
   const gid = guildId();
   const [byStatus, accounts, payouts, earnings, week, today, member, apps, subCampaigns] = await Promise.all([
-    db.submission.groupBy({ by: ["status"], where: { userId, guildId: gid, status: { not: "DELETED" } }, _count: { _all: true }, _sum: { viewsCount: true } }),
+    db.submission.groupBy({ by: ["status"], where: { userId, guildId: gid, status: { not: "DELETED" }, campaign: clipperCampaign }, _count: { _all: true }, _sum: { viewsCount: true } }),
     db.socialAccount.findMany({ where: { userId, guildId: gid, status: { not: "DISCONNECTED" } }, select: { status: true, followers: true, platform: true } }),
-    db.payout.groupBy({ by: ["status"], where: { userId, guildId: gid }, _sum: { amount: true } }),
+    db.payout.groupBy({ by: ["status"], where: { userId, guildId: gid, ...clipperPayout }, _sum: { amount: true } }),
     earningsByCampaign(userId),
     earningsByCampaign(userId, weekStart()),
     earningsByCampaign(userId, todayStart()),
     db.member.findUnique({ where: { guildId_userId: { guildId: gid, userId } }, select: { createdAt: true, level: true, totalXp: true } }),
-    db.campaignApplication.findMany({ where: { userId, guildId: gid }, select: { campaignId: true } }),
-    db.submission.groupBy({ by: ["campaignId"], where: { userId, guildId: gid, status: { not: "DELETED" } } }),
+    db.campaignApplication.findMany({ where: { userId, guildId: gid, campaign: clipperCampaign }, select: { campaignId: true } }),
+    db.submission.groupBy({ by: ["campaignId"], where: { userId, guildId: gid, status: { not: "DELETED" }, campaign: clipperCampaign } }),
   ]);
   const row = (s: string) => byStatus.find((r) => r.status === s);
   const count = (s: string) => row(s)?._count._all ?? 0;
@@ -313,6 +319,7 @@ export async function mySubmissions(userId: string, opts: { status?: string; pag
   const where: Prisma.SubmissionWhereInput = {
     userId,
     guildId: guildId(),
+    campaign: clipperCampaign,
     // "In review" covers clips flagged for a manual owner check too.
     status:
       opts.status === "PENDING"
@@ -336,7 +343,7 @@ export async function mySubmissions(userId: string, opts: { status?: string; pag
 
 export async function myPayouts(userId: string) {
   return db.payout.findMany({
-    where: { userId, guildId: guildId() },
+    where: { userId, guildId: guildId(), ...clipperPayout },
     orderBy: { createdAt: "desc" },
     take: 100,
     include: { campaign: { select: { name: true } } },
@@ -358,12 +365,12 @@ export type MyCampaign = CampaignCard & {
 export async function myCampaigns(userId: string): Promise<MyCampaign[]> {
   const gid = guildId();
   const [apps, subs] = await Promise.all([
-    db.campaignApplication.findMany({ where: { userId, guildId: gid }, select: { campaignId: true, status: true, accounts: { select: { status: true } } } }),
-    db.submission.groupBy({ by: ["campaignId", "status"], where: { userId, guildId: gid, status: { not: "DELETED" } }, _count: { _all: true }, _sum: { viewsCount: true } }),
+    db.campaignApplication.findMany({ where: { userId, guildId: gid, campaign: clipperCampaign }, select: { campaignId: true, status: true, accounts: { select: { status: true } } } }),
+    db.submission.groupBy({ by: ["campaignId", "status"], where: { userId, guildId: gid, status: { not: "DELETED" }, campaign: clipperCampaign }, _count: { _all: true }, _sum: { viewsCount: true } }),
   ]);
   const ids = [...new Set([...apps.map((a) => a.campaignId), ...subs.map((s) => s.campaignId)])];
   if (!ids.length) return [];
-  const campaigns = await db.campaign.findMany({ where: { id: { in: ids } }, orderBy: { createdAt: "desc" } });
+  const campaigns = await db.campaign.findMany({ where: { id: { in: ids }, ...clipperCampaign }, orderBy: { createdAt: "desc" } });
   const [stats, images] = await Promise.all([statsFor(campaigns), campaignImages()]);
   return campaigns
     .map((c) => {
@@ -393,7 +400,7 @@ export type MyCampaignStats = NonNullable<Awaited<ReturnType<typeof loadCampaign
 async function loadCampaignStats(userId: string, campaignId: string) {
   const gid = guildId();
   const [c, groups, clips, ranks, application, payouts] = await Promise.all([
-    db.campaign.findFirst({ where: { id: campaignId, guildId: gid }, select: { cpmRate: true, payPerApproved: true } }),
+    db.campaign.findFirst({ where: { id: campaignId, guildId: gid, ...clipperCampaign }, select: { cpmRate: true, payPerApproved: true } }),
     db.submission.groupBy({
       by: ["status"],
       where: { userId, campaignId, guildId: gid, status: { not: "DELETED" } },
@@ -479,6 +486,7 @@ export async function submittableCampaigns(userId: string) {
     where: {
       guildId: guildId(),
       status: "ACTIVE",
+      ...clipperCampaign,
       AND: [
         { OR: [{ startsAt: null }, { startsAt: { lte: now } }] },
         { OR: [{ endsAt: null }, { endsAt: { gt: now } }] },
