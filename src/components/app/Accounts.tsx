@@ -63,6 +63,42 @@ function CheckBio({ accountId, label = "Check my bio" }: { accountId: string; la
   );
 }
 
+/** What a platform's account needs before its bio can be checked. */
+function BeforeYouStart({ platform }: { platform: ConnectableKey }) {
+  return (
+    <div className="mt-4 rounded-2xl border border-line bg-ink/40 p-4">
+      <p className="text-[0.9rem] font-medium text-bone">Before you start on {platformInfo[platform].short}</p>
+      <ul className="mt-2.5 space-y-2">
+        {connectInfo[platform].before.map((t) => (
+          <li key={t} className="flex gap-2.5 text-[0.875rem] text-mute">
+            <Check className="mt-0.5 h-4 w-4 shrink-0 text-signal" aria-hidden />
+            <span>{t}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Where the code goes on this platform, then checking it. */
+function BioSteps({ platform }: { platform: ConnectableKey }) {
+  const { bio, tip } = connectInfo[platform];
+  const steps = [...bio, "Come back here and tap Check my bio. The code works for 48 hours.", "Once it says Verified, you can delete the code from your bio."];
+  return (
+    <>
+      <ol className="space-y-2.5 text-[0.9375rem] text-mute">
+        {steps.map((t, i) => (
+          <li key={t} className="flex gap-3">
+            <span className="w-4 shrink-0 text-right tabular-nums text-signal">{i + 1}</span>
+            <span>{t}</span>
+          </li>
+        ))}
+      </ol>
+      {tip && <p className="mt-3 rounded-xl bg-bone/[0.04] px-3.5 py-2.5 text-[0.85rem] text-mute">{tip}</p>}
+    </>
+  );
+}
+
 /** Step 1: type a handle. Step 2: put the code in the bio and check it. */
 export function ConnectFlow() {
   const [platform, setPlatform] = useState<ConnectableKey>("INSTAGRAM_REELS");
@@ -106,9 +142,7 @@ export function ConnectFlow() {
               <span className="label mb-1.5 block text-mute">{platformInfo[platform].short} handle</span>
               <input name="handle" required autoComplete="off" spellCheck={false} placeholder={connectInfo[platform].example} className="field" />
             </label>
-            {platform === "INSTAGRAM_REELS" && (
-              <p className="label mt-2 text-dim">Instagram accounts need to be Creator or Business accounts (free to switch in settings).</p>
-            )}
+            <BeforeYouStart platform={platform} />
             <div className="mt-6 space-y-5 border-t border-line pt-5">
               <div>
                 <h3 className="font-medium text-bone">About this page</h3>
@@ -135,17 +169,9 @@ export function ConnectFlow() {
             <div className="mt-4">
               <CopyCode code={claim.code} />
             </div>
-            <ol className="mt-5 space-y-2 text-[0.9375rem] text-mute">
-              <li className="flex gap-3">
-                <span className="tabular-nums text-signal">1</span> Open {connectInfo[platform].bioWhere}.
-              </li>
-              <li className="flex gap-3">
-                <span className="tabular-nums text-signal">2</span> Paste the code anywhere in your bio and save.
-              </li>
-              <li className="flex gap-3">
-                <span className="tabular-nums text-signal">3</span> Come back and check. The code works for 48 hours.
-              </li>
-            </ol>
+            <div className="mt-5">
+              <BioSteps platform={platform} />
+            </div>
             <div className="mt-5 flex flex-wrap items-start gap-3">
               <CheckBio accountId={claim.accountId} />
               <button type="button" onClick={() => setDismissed(claim.accountId)} className="h-11 rounded-full px-4 text-[0.9375rem] text-mute hover:text-bone">
@@ -256,6 +282,17 @@ export function AccountCard({ a }: { a: AccountView }) {
         <div className="mt-4 space-y-3">
           <p className="text-[0.9rem] text-mute">Waiting for the code in your {platformInfo[a.platform].short} bio.</p>
           <CopyCode code={a.code} />
+          <details className="group rounded-2xl border border-line px-4 py-3">
+            <summary className="cursor-pointer list-none text-[0.9rem] text-bone marker:hidden">
+              How to add the code on {platformInfo[a.platform].short}
+              <span className="ml-1.5 inline-block text-dim transition-transform group-open:rotate-90" aria-hidden>
+                ›
+              </span>
+            </summary>
+            <div className="mt-3">
+              <BioSteps platform={a.platform} />
+            </div>
+          </details>
           <div className="flex flex-wrap items-start justify-between gap-2">
             <CheckBio accountId={a.id} />
             <SmallAction action={disconnectAccountAction} accountId={a.id} confirm={`Cancel connecting @${a.handle}?`} danger>

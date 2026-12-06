@@ -17,10 +17,43 @@ export const platformInfo: Record<PlatformKey, { label: string; short: string; i
   THREADS: { label: "Threads", short: "Threads", icon: null },
 };
 
-export const connectInfo: Record<ConnectableKey, { example: string; bioWhere: string }> = {
-  INSTAGRAM_REELS: { example: "@yourhandle or instagram.com/yourhandle", bioWhere: "Instagram, Edit profile, Bio" },
-  TIKTOK: { example: "@yourhandle or tiktok.com/@yourhandle", bioWhere: "TikTok, Edit profile, Bio" },
-  YOUTUBE_SHORTS: { example: "@yourchannel or youtube.com/@yourchannel", bioWhere: "YouTube Studio, Customization, Basic info, Description" },
+/**
+ * How to connect each platform: the handle example, what the account needs before it can be
+ * checked, where the code goes, and anything that commonly trips people up.
+ */
+export const connectInfo: Record<ConnectableKey, { example: string; before: string[]; bio: string[]; tip?: string }> = {
+  INSTAGRAM_REELS: {
+    example: "@yourhandle or instagram.com/yourhandle",
+    before: [
+      "Switch to a Creator or Business account. It's free: Profile, the ☰ menu, Settings and activity, Account type and tools, Switch to professional account.",
+      "Keep the account public: Settings and activity, Account privacy, Private account off.",
+      "Type the username from your profile, not your display name.",
+    ],
+    bio: ["Open Instagram and go to your profile.", "Tap Edit profile, then Bio.", "Paste the code anywhere in your bio and tap the tick to save."],
+    tip: "We find your clips among this account's recent posts, so post them from this account and keep it public.",
+  },
+  TIKTOK: {
+    example: "@yourhandle or tiktok.com/@yourhandle",
+    before: [
+      "Keep the account public: Profile, the ☰ menu, Settings and privacy, Privacy, Private account off.",
+      "Type your username, the @name under your profile picture, not your display name.",
+    ],
+    bio: ["Open TikTok and go to your profile.", "Tap Edit profile, then Bio.", "Paste the code anywhere in your bio and tap Save."],
+    tip: "TikTok can take a few minutes to show a new bio. If the check doesn't find the code, wait 2 or 3 minutes and check again.",
+  },
+  YOUTUBE_SHORTS: {
+    example: "@yourchannel or youtube.com/@yourchannel",
+    before: [
+      "Find your channel handle: tap your profile picture, then Your channel. It's the @name under the channel name. A channel ID that starts with UC works too.",
+      "Post your clips as Shorts on this channel.",
+    ],
+    bio: [
+      "On a computer, open studio.youtube.com and go to Customization, then Profile. In the YouTube app, tap your profile picture, Your channel, then the pencil.",
+      "Find Description and paste the code anywhere in it.",
+      "Tap Publish (Save in the app).",
+    ],
+    tip: "YouTube can take a few minutes to update a description. If the check doesn't find the code, wait a few minutes and check again.",
+  },
 };
 
 export const isConnectable = (p: string): p is ConnectableKey => (CONNECTABLE as readonly string[]).includes(p);
