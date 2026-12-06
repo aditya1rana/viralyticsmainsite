@@ -3,11 +3,14 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { requireAdmin } from "@/lib/server/auth";
 import { CLIPPER_CAMPAIGNS_SINCE } from "@/lib/server/campaigns";
-import { adminCampaign, adminCampaignInsight } from "@/lib/server/admin";
+import { adminCampaign, adminCampaignInsight, adminSubmissions } from "@/lib/server/admin";
 import { clientsForCampaign } from "@/lib/server/clients";
 import { campaignStatusAction, reviewApplicationAction } from "@/app/actions/admin";
 import { PageTitle, Panel, Stat } from "@/components/app/Shell";
 import { ActionButton } from "@/components/admin/ActionButton";
+import { AddClipForm, CampaignQuickEdit } from "@/components/admin/CampaignQuickEdit";
+import { ClipsTable } from "@/components/admin/ClipsTable";
+import { toClipRows } from "@/components/admin/clipRows";
 import { Bars, DailyColumns } from "@/components/charts/Charts";
 import { Meter } from "@/components/earn/Meter";
 import { Avatar, Pill, PlatformGlyph, StatusPill } from "@/components/earn/bits";
@@ -25,7 +28,7 @@ export const metadata = { title: "Campaign" };
 export default async function AdminCampaign({ params }: PageProps<"/admin/campaigns/[id]">) {
   await requireAdmin();
   const { id } = await params;
-  const [c, x, clients] = await Promise.all([adminCampaign(id), adminCampaignInsight(id), clientsForCampaign(id)]);
+  const [c, x, clients, clips] = await Promise.all([adminCampaign(id), adminCampaignInsight(id), clientsForCampaign(id), adminSubmissions({ campaign: id })]);
   if (!c || !x) notFound();
   const rate = rateLine(c);
   const reviewed = x.approved + x.rejected;
@@ -75,6 +78,33 @@ export default async function AdminCampaign({ params }: PageProps<"/admin/campai
         }
       />
 
+      <Panel
+        title="Edit this campaign"
+        className="mb-4"
+        action={
+          <Link href={`/admin/campaigns/${c.id}/edit`} className="text-[0.875rem] text-mute hover:text-bone">
+            Full editor
+          </Link>
+        }
+      >
+        <CampaignQuickEdit
+          c={{
+            id: c.id,
+            name: c.name,
+            status: c.status,
+            currency: c.currency,
+            budget: c.budget,
+            cpm: c.cpm,
+            payPerApproved: c.payPerApproved,
+            minViewsPerVideo: c.minViewsPerVideo,
+            maxViewsPerVideo: c.maxViewsPerVideo,
+            maxViewsPerCreator: c.maxViewsPerCreator,
+            maxSubmissionsPerUser: c.maxSubmissionsPerUser,
+            maxTotalSubmissions: c.maxTotalSubmissions,
+          }}
+        />
+      </Panel>
+
       <div className="rounded-[18px] border border-line bg-panel p-5">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -122,6 +152,26 @@ export default async function AdminCampaign({ params }: PageProps<"/admin/campai
             empty="No clips yet."
           />
         </Panel>
+
+        <section className="xl:col-span-12" aria-label="Clips in this campaign">
+          <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 className="font-medium text-bone">Clips in this campaign</h2>
+              <p className="mt-1 text-[0.875rem] text-mute">
+                Click a view count to correct it. Tick clips to approve, reject or flag them together.
+                {clips.total > clips.rows.length ? ` Showing the newest ${clips.rows.length} of ${whole(clips.total)}.` : ""}
+              </p>
+            </div>
+            <Link href={`/admin/clips?campaign=${c.id}`} className="text-[0.875rem] text-mute hover:text-bone">
+              All clips, with filters
+            </Link>
+          </div>
+          <ClipsTable rows={toClipRows(clips.rows)} showCampaign={false} />
+          <Panel title="Add a clip" className="mt-4">
+            <p className="mb-4 text-[0.9rem] text-mute">For a video posted outside the site or one the bot missed. Limits for clippers don&apos;t apply here, but the same video can&apos;t be added twice.</p>
+            <AddClipForm campaignId={c.id} />
+          </Panel>
+        </section>
 
         <Panel title="Account applications waiting" className="xl:col-span-12" pad={false} action={<Link href="/admin/applications" className="text-[0.875rem] text-mute hover:text-bone">All applications</Link>}>
           {x.pendingAccounts.length ? (

@@ -5,18 +5,17 @@ import { guildId } from "./env";
 import { UserError } from "./result";
 import { statsFor, toDetail } from "./campaigns";
 import { campaignImages } from "./campaignImages";
-import { clipsPerDay } from "./analytics";
-import { PLATFORMS, type PlatformKey } from "@/lib/platforms";
+import { clipStatusPerDay, clipsPerDay, viewsPerDay } from "./analytics";
+import { nanoid } from "nanoid";
+import { parseVideoUrl, videoMeta } from "./urls";
+import { PLATFORMS, platformInfo, type PlatformKey } from "@/lib/platforms";
 
 export const PAGE = 50;
 
 export async function adminOverview() {
   const gid = guildId();
-  const since = new Date(Date.now() - 7 * 86_400_000);
-  const [campaigns, subs, week, accounts, applications, payouts, recent, perDay, byPlatform, byCampaign, latestUsers] = await Promise.all([
-    db.campaign.groupBy({ by: ["status"], where: { guildId: gid }, _count: { _all: true } }),
-    db.submission.groupBy({ by: ["status"], where: { guildId: gid, status: { not: "DELETED" } }, _count: { _all: true }, _sum: { viewsCount: true } }),
-    db.submission.count({ where: { guildId: gid, createdAt: { gte: since } } }),
+  const [subs, accounts, applications, payouts, recent, perDay, views, byPlatform, byCampaign] = await Promise.all([
+    db.submission.groupBy({ by: ["status"], where: { guildId: gid, status: { not: "DELETED" } }, _count: { _all: true } }),
     db.socialAccount.groupBy({ by: ["status"], where: { guildId: gid }, _count: { _all: true } }),
     db.campaignApplicationAccount.count({ where: { status: "PENDING", application: { guildId: gid } } }),
     db.payout.groupBy({ by: ["status"], where: { guildId: gid }, _sum: { amount: true }, _count: { _all: true } }),
@@ -26,32 +25,33 @@ export async function adminOverview() {
       take: 8,
       include: { user: { select: { username: true, globalName: true, avatarUrl: true } }, campaign: { select: { name: true } } },
     }),
-    clipsPerDay(),
+    clipStatusPerDay(30),
+    viewsPerDay(30),
     db.submission.groupBy({ by: ["platform"], where: { guildId: gid, status: { not: "DELETED" } }, _count: { _all: true }, _sum: { viewsCount: true } }),
     db.submission.groupBy({ by: ["campaignId"], where: { guildId: gid, status: { not: "DELETED" } }, _count: { _all: true }, _sum: { viewsCount: true }, orderBy: { _count: { campaignId: "desc" } }, take: 8 }),
-    db.user.findMany({ orderBy: { updatedAt: "desc" }, take: 8, select: { id: true, username: true, globalName: true, avatarUrl: true, updatedAt: true, createdAt: true } }),
   ]);
   const names = await db.campaign.findMany({ where: { id: { in: byCampaign.map((b) => b.campaignId) } }, select: { id: true, name: true } });
   const sub = (s: SubmissionStatus) => subs.find((r) => r.status === s);
   return {
-    activeCampaigns: campaigns.find((c) => c.status === "ACTIVE")?._count._all ?? 0,
-    totalCampaigns: campaigns.reduce((n, c) => n + c._count._all, 0),
     pendingClips: (sub("PENDING")?._count._all ?? 0) + (sub("FLAGGED")?._count._all ?? 0),
-    totalClips: subs.reduce((n, r) => n + r._count._all, 0),
-    clipsThisWeek: week,
-    approvedViews: sub("APPROVED")?._sum.viewsCount ?? 0,
-    verifiedAccounts: accounts.find((a) => a.status === "VERIFIED")?._count._all ?? 0,
     pendingAccounts: accounts.find((a) => a.status === "PENDING")?._count._all ?? 0,
     pendingApplications: applications,
     payoutsOwed: payouts.filter((p) => p.status === "PENDING" || p.status === "PROCESSING").reduce((n, p) => n + Number(p._sum.amount ?? 0), 0),
     payoutsPaid: payouts.filter((p) => p.status === "COMPLETED").reduce((n, p) => n + Number(p._sum.amount ?? 0), 0),
     recent,
+    /** Clips per day for 30 days, split by review status. */
     perDay,
+    /** Current views of the clips submitted each day, 30 days. */
+    viewsPerDay: views,
+    flaggedClips: sub("FLAGGED")?._count._all ?? 0,
+    accounts: {
+      verified: accounts.find((a) => a.status === "VERIFIED")?._count._all ?? 0,
+      pending: accounts.find((a) => a.status === "PENDING")?._count._all ?? 0,
+    },
     approvedClips: sub("APPROVED")?._count._all ?? 0,
     rejectedClips: sub("REJECTED")?._count._all ?? 0,
     byPlatform: byPlatform.map((p) => ({ platform: p.platform as PlatformKey, clips: p._count._all, views: p._sum.viewsCount ?? 0 })).sort((a, b) => b.clips - a.clips),
     byCampaign: byCampaign.map((b) => ({ id: b.campaignId, name: names.find((n) => n.id === b.campaignId)?.name ?? "Deleted campaign", clips: b._count._all, views: b._sum.viewsCount ?? 0 })),
-    latestUsers,
   };
 }
 
@@ -191,13 +191,25 @@ const date = (f: FormData, k: string) => {
 };
 const list = (f: FormData, k: string) => f.getAll(k).map(String).filter(Boolean);
 
-/** Reads the campaign form. Field names match the Campaign columns. */
-export function campaignFromForm(f: FormData) {
+type CampaignStatus = "DRAFT" | "ACTIVE" | "PAUSED" | "CLOSED" | "ARCHIVED";
+const campaignName = (f: FormData) => {
   const name = text(f, "name");
   if (!name) throw new UserError("Give the campaign a name.");
   if (name.length > 90) throw new UserError("Keep the name under 90 characters.");
+  return name;
+};
+const campaignStatus = (f: FormData): CampaignStatus => {
   const status = text(f, "status") ?? "DRAFT";
   if (!["DRAFT", "ACTIVE", "PAUSED", "CLOSED", "ARCHIVED"].includes(status)) throw new UserError("Unknown status.");
+  return status as CampaignStatus;
+};
+/** The bot reads 0 (or empty) as "no limit" for every view rule, so an empty box saves 0. */
+const viewRule = (f: FormData, k: string) => int(f, k) ?? 0;
+
+/** Reads the campaign form. Field names match the Campaign columns. */
+export function campaignFromForm(f: FormData) {
+  const name = campaignName(f);
+  const status = campaignStatus(f);
   const platforms = list(f, "platforms").filter((p): p is PlatformKey => (PLATFORMS as readonly string[]).includes(p));
   const startsAt = date(f, "startsAt");
   const endsAt = date(f, "endsAt");
@@ -207,7 +219,7 @@ export function campaignFromForm(f: FormData) {
     name,
     brandName: text(f, "brandName"),
     description: text(f, "description"),
-    status: status as "DRAFT" | "ACTIVE" | "PAUSED" | "CLOSED" | "ARCHIVED",
+    status,
     platforms,
     hashtags: (text(f, "hashtags") ?? "")
       .split(/[\s,]+/)
@@ -231,13 +243,12 @@ export function campaignFromForm(f: FormData) {
     minAccountFollowers: int(f, "minAccountFollowers"),
     allowedNiches: list(f, "allowedNiches"),
     allowedAudiences: list(f, "allowedAudiences"),
-    // The bot reads 0 (or empty) as "no limit" for every view rule, so an empty box saves 0.
-    minViewsPerVideo: int(f, "minViewsPerVideo") ?? 0,
-    maxViewsPerVideo: int(f, "maxViewsPerVideo") ?? 0,
-    minViewsPerCreator: int(f, "minViewsPerCreator") ?? 0,
-    maxViewsPerCreator: int(f, "maxViewsPerCreator") ?? 0,
-    minViewsPerCampaign: int(f, "minViewsPerCampaign") ?? 0,
-    maxViewsPerCampaign: int(f, "maxViewsPerCampaign") ?? 0,
+    minViewsPerVideo: viewRule(f, "minViewsPerVideo"),
+    maxViewsPerVideo: viewRule(f, "maxViewsPerVideo"),
+    minViewsPerCreator: viewRule(f, "minViewsPerCreator"),
+    maxViewsPerCreator: viewRule(f, "maxViewsPerCreator"),
+    minViewsPerCampaign: viewRule(f, "minViewsPerCampaign"),
+    maxViewsPerCampaign: viewRule(f, "maxViewsPerCampaign"),
     roleId: snowflake(f, "roleId", "Campaign role"),
     channelId: snowflake(f, "channelId", "Campaign channel"),
     submitChannelId: snowflake(f, "submitChannelId", "Submit channel"),
@@ -249,13 +260,14 @@ export function campaignFromForm(f: FormData) {
   } satisfies Omit<Prisma.CampaignUncheckedCreateInput, "guildId" | "createdBy">;
 }
 
-export async function saveCampaign(id: string | null, form: FormData, adminId: string) {
-  const data = campaignFromForm(form);
-  const gid = guildId();
-  const clash = await db.campaign.findFirst({ where: { guildId: gid, name: data.name, ...(id ? { id: { not: id } } : {}) }, select: { id: true } });
+async function assertNameFree(name: string, id: string | null) {
+  const clash = await db.campaign.findFirst({ where: { guildId: guildId(), name, ...(id ? { id: { not: id } } : {}) }, select: { id: true } });
   if (clash) throw new UserError("Another campaign already uses that name.");
-  if (!id) return db.campaign.create({ data: { ...data, guildId: gid, createdBy: adminId } });
-  const existing = await db.campaign.findFirst({ where: { id, guildId: gid }, select: { status: true } });
+}
+
+/** Updates a campaign, stamping when it was ended or archived if the status moves there now. */
+async function updateCampaign(id: string, data: Prisma.CampaignUncheckedUpdateInput & { status: CampaignStatus }) {
+  const existing = await db.campaign.findFirst({ where: { id, guildId: guildId() }, select: { status: true } });
   if (!existing) throw new UserError("That campaign no longer exists.");
   const now = new Date();
   return db.campaign.update({
@@ -265,6 +277,34 @@ export async function saveCampaign(id: string | null, form: FormData, adminId: s
       closedAt: data.status === "CLOSED" && existing.status !== "CLOSED" ? now : undefined,
       archivedAt: data.status === "ARCHIVED" && existing.status !== "ARCHIVED" ? now : undefined,
     },
+  });
+}
+
+export async function saveCampaign(id: string | null, form: FormData, adminId: string) {
+  const data = campaignFromForm(form);
+  await assertNameFree(data.name, id);
+  if (!id) return db.campaign.create({ data: { ...data, guildId: guildId(), createdBy: adminId } });
+  return updateCampaign(id, data);
+}
+
+/**
+ * The quick editor on the campaign page: name, status, money, view rules and clip limits. Parsed the
+ * same way as the full form; fields it doesn't show are left as they are.
+ */
+export async function quickSaveCampaign(id: string, f: FormData) {
+  const name = campaignName(f);
+  await assertNameFree(name, id);
+  return updateCampaign(id, {
+    name,
+    status: campaignStatus(f),
+    contractValue: decimal(f, "contractValue"),
+    cpmRate: decimal(f, "cpmRate"),
+    payPerApproved: decimal(f, "payPerApproved"),
+    minViewsPerVideo: viewRule(f, "minViewsPerVideo"),
+    maxViewsPerVideo: viewRule(f, "maxViewsPerVideo"),
+    maxViewsPerCreator: viewRule(f, "maxViewsPerCreator"),
+    maxSubmissionsPerUser: int(f, "maxSubmissionsPerUser"),
+    maxTotalSubmissions: int(f, "maxTotalSubmissions"),
   });
 }
 
@@ -349,6 +389,60 @@ export async function setSubmissionViews(id: string, views: number, likes: numbe
   const s = await db.submission.findFirst({ where: { id, guildId: guildId() }, select: { id: true } });
   if (!s) throw new UserError("That clip no longer exists.");
   await db.submission.update({ where: { id }, data: { viewsCount: Math.floor(views), ...(likes != null ? { likesCount: Math.floor(likes) } : {}) } });
+}
+
+/**
+ * Staff add a clip to a campaign for a clipper: a video posted outside the site, or one the bot missed.
+ * Skips the clipper-side limits (live status, clips per clipper, account checks) but never takes the same
+ * video twice in one campaign. Approved clips are stamped as reviewed by the admin.
+ */
+export async function adminAddClip(campaignId: string, f: FormData, adminId: string) {
+  const gid = guildId();
+  const campaign = await db.campaign.findFirst({ where: { id: campaignId, guildId: gid }, select: { id: true, platforms: true } });
+  if (!campaign) throw new UserError("That campaign no longer exists.");
+
+  const who = (text(f, "clipper") ?? "").replace(/^@/, "");
+  if (!who) throw new UserError("Enter the clipper's Discord user id or username.");
+  const user = /^\d{17,20}$/.test(who)
+    ? await db.user.findUnique({ where: { id: who }, select: { id: true } })
+    : await db.user.findFirst({ where: { username: { equals: who, mode: "insensitive" } }, select: { id: true } });
+  if (!user) throw new UserError("No one with that Discord id or username has used the bot or the site yet.");
+
+  const parsed = parseVideoUrl(text(f, "url") ?? "");
+  if (!parsed.ok) throw new UserError(parsed.error);
+  if (campaign.platforms.length && !campaign.platforms.includes(parsed.platform)) {
+    throw new UserError(`This campaign takes ${campaign.platforms.map((p) => platformInfo[p as PlatformKey].short).join(", ")} clips only. Add the platform in the campaign settings first.`);
+  }
+  const dupe = await db.submission.findUnique({ where: { normalizedUrl_campaignId: { normalizedUrl: parsed.normalizedUrl, campaignId } }, select: { id: true } });
+  if (dupe) throw new UserError("This video is already in this campaign.");
+
+  const status = f.get("status") === "APPROVED" ? "APPROVED" : "PENDING";
+  const views = int(f, "views") ?? 0;
+  const likes = int(f, "likes") ?? 0;
+  const meta = await videoMeta(parsed.platform, parsed.url);
+  const now = new Date();
+  return db.$transaction(async (tx) => {
+    const s = await tx.submission.create({
+      data: {
+        shortId: nanoid(10),
+        guildId: gid,
+        userId: user.id,
+        campaignId,
+        platform: parsed.platform,
+        originalUrl: parsed.url,
+        normalizedUrl: parsed.normalizedUrl,
+        notes: "Added by staff",
+        thumbnailUrl: meta.thumbnailUrl,
+        creatorHandle: meta.ownerHandle,
+        viewsCount: views,
+        likesCount: likes,
+        status,
+        ...(status === "APPROVED" ? { reviewedBy: adminId, reviewedAt: now } : {}),
+      },
+    });
+    await tx.member.updateMany({ where: { guildId: gid, userId: user.id }, data: { totalSubmissions: { increment: 1 } } });
+    return s;
+  });
 }
 
 // ── Clippers, accounts, applications, payouts ──────────────────────────────────────────────────────

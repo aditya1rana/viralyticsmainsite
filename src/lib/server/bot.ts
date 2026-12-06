@@ -3,7 +3,7 @@ import type { AuditAction, Prisma, TicketStatus, VerificationStatus } from "@pri
 import { db } from "./db";
 import { guildId } from "./env";
 import { UserError } from "./result";
-import { leavesPerDay, membersPerDay } from "./analytics";
+import { memberFlow } from "./analytics";
 
 // Discord-side data the bot writes: members, invites, tickets, moderation, the audit log, promo
 // offers, servers and the bot's own settings. The site reads it from the same database the bot uses.
@@ -17,7 +17,7 @@ const userBrief = { select: { id: true, username: true, globalName: true, avatar
 export async function discordOverview() {
   const gid = guildId();
   const week = new Date(Date.now() - 7 * DAY);
-  const [active, left, joinedWeek, leftWeek, verification, invites, topInviters, tickets, ticketCats, openCases, recentJoins, joins, leaves, levels] = await Promise.all([
+  const [active, left, joinedWeek, leftWeek, verification, invites, topInviters, tickets, ticketCats, openCases, recentJoins, flow, levels] = await Promise.all([
     db.member.count({ where: { guildId: gid, hasLeft: false } }),
     db.member.count({ where: { guildId: gid, hasLeft: true } }),
     db.member.count({ where: { guildId: gid, createdAt: { gte: week } } }),
@@ -34,8 +34,7 @@ export async function discordOverview() {
     db.ticket.groupBy({ by: ["category"], where: { guildId: gid }, _count: { _all: true } }),
     db.modCase.count({ where: { guildId: gid, isActive: true } }),
     db.member.findMany({ where: { guildId: gid }, orderBy: { createdAt: "desc" }, take: 8, select: { createdAt: true, hasLeft: true, user: userBrief } }),
-    membersPerDay(),
-    leavesPerDay(),
+    memberFlow(90),
     db.member.aggregate({ where: { guildId: gid, hasLeft: false }, _avg: { level: true }, _max: { level: true }, _sum: { messageCount: true } }),
   ]);
   const v = (s: VerificationStatus) => verification.find((r) => r.verificationStatus === s)?._count._all ?? 0;
@@ -59,8 +58,10 @@ export async function discordOverview() {
     ticketCats: ticketCats.map((c) => ({ category: c.category, n: c._count._all })).sort((a, b) => b.n - a.n),
     openCases,
     recentJoins,
-    joins,
-    leaves,
+    /** Member count at the end of each day, 90 days. */
+    memberCount: flow.count,
+    joins: flow.joins.slice(-30),
+    leaves: flow.leaves.slice(-30),
     avgLevel: levels._avg.level ?? 0,
     maxLevel: levels._max.level ?? 0,
     messages: levels._sum.messageCount ?? 0,

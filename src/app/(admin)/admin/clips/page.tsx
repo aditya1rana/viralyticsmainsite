@@ -3,10 +3,11 @@ import { adminSubmissions } from "@/lib/server/admin";
 import { db } from "@/lib/server/db";
 import { guildId } from "@/lib/server/env";
 import { PageTitle, Pager } from "@/components/app/Shell";
-import { ClipsTable, type ClipRow } from "@/components/admin/ClipsTable";
+import { ClipsTable } from "@/components/admin/ClipsTable";
+import { toClipRows } from "@/components/admin/clipRows";
 import { Tabs, qs } from "@/components/admin/Filters";
-import { PLATFORMS, platformInfo, type PlatformKey } from "@/lib/platforms";
-import { ago, whole } from "@/lib/format";
+import { PLATFORMS, platformInfo } from "@/lib/platforms";
+import { whole } from "@/lib/format";
 
 // Per-user page: it renders on request, so it opts out of instant-navigation checks.
 export const instant = false;
@@ -23,27 +24,7 @@ export default async function AdminClips({ searchParams }: PageProps<"/admin/cli
     adminSubmissions({ status, campaign: sp.campaign, platform: sp.platform, q: sp.q, user: sp.user, page: Number(sp.page) || 1 }),
     db.campaign.findMany({ where: { guildId: guildId() }, select: { id: true, name: true }, orderBy: { createdAt: "desc" } }),
   ]);
-  const rows: ClipRow[] = data.rows.map((s) => ({
-    id: s.id,
-    shortId: s.shortId,
-    platform: s.platform as PlatformKey,
-    url: s.originalUrl,
-    status: s.status,
-    views: s.viewsCount,
-    likes: s.likesCount,
-    notes: s.notes,
-    reviewNote: s.reviewNote,
-    creatorHandle: s.creatorHandle,
-    createdAt: s.createdAt.toISOString(),
-    when: ago(s.createdAt),
-    user: { id: s.user.id, name: s.user.globalName || s.user.username, avatarUrl: s.user.avatarUrl },
-    campaign: {
-      id: s.campaign.id,
-      name: s.campaign.name,
-      currency: s.campaign.currency,
-      earn: (s.viewsCount / 1000) * Number(s.campaign.cpmRate ?? 0) + Number(s.campaign.payPerApproved ?? 0),
-    },
-  }));
+  const rows = toClipRows(data.rows);
 
   return (
     <>

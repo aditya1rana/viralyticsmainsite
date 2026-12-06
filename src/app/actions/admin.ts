@@ -10,9 +10,11 @@ import { CAMPAIGN_IMAGES_TAG, removeCampaignImage, setCampaignImage } from "@/li
 import { db } from "@/lib/server/db";
 import { guildId } from "@/lib/server/env";
 import {
+  adminAddClip,
   adminDisconnectAccount,
   createPayout,
   reviewApplicationAccount,
+  quickSaveCampaign,
   reviewSubmissions,
   saveCampaign,
   setCampaignStatus,
@@ -34,6 +36,28 @@ export async function saveCampaignAction(_: unknown, form: FormData): Promise<Ac
   });
   if (result.ok && !id) redirect(`/admin/campaigns/${savedId}/edit?created=1`);
   return result;
+}
+
+export async function quickSaveCampaignAction(_: unknown, form: FormData): Promise<ActionResult> {
+  return attempt(async () => {
+    await requireAdmin();
+    const id = String(form.get("id") ?? "");
+    await quickSaveCampaign(id, form);
+    updateTag(CAMPAIGNS_TAG);
+    updateTag(`campaign:${id}`);
+    return { ok: true, message: "Saved." };
+  });
+}
+
+export async function addClipAction(_: unknown, form: FormData): Promise<ActionResult> {
+  return attempt(async () => {
+    const admin = await requireAdmin();
+    const id = String(form.get("campaignId") ?? "");
+    await adminAddClip(id, form, admin.id);
+    updateTag(CAMPAIGNS_TAG);
+    updateTag(`campaign:${id}`);
+    return { ok: true, message: "Clip added." };
+  });
 }
 
 export async function campaignStatusAction(_: unknown, form: FormData): Promise<ActionResult> {

@@ -21,7 +21,7 @@ export default async function AdminCampaigns() {
     <>
       <PageTitle
         title="Campaigns"
-        sub="Create and run campaigns. Live campaigns appear on the clipper board straight away."
+        sub="Create and run campaigns. Live campaigns appear on the clipper board straight away. Open a campaign or press Edit to change its rate, view rules, limits and clips."
         action={
           <Link href="/admin/campaigns/new" className="inline-flex h-11 items-center rounded-full bg-signal px-5 text-[0.9375rem] font-medium text-ink hover:bg-ember">
             New campaign
@@ -75,6 +75,9 @@ export default async function AdminCampaigns() {
                   <td className="text-right tabular-nums">{compact(c.stats.approvedViews)}</td>
                   <td className="whitespace-nowrap text-right">
                     <span className="inline-flex gap-1.5">
+                      <Link href={`/admin/campaigns/${c.id}`} className="inline-flex h-8 items-center rounded-full bg-bone px-3 text-[0.8125rem] font-medium text-ink hover:bg-white">
+                        Edit
+                      </Link>
                       {c.status === "ACTIVE" && <ActionButton action={campaignStatusAction} fields={{ id: c.id, status: "PAUSED" }}>Pause</ActionButton>}
                       {(c.status === "PAUSED" || c.status === "DRAFT") && <ActionButton action={campaignStatusAction} fields={{ id: c.id, status: "ACTIVE" }}>Go live</ActionButton>}
                       {(c.status === "ACTIVE" || c.status === "PAUSED") && (

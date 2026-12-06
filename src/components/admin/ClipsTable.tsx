@@ -51,7 +51,7 @@ function Views({ c }: { c: ClipRow }) {
 }
 
 /** All clips with bulk review. Selecting rows enables approve, reject and flag for the whole selection. */
-export function ClipsTable({ rows }: { rows: ClipRow[] }) {
+export function ClipsTable({ rows, showCampaign = true }: { rows: ClipRow[]; showCampaign?: boolean }) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [state, action] = useActionState(reviewClipsAction, null);
   const all = rows.length > 0 && selected.size === rows.length;
@@ -104,7 +104,7 @@ export function ClipsTable({ rows }: { rows: ClipRow[] }) {
               </th>
               <th>Clip</th>
               <th>Clipper</th>
-              <th>Campaign</th>
+              {showCampaign && <th>Campaign</th>}
               <th>Status</th>
               <th className="text-right">Views</th>
               <th className="text-right">Earns</th>
@@ -134,7 +134,7 @@ export function ClipsTable({ rows }: { rows: ClipRow[] }) {
                     <span className="max-w-[9rem] truncate">{c.user.name}</span>
                   </a>
                 </td>
-                <td className="max-w-[12rem] truncate text-mute">{c.campaign.name}</td>
+                {showCampaign && <td className="max-w-[12rem] truncate text-mute">{c.campaign.name}</td>}
                 <td>
                   <StatusPill status={c.status} />
                   {c.reviewNote && <span className="label mt-1 block max-w-[14rem] truncate text-dim" title={c.reviewNote}>{c.reviewNote}</span>}
