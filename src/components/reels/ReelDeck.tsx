@@ -157,8 +157,10 @@ export function ReelDeck({ reels, className = "" }: { reels: Reel[]; className?:
                   onPlaying={() => setPlayingId(r.id)}
                   onCanPlayThrough={() => active && setWarm(true)}
                   onError={() => active && next()}
+                  // Hidden, not just transparent: Chrome paints a transparent <video> as a black box
+                  // over the poster, which left loading and preloaded cards dark.
                   className={`pointer-events-none absolute inset-0 h-full w-full select-none object-cover transition-opacity duration-300 ${
-                    active && playingId === r.id ? "opacity-100" : "opacity-0"
+                    active && playingId === r.id ? "visible opacity-100" : "invisible opacity-0"
                   }`}
                   onContextMenu={(e) => e.preventDefault()}
                 />
