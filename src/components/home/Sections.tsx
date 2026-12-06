@@ -107,6 +107,9 @@ export function NetworkSection() {
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Button href={site.bookingUrl}>Put the network to work</Button>
+              <Button href="/clippers" variant="ghost" arrow={false}>
+                Join as a clipper
+              </Button>
             </div>
           </Reveal>
         </div>

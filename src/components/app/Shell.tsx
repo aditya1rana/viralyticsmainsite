@@ -4,6 +4,7 @@ import { LogoMark } from "@/components/brand/Logo";
 import { getViewer } from "@/lib/server/auth";
 import { Avatar } from "@/components/earn/bits";
 import { NavLinks } from "./NavLinks";
+import { clipperType } from "@/app/clipperFonts";
 
 async function Who() {
   const viewer = await getViewer();
@@ -28,7 +29,7 @@ async function Who() {
 export function Shell({ area, menu, children, extra, topbar }: { area: string; menu: "app" | "admin"; children: React.ReactNode; extra?: React.ReactNode; topbar?: React.ReactNode }) {
   return (
     // Full-width wrapper so the clipper palette (.vx-app) reaches the window edges, not just the centred column.
-    <div className={`flex flex-1 flex-col ${menu === "app" ? "vx-app" : ""}`}>
+    <div className={`${clipperType} flex flex-1 flex-col ${menu === "app" ? "vx-app" : ""}`}>
       <div className="mx-auto flex w-full max-w-[1480px] flex-1 flex-col lg:flex-row">
         <aside className="border-b border-line lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-[260px] lg:shrink-0 lg:flex-col lg:overflow-y-auto lg:border-b-0 lg:border-r">
           <div className="flex h-[64px] items-center justify-between gap-3 px-4 lg:px-5">

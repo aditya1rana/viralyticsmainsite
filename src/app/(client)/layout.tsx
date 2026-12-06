@@ -5,6 +5,7 @@ import { LogoMark } from "@/components/brand/Logo";
 import { PageSkeleton } from "@/components/app/PageSkeleton";
 import { getClientViewer } from "@/lib/server/clients";
 import { clientSignOutAction } from "@/app/actions/bot";
+import { clipperType } from "@/app/clipperFonts";
 
 export const metadata: Metadata = { title: { default: "Client reports", template: "%s · Viralytics clients" }, robots: { index: false, follow: false } };
 // Per-client pages: they render on request.
@@ -27,7 +28,7 @@ async function Who() {
 
 export default function ClientLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="vx-app flex min-h-dvh flex-col">
+    <div className={`${clipperType} vx-app flex min-h-dvh flex-col`}>
       <header className="border-b border-line">
         <div className="mx-auto flex h-16 max-w-[1320px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-10">
           <Link href="/client" className="flex items-center gap-2.5" aria-label="Viralytics client reports">

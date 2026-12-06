@@ -37,7 +37,7 @@
   --color-blood: var(--blood);
   --color-go: var(--go);
   --font-sans: var(--font-text), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-display-face), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -58,6 +58,32 @@
   --go: #6fd39b;
   --flare: #f0bb5f;
   background: var(--ink);
+}
+
+/* Clipper side only (earn site, dashboards, client portal): Funnel Display and Funnel Sans, loaded by
+   src/app/clipperFonts.ts. The brand site keeps Archivo and Instrument Sans. */
+.vx-type {
+  --font-archivo: var(--font-funnel-display);
+  --font-text: var(--font-funnel-text);
+  font-family: var(--font-funnel-text), ui-sans-serif, system-ui, sans-serif;
+}
+.vx-type .label,
+.vx-type .eyebrow {
+  font-family: var(--font-funnel-text), ui-sans-serif, system-ui, sans-serif;
+}
+.vx-type .display,
+.vx-type .wide,
+.vx-type .prose-vx h2 {
+  font-family: var(--font-funnel-display), ui-sans-serif, system-ui, sans-serif;
+  font-variation-settings: normal;
+}
+.vx-type .display {
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 0.95;
+}
+.vx-type .wide {
+  letter-spacing: -0.015em;
 }
 
 /* ───────────────────────── Base ───────────────────────── */
@@ -88,16 +114,18 @@ body {
   border-radius: 4px;
 }
 
-/* Funnel Display: the brand voice for headlines and big numbers. */
+/* Expanded display cut of Archivo — the brand voice. */
 .display {
   font-family: var(--font-display);
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 0.95;
+  font-variation-settings: "wdth" 125;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 0.92;
 }
 .wide {
   font-family: var(--font-display);
-  letter-spacing: -0.015em;
+  font-variation-settings: "wdth" 100;
+  letter-spacing: -0.02em;
 }
 
 .mono {
@@ -260,6 +288,7 @@ body {
 .prose-vx h2 {
   color: var(--bone);
   font-family: var(--font-display);
+  font-variation-settings: "wdth" 110;
   font-weight: 700;
   font-size: 1.5rem;
   letter-spacing: -0.02em;

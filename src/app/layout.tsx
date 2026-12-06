@@ -1,19 +1,18 @@
 import type { Metadata, Viewport } from "next";
-import { Funnel_Display, Funnel_Sans, Geist_Mono } from "next/font/google";
+import { Archivo, Geist_Mono, Instrument_Sans } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { site } from "@/lib/site";
 import { LITE_SCRIPT } from "@/lib/liteScript";
 import "./globals.css";
 
-// Funnel Display for headlines and numbers, Funnel Sans for everything else: one family, so the
-// brand site and the clipper dashboard read as the same product.
-const display = Funnel_Display({
-  variable: "--font-display-face",
+const archivo = Archivo({
+  variable: "--font-archivo",
   subsets: ["latin"],
+  axes: ["wdth"],
   display: "swap",
 });
 
-const text = Funnel_Sans({
+const instrument = Instrument_Sans({
   variable: "--font-text",
   subsets: ["latin"],
   display: "swap",
@@ -78,7 +77,7 @@ const orgJsonLd = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${display.variable} ${text.variable} ${geistMono.variable} antialiased`}>
+    <html lang="en" suppressHydrationWarning className={`${archivo.variable} ${instrument.variable} ${geistMono.variable} antialiased`}>
       <body className="grain flex min-h-dvh flex-col">
         {/* Decide lite mode before first paint so phones never start the heavy effects. */}
         <script dangerouslySetInnerHTML={{ __html: LITE_SCRIPT }} />

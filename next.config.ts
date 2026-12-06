@@ -20,8 +20,6 @@ const nextConfig: NextConfig = {
       { source: "/book-a-campaign/:path*", destination: "/contact", permanent: true },
       { source: "/media-kit.html", destination: "/services", permanent: true },
       { source: "/index.html", destination: "/", permanent: true },
-      // The clipper side now lives at /earn (campaigns, sign-in and the clipper dashboard).
-      { source: "/clippers", destination: "/earn", permanent: true },
       // Admin "Clippers" became "Users" (everyone, not only people with clips).
       { source: "/admin/clippers", destination: "/admin/users", permanent: true },
       { source: "/admin/clippers/:id", destination: "/admin/users/:id", permanent: true },

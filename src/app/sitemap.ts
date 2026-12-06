@@ -19,6 +19,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ["/case-studies", 0.8],
     ["/about", 0.7],
     ["/contact", 0.8],
+    ["/clippers", 0.7],
     ["/docs", 0.6],
     ["/support", 0.5],
     ["/trust", 0.5],

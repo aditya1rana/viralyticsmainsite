@@ -62,7 +62,7 @@ export const footerNav: { title: string; items: (NavItem & { external?: boolean 
       { label: "Who we work with", href: "/solutions" },
       { label: "Reels from the network", href: "/work" },
       { label: "Case studies", href: "/case-studies" },
-      { label: "Clip for Viralytics", href: "/earn" },
+      { label: "For clippers", href: "/clippers" },
       { label: "Contact", href: "/contact" },
     ],
   },
