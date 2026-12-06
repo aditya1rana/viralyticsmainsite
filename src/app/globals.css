@@ -497,6 +497,46 @@ select.field { appearance: none; background-image: url("data:image/svg+xml,%3Csv
   .earn-rise { animation: none; }
 }
 
+/* Range sliders on the earn page: a thin track filled up to the thumb (--fill set inline). */
+.vx-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 22px;
+  background: transparent;
+  cursor: pointer;
+}
+.vx-range::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--signal) var(--fill, 0%), var(--panel-3) var(--fill, 0%));
+}
+.vx-range::-moz-range-track {
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--signal) var(--fill, 0%), var(--panel-3) var(--fill, 0%));
+}
+.vx-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 22px;
+  height: 22px;
+  margin-top: -8px;
+  border-radius: 999px;
+  background: var(--bone);
+  box-shadow: 0 0 0 5px rgba(255, 90, 31, 0.25);
+  transition: box-shadow 0.2s;
+}
+.vx-range::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--bone);
+  box-shadow: 0 0 0 5px rgba(255, 90, 31, 0.25);
+}
+.vx-range:hover::-webkit-slider-thumb,
+.vx-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 8px rgba(255, 90, 31, 0.3); }
+.vx-range:focus-visible { outline: none; }
+
 /* Stand-in artwork for a campaign without an image: a ruled panel with the signal glow. */
 .vx-banner {
   background:

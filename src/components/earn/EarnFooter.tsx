@@ -2,10 +2,11 @@ import { LogoMark } from "@/components/brand/Logo";
 import { site } from "@/lib/site";
 
 // Brand pages are plain paths: on a clipper address the proxy sends them to the brand address of the
-// same pair (earn.viralytics.online to www, viralytics-earn.vercel.app to viralyticsmainsite). "/" is
-// the earn page on a clipper address, so "For brands" points at the services page instead.
+// same pair (viralytics.online to brands.viralytics.online, viralytics-earn.vercel.app to
+// viralyticsmainsite.vercel.app). "/" is the earn page on a clipper address, so "For brands" points at
+// the brand site's home page directly.
 const LINKS = [
-  { href: "/services", label: "For brands" },
+  { href: site.url, label: "For brands" },
   { href: site.discordUrl, label: "Discord", external: true },
   { href: "/support", label: "Support" },
   { href: "/terms", label: "Terms" },

@@ -2,22 +2,23 @@ import { NextResponse, type NextRequest } from "next/server";
 import { adminAccess, adminSignInPath, readSessionToken, SESSION_COOKIE } from "@/lib/server/sessionToken";
 import { site } from "@/lib/site";
 
-// host -> its role and the origin of the other half of its pair. The first brand host of a pair is
-// where the clipper side sends brand pages.
+// host -> its role and the origin of the other half of its pair. The first host on each side of a
+// pair is where the other side sends people.
 type Route = { role: "brand" | "earn"; other: string };
 const ROUTES = new Map<string, Route>();
 for (const pair of site.hostPairs) {
-  for (const host of pair.brand) ROUTES.set(host, { role: "brand", other: `https://${pair.earn}` });
-  ROUTES.set(pair.earn, { role: "earn", other: `https://${pair.brand[0]}` });
+  for (const host of pair.brand) ROUTES.set(host, { role: "brand", other: `https://${pair.earn[0]}` });
+  for (const host of pair.earn) ROUTES.set(host, { role: "earn", other: `https://${pair.brand[0]}` });
 }
 
 /** Paths that belong to the clipper side: the earn page, dashboard, admin, sign-in and its API. */
 const isClipperPath = (path: string) => /^\/(earn|app|admin|login)(\/|$)/.test(path) || path.startsWith("/api/auth/");
 
 /**
- * Splits one deployment across the address pairs in site.hostPairs: brands get viralytics.online
- * (or viralyticsmainsite.vercel.app), clippers get earn.viralytics.online (or
- * viralytics-earn.vercel.app). Any other host (previews, localhost) serves everything as is.
+ * Splits one deployment across the address pairs in site.hostPairs: clippers get viralytics.online
+ * (or viralytics-earn.vercel.app), brands get brands.viralytics.online (or
+ * viralyticsmainsite.vercel.app). Retired hosts in site.movedHosts redirect to their new address.
+ * Any other host (previews, localhost) serves everything as is.
  * Then gates /admin: anything without the admin's signed session gets the site's 404 before admin
  * code runs, and the admin's sign-in older than a day goes back through Discord. Pages, the layout
  * and every server action still check on their own.
@@ -26,6 +27,9 @@ export async function proxy(req: NextRequest) {
   const host = (req.headers.get("host") ?? "").split(":")[0].toLowerCase();
   const path = req.nextUrl.pathname;
   const search = req.nextUrl.search;
+
+  const moved = site.movedHosts[host];
+  if (moved) return NextResponse.redirect(new URL(path + search, `https://${moved}`), 308);
 
   const route = ROUTES.get(host);
   if (route?.role === "brand" && isClipperPath(path)) {

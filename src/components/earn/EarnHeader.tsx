@@ -6,6 +6,7 @@ import { LogoMark } from "@/components/brand/Logo";
 
 const NAV = [
   { href: "/earn#how", label: "How it works" },
+  { href: "/earn#pay", label: "Your pay" },
   { href: "/earn#questions", label: "Questions" },
 ];
 

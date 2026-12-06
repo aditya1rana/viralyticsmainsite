@@ -4,7 +4,14 @@ import { Accordion } from "@/components/ui/Accordion";
 import { Container } from "@/components/ui/Section";
 import { PlatformIcon, platformNames, type Platform } from "@/components/brand/PlatformIcon";
 import { AuthCta, AuthCtaFallback } from "@/components/earn/ViewerChip";
+import { CampaignCard } from "@/components/earn/CampaignCard";
+import { PayCalculator } from "@/components/earn/landing/PayCalculator";
+import { ReelStrip } from "@/components/earn/landing/ReelStrip";
+import { StepsPlayer } from "@/components/earn/landing/StepsPlayer";
+import { ViewsToMoney } from "@/components/earn/landing/ViewsToMoney";
+import { reels } from "@/content/reels";
 import { getViewer } from "@/lib/server/auth";
+import { getLiveCampaigns } from "@/lib/server/campaigns";
 import { site } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -14,13 +21,6 @@ export const metadata: Metadata = {
 };
 
 const PLATFORMS: Platform[] = ["instagram", "tiktok", "shorts"];
-
-const steps = [
-  { t: "Sign in with Discord", d: "Your Viralytics account is your Discord account. If you're not in the server yet, join it first." },
-  { t: "Connect your pages", d: "Type your handle, put the code we give you in your bio, and we confirm the page is yours. It takes a minute." },
-  { t: "Join a campaign and post", d: "Read the brief in your dashboard, make your clips and post them on your connected pages." },
-  { t: "Submit the link", d: "Paste each video link. The team reviews it, views are tracked, and approved views are paid at the campaign's rate." },
-];
 
 const faq = [
   { q: "Who can join?", a: "Anyone in the Viralytics Discord. Some campaigns ask for connected accounts, a minimum follower count or a certain niche; the brief says so up front." },
@@ -48,38 +48,38 @@ async function JoinDiscordLink() {
   );
 }
 
-/** A worked example of the pay formula, so the one rule that matters is clear before signing up. */
-function PayExample() {
+/** Live campaigns, when there are any: three with the most budget left. Hidden when there are none. */
+async function LiveNow() {
+  const live = (await getLiveCampaigns()).slice(0, 3);
+  if (!live.length) return null;
   return (
-    <figure className="rounded-[26px] bg-panel p-6 ring-1 ring-line sm:p-8">
-      <figcaption className="text-[0.9375rem] text-mute">How a payout is worked out, for example</figcaption>
-      <dl className="mt-6 space-y-4 text-[1.0625rem]">
-        <div className="flex items-baseline justify-between gap-6">
-          <dt className="text-mute">Approved views on your clip</dt>
-          <dd className="tabular-nums text-bone">48,200</dd>
+    <section className="border-t border-line py-20">
+      <Container>
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <h2 className="display text-[clamp(2rem,4.5vw,3.2rem)]">Paying right now</h2>
+          <p className="text-mute">Sign in to join one and get the full brief.</p>
         </div>
-        <div className="flex items-baseline justify-between gap-6">
-          <dt className="text-mute">Campaign rate per 1,000 views</dt>
-          <dd className="tabular-nums text-bone">$1.50</dd>
-        </div>
-        <div className="flex items-baseline justify-between gap-6 border-t border-line-2 pt-5">
-          <dt className="text-bone">You earn</dt>
-          <dd className="display text-[clamp(2.2rem,4vw,3rem)] leading-none tabular-nums text-signal">$72.30</dd>
-        </div>
-      </dl>
-      <p className="mt-6 text-[0.875rem] leading-relaxed text-dim">Every campaign sets its own rate and budget. Only views on approved clips count.</p>
-    </figure>
+        <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {live.map((c) => (
+            <li key={c.id}>
+              <CampaignCard c={c} />
+            </li>
+          ))}
+        </ul>
+      </Container>
+    </section>
   );
 }
 
 export default function EarnPage() {
   return (
     <>
-      <section className="pb-20 pt-14 sm:pt-24">
+      <section className="relative overflow-hidden pb-16 pt-12 sm:pt-20">
+        <div aria-hidden className="vx-banner absolute inset-0 -z-10 opacity-40 [mask-image:radial-gradient(ellipse_at_70%_30%,black_10%,transparent_70%)]" />
         <Container>
-          <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:items-center lg:gap-16">
-            <div className="lg:col-span-7">
-              <h1 className="display earn-rise text-[clamp(2.7rem,7vw,5.6rem)] text-balance">Clip it. Post it. Get paid for the views.</h1>
+          <div className="grid grid-cols-1 gap-14 lg:grid-cols-12 lg:items-center lg:gap-10">
+            <div className="lg:col-span-6">
+              <h1 className="display earn-rise text-[clamp(2.8rem,7vw,5.6rem)] text-balance">Clip it. Post it. Get paid for the views.</h1>
               <p className="earn-rise mt-6 max-w-xl text-lg leading-relaxed text-mute [animation-delay:80ms]">
                 Join a campaign, post clips on your own pages, and earn for every thousand approved views they get.
               </p>
@@ -98,25 +98,39 @@ export default function EarnPage() {
                 ))}
               </ul>
             </div>
-            <div className="earn-rise [animation-delay:200ms] lg:col-span-5">
-              <PayExample />
+            <div className="earn-rise [animation-delay:200ms] lg:col-span-6">
+              <ViewsToMoney reels={reels} />
             </div>
           </div>
         </Container>
       </section>
 
-      <section id="how" className="scroll-mt-24 border-t border-line py-20">
+      <section aria-label="Clips from the network" className="pb-20 pt-4">
+        <ReelStrip reels={reels} />
+      </section>
+
+      <section id="how" className="scroll-mt-24 border-t border-line py-20 sm:py-24">
         <Container>
-          <h2 className="display text-[clamp(2rem,4.5vw,3.2rem)]">How it works</h2>
-          <ol className="mt-12 grid gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
-            {steps.map((s, i) => (
-              <li key={s.t} className="border-t border-line-2 pt-5">
-                <span className="text-[0.9375rem] tabular-nums text-signal">Step {i + 1}</span>
-                <h3 className="mt-3 text-lg font-medium text-bone">{s.t}</h3>
-                <p className="mt-2 text-[0.9375rem] leading-relaxed text-mute">{s.d}</p>
-              </li>
-            ))}
-          </ol>
+          <h2 className="display max-w-2xl text-[clamp(2rem,4.5vw,3.2rem)] text-balance">From Discord to paid in four steps</h2>
+          <div className="mt-12">
+            <StepsPlayer />
+          </div>
+        </Container>
+      </section>
+
+      <Suspense fallback={null}>
+        <LiveNow />
+      </Suspense>
+
+      <section id="pay" className="scroll-mt-24 border-t border-line py-20 sm:py-24">
+        <Container>
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <h2 className="display max-w-2xl text-[clamp(2rem,4.5vw,3.2rem)] text-balance">Work out what you could make</h2>
+            <p className="max-w-sm text-mute">Move the sliders. Pay is approved views times the campaign&apos;s rate.</p>
+          </div>
+          <div className="mt-10">
+            <PayCalculator />
+          </div>
         </Container>
       </section>
 
@@ -129,13 +143,14 @@ export default function EarnPage() {
         </Container>
       </section>
 
-      <section className="border-t border-line py-20">
-        <Container className="flex flex-col items-start justify-between gap-8 md:flex-row md:items-end">
-          <div>
-            <h2 className="display max-w-2xl text-[clamp(1.9rem,4vw,3rem)] text-balance">Your first clip can go out today.</h2>
-            <p className="mt-4 max-w-lg text-mute">Campaigns, briefs and payouts all live in your dashboard once you sign in.</p>
+      <section className="relative overflow-hidden border-t border-line py-24 sm:py-32">
+        <div aria-hidden className="absolute left-1/2 top-full h-[60vmin] w-[90vmin] -translate-x-1/2 -translate-y-1/2 rounded-full bg-signal/20 blur-[110px]" />
+        <Container className="relative flex flex-col items-center text-center">
+          <h2 className="display max-w-3xl text-[clamp(2.4rem,6vw,4.6rem)] text-balance">Your first clip can go out today.</h2>
+          <p className="mt-5 max-w-lg text-lg text-mute">Campaigns, briefs and payouts all live in your dashboard once you sign in.</p>
+          <div className="mt-10">
+            <Cta size="lg" />
           </div>
-          <Cta size="lg" />
         </Container>
       </section>
     </>

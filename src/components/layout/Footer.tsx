@@ -52,7 +52,7 @@ export function Footer() {
                 {site.email}
               </a>
               <a href={site.url} className="w-fit text-mute hover:text-bone">
-                viralytics.online
+                {site.url.replace("https://", "")}
               </a>
             </div>
           </div>

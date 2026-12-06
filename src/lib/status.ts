@@ -50,7 +50,7 @@ export async function getStatusReport(): Promise<StatusReport> {
       {
         id: "website",
         name: "Website",
-        description: "viralytics.online — pages, docs and policies",
+        description: "viralytics.online and brands.viralytics.online — pages, docs and policies",
         provider: "Viralytics",
         state: "operational",
         latencyMs: null,
