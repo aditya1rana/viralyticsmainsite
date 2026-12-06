@@ -27,15 +27,18 @@ export function GuideButton() {
 
 const subscribe = () => () => {};
 
-/** First-visit walkthrough. Shows once per browser, and again whenever the help button is pressed. */
-export function WelcomeGuide({ name }: { name: string }) {
+/**
+ * Walkthrough for new clippers. Opens by itself only for someone who hasn't connected an account,
+ * joined a campaign or sent a clip yet, once per browser; the help button opens it any time.
+ */
+export function WelcomeGuide({ name, isNew }: { name: string; isNew: boolean }) {
   const hydrated = useSyncExternalStore(subscribe, () => true, () => false);
   const [dismissed, setDismissed] = useState(false);
   const [forced, setForced] = useState(false);
   const [step, setStep] = useState(0);
   const dialog = useRef<HTMLDivElement>(null);
 
-  const firstVisit = hydrated && !dismissed && !localStorage.getItem(SEEN_KEY);
+  const firstVisit = isNew && hydrated && !dismissed && !localStorage.getItem(SEEN_KEY);
   const open = forced || firstVisit;
 
   const close = useCallback(() => {
@@ -93,15 +96,22 @@ export function WelcomeGuide({ name }: { name: string }) {
             exit={{ opacity: 0, y: 12, scale: 0.98 }}
             transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
           >
-            <div className="flex gap-1 px-6 pt-6" aria-hidden>
-              {GUIDE_STEPS.map((_, i) => (
-                <span key={i} className={`h-1 flex-1 rounded-full transition-colors duration-500 ${i <= step ? "bg-signal" : "bg-panel-3"}`} />
-              ))}
+            <div className="flex items-center gap-3 pl-6 pr-3 pt-3">
+              <div className="flex flex-1 gap-1" aria-hidden>
+                {GUIDE_STEPS.map((_, i) => (
+                  <span key={i} className={`h-1 flex-1 rounded-full transition-colors duration-500 ${i <= step ? "bg-signal" : "bg-panel-3"}`} />
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={close}
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-line-2 text-mute transition-colors hover:border-bone/30 hover:text-bone"
+                aria-label="Close"
+              >
+                <X className="h-4 w-4" strokeWidth={2} aria-hidden />
+              </button>
             </div>
-            <button type="button" onClick={close} className="absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-full text-mute hover:bg-bone/5 hover:text-bone" aria-label="Close">
-              <X className="h-4 w-4" aria-hidden />
-            </button>
-            <div className="px-6 pb-6 pt-7">
+            <div className="px-6 pb-6 pt-4">
               <p className="text-[0.9rem] text-mute">
                 {step === 0 ? `Welcome, ${name}. Here's how it works.` : `Step ${step + 1} of ${GUIDE_STEPS.length}`}
               </p>

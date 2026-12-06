@@ -25,12 +25,15 @@ async function EarningsChip() {
 async function Me() {
   const viewer = await getViewer();
   if (!viewer) return null;
+  // Only someone who hasn't done anything yet is new: no account, campaign or clip on their dashboard.
+  const d = await dashboard(viewer.id);
+  const isNew = d.verifiedAccounts + d.pendingAccounts + d.campaigns + d.submissions === 0;
   return (
     <>
       <Link href="/app/profile" aria-label="Your profile" className="hidden rounded-full ring-1 ring-line-2 transition-shadow hover:ring-bone/40 lg:block">
         <Avatar src={viewer.avatarUrl} name={viewer.name} size={38} />
       </Link>
-      <WelcomeGuide name={viewer.name.split(" ")[0]} />
+      <WelcomeGuide name={viewer.name.split(" ")[0]} isNew={isNew} />
     </>
   );
 }

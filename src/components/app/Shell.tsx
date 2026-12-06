@@ -31,18 +31,21 @@ export function Shell({ area, menu, children, extra, topbar }: { area: string; m
     // Full-width wrapper so the clipper palette (.vx-app) reaches the window edges, not just the centred column.
     <div className={`${clipperType} flex flex-1 flex-col ${menu === "app" ? "vx-app" : ""}`}>
       <div className="mx-auto flex w-full max-w-[1480px] flex-1 flex-col lg:flex-row">
-        <aside className="border-b border-line lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-[260px] lg:shrink-0 lg:flex-col lg:overflow-y-auto lg:border-b-0 lg:border-r">
-          <div className="flex h-[64px] items-center justify-between gap-3 px-4 lg:px-5">
+        <aside className="border-b border-line lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-[260px] lg:shrink-0 lg:flex-col lg:border-b-0 lg:border-r">
+          <div className="flex h-[64px] shrink-0 items-center justify-between gap-3 px-4 lg:px-5">
             <Link href="/earn" className="flex items-center gap-2.5" aria-label="Viralytics Earn">
               <LogoMark className="h-[22px] w-auto" />
               <span className="display text-[0.98rem] tracking-[-0.02em] text-bone">VIRALYTICS</span>
             </Link>
             <span className="label rounded-md border border-line-2 px-1.5 py-0.5 text-mute">{area}</span>
           </div>
-          <NavLinks menu={menu} />
-          <div className="hidden flex-1 lg:block" />
-          {extra && <div className="hidden px-5 pb-4 lg:block">{extra}</div>}
-          <div className="border-t border-line px-4 py-3 lg:px-5 lg:py-4">
+          {/* Only the menu scrolls when it's taller than the window; the logo and account stay put. */}
+          <div className="lg:flex lg:min-h-0 lg:flex-1 lg:flex-col lg:overflow-y-auto lg:overscroll-contain lg:pb-3 [scrollbar-color:var(--color-line-2)_transparent] [scrollbar-width:thin]">
+            <NavLinks menu={menu} />
+            <div className="hidden flex-1 lg:block" />
+            {extra && <div className="hidden px-5 pt-4 lg:block">{extra}</div>}
+          </div>
+          <div className="shrink-0 border-t border-line px-4 py-3 lg:px-5 lg:py-4">
             <Suspense fallback={<div className="h-9" />}>
               <Who />
             </Suspense>
