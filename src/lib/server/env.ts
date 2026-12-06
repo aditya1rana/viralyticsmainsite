@@ -12,6 +12,7 @@ export const guildId = () => read("DISCORD_GUILD_ID") || "1520755756800933938";
  */
 const ADMIN_DISCORD_IDS: ReadonlySet<string> = new Set([
   "553199687407239228", // Aditya
+  "1270242056081772587", // Parampreet
 ]);
 
 export const isAdminId = (userId: string | null | undefined) => typeof userId === "string" && ADMIN_DISCORD_IDS.has(userId);
