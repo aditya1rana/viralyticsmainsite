@@ -56,7 +56,7 @@ export function Header() {
         <div className="mx-auto flex h-[68px] max-w-[1320px] items-center justify-between gap-5 px-4 sm:px-6 lg:px-10">
           <Logo />
 
-          <nav aria-label="Primary" className="hidden items-center gap-0.5 lg:flex">
+          <nav aria-label="Primary" className="hidden items-center gap-0.5 xl:flex">
             {primaryNav.map((item) => (
               <Link
                 key={item.href}
@@ -81,7 +81,7 @@ export function Header() {
           <div className="flex shrink-0 items-center gap-2">
             <Link
               href="/contact"
-              className="hidden h-11 items-center whitespace-nowrap rounded-full border border-line-2 px-4 text-[0.9rem] text-bone transition-colors hover:border-bone/40 md:inline-flex"
+              className="hidden h-11 items-center whitespace-nowrap rounded-full border border-line-2 px-4 text-[0.9rem] text-bone transition-colors hover:border-bone/40 min-[1440px]:inline-flex"
             >
               Send an inquiry
             </Link>
@@ -94,7 +94,7 @@ export function Header() {
               aria-expanded={open}
               aria-controls="mobile-menu"
               aria-label={open ? "Close menu" : "Open menu"}
-              className="grid h-11 w-11 place-items-center rounded-full border border-line-2 text-bone lg:hidden"
+              className="grid h-11 w-11 place-items-center rounded-full border border-line-2 text-bone xl:hidden"
             >
               {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
@@ -110,7 +110,7 @@ export function Header() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.25 }}
-            className="fixed inset-0 z-40 overflow-y-auto bg-ink pt-[68px] lg:hidden"
+            className="fixed inset-0 z-40 overflow-y-auto bg-ink pt-[68px] xl:hidden"
           >
             <nav aria-label="Mobile" className="flex flex-col px-4 pb-10 pt-6 sm:px-6">
               {[...primaryNav, { label: "Docs", href: "/docs" }, { label: "Contact", href: "/contact" }].map((item, i) => (
@@ -123,9 +123,10 @@ export function Header() {
                   <Link
                     href={item.href}
                     onClick={() => setOpen(false)}
-                    className="display flex items-center border-b border-line py-5 text-[2rem]"
+                    className="display flex items-center justify-between border-b border-line py-5 text-[2rem]"
                   >
                     {item.label}
+                    <span className="label text-dim">0{i + 1}</span>
                   </Link>
                 </motion.div>
               ))}

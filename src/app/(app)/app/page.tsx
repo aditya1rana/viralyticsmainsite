@@ -41,17 +41,17 @@ export default async function AppHome() {
       <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <SplitStat label="Total views" total={d.totalViews} parts={{ approved: d.approvedViews, pending: d.pendingViews, rejected: d.rejectedViews }} href="/app/clips" />
         <SplitStat label="Clips submitted" total={d.submissions} parts={{ approved: d.approved, pending: d.pending, rejected: d.rejected }} format={whole} href="/app/clips" />
-        <Link href="/app/payouts" className="group flex flex-col rounded-[22px] border border-line bg-panel p-5 transition-colors hover:border-line-2 sm:col-span-2 xl:col-span-1">
+        <Link href="/app/payouts" className="group flex flex-col rounded-[22px] bg-panel p-5 ring-1 ring-line transition-shadow hover:ring-line-2 sm:col-span-2 xl:col-span-1">
           <p className="text-[0.9375rem] text-mute">Earned in the last 7 days</p>
-          <p className="display mt-2 text-[2.1rem] leading-none tabular-nums text-go">{money(d.week, "USD", { cents: true })}</p>
-          <p className="mt-auto pt-4 text-[0.9rem] text-mute">
-            <span className="tabular-nums text-bone">{money(d.today, "USD", { cents: true })}</span> today
+          <p className="display mt-2 text-[2.2rem] leading-none tabular-nums text-bone">{money(d.week, "USD", { cents: true })}</p>
+          <p className="mt-auto pt-5 text-[0.85rem] text-mute">
+            <span className="tabular-nums text-bone">{money(d.today, "USD", { cents: true })}</span> of it today
           </p>
         </Link>
       </div>
 
       {setup < steps.length && (
-        <section className="mt-6 rounded-[22px] border border-line bg-panel p-5 sm:p-6" aria-labelledby="setup-title">
+        <section className="mt-4 rounded-[22px] bg-panel p-5 ring-1 ring-line sm:p-6" aria-labelledby="setup-title">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 id="setup-title" className="font-medium text-bone">
               Get set up
@@ -63,13 +63,13 @@ export default async function AppHome() {
           <ol className="mt-4 grid gap-2 md:grid-cols-3">
             {steps.map((s, i) => (
               <li key={s.t}>
-                <Link href={s.href} className="flex h-full items-start gap-3.5 rounded-2xl border border-line p-4 transition-colors hover:border-line-2 hover:bg-bone/[0.02]">
-                  <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full border text-[0.9rem] ${s.done ? "border-go bg-go/10 text-go" : "border-line-2 text-mute"}`}>
-                    {s.done ? <Check className="h-4 w-4" aria-label="Done" /> : i + 1}
+                <Link href={s.href} className={`flex h-full items-start gap-3.5 rounded-2xl p-4 transition-colors ${s.done ? "bg-transparent" : "bg-panel-2 hover:bg-panel-3"}`}>
+                  <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-[0.85rem] tabular-nums ${s.done ? "bg-bone/[0.06] text-mute" : "bg-signal text-ink"}`}>
+                    {s.done ? <Check className="h-3.5 w-3.5" aria-label="Done" /> : i + 1}
                   </span>
                   <span>
-                    <span className={`block ${s.done ? "text-mute line-through" : "text-bone"}`}>{s.t}</span>
-                    <span className="mt-0.5 block text-[0.875rem] text-dim">{s.note}</span>
+                    <span className={`block ${s.done ? "text-mute" : "text-bone"}`}>{s.t}</span>
+                    <span className="mt-0.5 block text-[0.875rem] text-dim">{s.done ? "Done" : s.note}</span>
                   </span>
                 </Link>
               </li>

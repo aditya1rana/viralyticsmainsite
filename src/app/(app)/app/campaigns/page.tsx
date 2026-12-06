@@ -32,7 +32,7 @@ function JoinStatus({ c }: { c: MyCampaign }) {
 
 function Row({ c }: { c: MyCampaign }) {
   const numbers = [
-    { l: "Earned", v: money(c.estimated, c.currency, { cents: true }), hot: c.estimated > 0 },
+    { l: "Earned", v: money(c.estimated, c.currency, { cents: true }) },
     { l: "Views", v: compact(c.views) },
     { l: "Clips", v: whole(c.clips), note: c.pendingClips ? `${c.pendingClips} in review` : `${c.approvedClips} approved` },
   ];
@@ -66,7 +66,7 @@ function Row({ c }: { c: MyCampaign }) {
           {numbers.map((n) => (
             <div key={n.l} className="rounded-2xl bg-ink/60 p-3.5">
               <dt className="text-[0.8rem] text-mute">{n.l}</dt>
-              <dd className={`display mt-1 text-[1.25rem] leading-none ${n.hot ? "text-go" : "text-bone"}`}>{n.v}</dd>
+              <dd className={`display mt-1 text-[1.25rem] leading-none tabular-nums text-bone`}>{n.v}</dd>
               {n.note && <dd className="mt-1 text-[0.75rem] text-dim">{n.note}</dd>}
             </div>
           ))}

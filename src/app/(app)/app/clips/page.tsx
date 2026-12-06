@@ -1,11 +1,10 @@
 import Link from "next/link";
-import { CircleCheck, CircleX, Clock3, ExternalLink } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { requireViewer } from "@/lib/server/auth";
 import { mySubmissions, submittableCampaigns } from "@/lib/server/clipper";
 import { PageTitle, Panel, Pager } from "@/components/app/Shell";
 import { SubmitClipForm } from "@/components/app/CampaignForms";
 import { MemberNotice } from "@/components/app/MemberNotice";
-import { ClipThumb } from "@/components/app/ClipThumb";
 import { PlatformGlyph } from "@/components/earn/bits";
 import { compact, money, shortDate } from "@/lib/format";
 
@@ -21,12 +20,12 @@ const TABS = [
   ["REJECTED", "Rejected"],
 ] as const;
 
-// Solid chips: they sit on top of thumbnails, where tinted ones disappear. Icon and word carry the state.
+// A dot beside the word: the word carries the state, the dot lets a grid of clips be scanned.
 const STATUS = {
-  APPROVED: { label: "Approved", icon: CircleCheck, cls: "bg-go text-ink" },
-  PENDING: { label: "In review", icon: Clock3, cls: "bg-flare text-ink" },
-  FLAGGED: { label: "In review", icon: Clock3, cls: "bg-flare text-ink" },
-  REJECTED: { label: "Rejected", icon: CircleX, cls: "bg-[#ff7a5c] text-ink" },
+  APPROVED: { label: "Approved", dot: "bg-go" },
+  PENDING: { label: "In review", dot: "bg-flare" },
+  FLAGGED: { label: "In review", dot: "bg-flare" },
+  REJECTED: { label: "Rejected", dot: "bg-[#ef7a62]" },
 } as const;
 
 const host = (url: string) => url.replace(/^https?:\/\/(www\.|m\.)?/, "").replace(/\/$/, "");
@@ -68,7 +67,6 @@ export default async function ClipsPage({ searchParams }: PageProps<"/app/clips"
             <ul className="grid grid-cols-2 gap-x-4 gap-y-7 md:grid-cols-3 2xl:grid-cols-4">
               {data.rows.map((s) => {
                 const st = STATUS[s.status as keyof typeof STATUS] ?? STATUS.PENDING;
-                const Icon = st.icon;
                 const est = s.status === "APPROVED" ? (s.viewsCount / 1000) * Number(s.campaign.cpmRate ?? 0) + Number(s.campaign.payPerApproved ?? 0) : null;
                 const min = s.campaign.minViewsPerVideo ?? 0;
                 return (
@@ -77,28 +75,24 @@ export default async function ClipsPage({ searchParams }: PageProps<"/app/clips"
                       href={s.originalUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="group relative block aspect-[9/16] overflow-hidden rounded-[18px] bg-panel-2 ring-1 ring-line transition-shadow hover:ring-bone/25"
+                      className="group flex aspect-[4/5] flex-col justify-between rounded-[18px] bg-panel p-4 ring-1 ring-line transition-[box-shadow,background-color] hover:bg-panel-2 hover:ring-line-2"
                       aria-label={`Open clip ${s.shortId}`}
                     >
-                      <ClipThumb src={s.thumbnailUrl} />
-                      <span aria-hidden className="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(8,8,10,.55),transparent_28%,transparent_52%,rgba(8,8,10,.92))]" />
-                      <span className="absolute inset-x-3 top-3 flex items-center justify-between gap-2">
-                        <span className="grid h-8 w-8 place-items-center rounded-full bg-ink/60 text-bone backdrop-blur-md">
-                          <PlatformGlyph platform={s.platform} />
-                        </span>
-                        <span className={`inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[0.8rem] font-medium ${st.cls}`}>
-                          <Icon className="h-3.5 w-3.5" aria-hidden />
+                      <span className="flex items-center justify-between gap-2 text-mute">
+                        <PlatformGlyph platform={s.platform} />
+                        <ArrowUpRight className="h-4 w-4 opacity-0 transition-opacity group-hover:opacity-100" aria-hidden />
+                      </span>
+                      <span>
+                        <span className="display block text-[clamp(1.9rem,2.8vw,2.5rem)] leading-none tabular-nums text-bone">{compact(s.viewsCount)}</span>
+                        <span className="mt-1.5 block text-[0.85rem] text-mute">views</span>
+                      </span>
+                      <span className="flex items-center justify-between gap-2 border-t border-line pt-3 text-[0.85rem]">
+                        <span className="inline-flex items-center gap-1.5 text-mute">
+                          <span className={`h-2 w-2 rounded-full ${st.dot}`} aria-hidden />
                           {st.label}
                         </span>
+                        {est != null && <span className="tabular-nums text-bone">{money(est, s.campaign.currency, { cents: est < 100 })}</span>}
                       </span>
-                      <span className="absolute inset-x-3.5 bottom-3.5">
-                        <span className="display block text-[clamp(1.7rem,2.6vw,2.3rem)] leading-none text-bone">{compact(s.viewsCount)}</span>
-                        <span className="mt-1 flex items-center justify-between gap-2 text-[0.85rem] text-bone/70">
-                          views
-                          {est != null && <span className="font-medium tabular-nums text-go">{money(est, s.campaign.currency, { cents: est < 100 })}</span>}
-                        </span>
-                      </span>
-                      <ExternalLink className="absolute right-3.5 top-14 h-4 w-4 text-bone opacity-0 transition-opacity group-hover:opacity-100" aria-hidden />
                     </a>
                     <Link href={`/app/campaigns/${s.campaign.id}/submit`} className="mt-2.5 block truncate text-[0.9375rem] font-medium text-bone hover:text-signal">
                       {s.campaign.name}

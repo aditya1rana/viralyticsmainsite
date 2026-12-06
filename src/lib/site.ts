@@ -6,6 +6,11 @@ export const site = {
   url: "https://www.viralytics.online",
   // The clipper side (earn page, dashboard, admin, sign-in) lives on its own subdomain.
   earnUrl: "https://earn.viralytics.online",
+  // Each brand address has a matching clipper address: the live domains, and the vercel.app pair
+  // used before the domain is connected. The proxy routes between the two halves of a pair.
+  hostPairs: [
+    { brand: ["www.viralytics.online", "viralytics.online"], earn: "earn.viralytics.online" },
+  ],
   tagline: "Your content. Everywhere.",
   description:
     "Viralytics turns long-form video into short-form clips and distributes them through a network of 1,000+ clippers across Instagram Reels, TikTok and YouTube Shorts.",
@@ -30,6 +35,9 @@ export type NavItem = { label: string; href: string; description?: string };
 
 export const primaryNav: NavItem[] = [
   { label: "Services", href: "/services" },
+  { label: "Campaigns", href: "/campaigns" },
+  { label: "Solutions", href: "/solutions" },
+  { label: "Reels", href: "/work" },
   { label: "Results", href: "/case-studies" },
   { label: "About", href: "/about" },
 ];

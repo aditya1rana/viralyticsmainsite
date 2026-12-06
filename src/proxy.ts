@@ -3,17 +3,22 @@ import { isAdminId } from "@/lib/server/env";
 import { SESSION_COOKIE, userIdFromSessionToken } from "@/lib/server/sessionToken";
 import { site } from "@/lib/site";
 
-const BRAND = new URL(site.url);
-const EARN = new URL(site.earnUrl);
-// The brand site answers on the bare domain and www; the clipper side only on its subdomain.
-const BRAND_HOSTS = new Set([BRAND.hostname, BRAND.hostname.replace(/^www\./, "")]);
+// host -> its role and the origin of the other half of its pair. The first brand host of a pair is
+// where the clipper side sends brand pages.
+type Route = { role: "brand" | "earn"; other: string };
+const ROUTES = new Map<string, Route>();
+for (const pair of site.hostPairs) {
+  for (const host of pair.brand) ROUTES.set(host, { role: "brand", other: `https://${pair.earn}` });
+  ROUTES.set(pair.earn, { role: "earn", other: `https://${pair.brand[0]}` });
+}
 
 /** Paths that belong to the clipper side: the earn page, dashboard, admin, sign-in and its API. */
 const isClipperPath = (path: string) => /^\/(earn|app|admin|login)(\/|$)/.test(path) || path.startsWith("/api/auth/");
 
 /**
- * Splits one deployment across two addresses: brands get viralytics.online, clippers get
- * earn.viralytics.online. Any other host (vercel.app, previews, localhost) serves everything as is.
+ * Splits one deployment across the address pairs in site.hostPairs: brands get viralytics.online
+ * (or viralyticsmainsite.vercel.app), clippers get earn.viralytics.online (or
+ * viralytics-earn.vercel.app). Any other host (previews, localhost) serves everything as is.
  * Then gates /admin: anything without the admin's signed session gets the site's 404 before admin
  * code runs. Pages, the layout and every server action still check on their own.
  */
@@ -22,12 +27,13 @@ export async function proxy(req: NextRequest) {
   const path = req.nextUrl.pathname;
   const search = req.nextUrl.search;
 
-  if (BRAND_HOSTS.has(host) && isClipperPath(path)) {
-    return NextResponse.redirect(new URL((path === "/earn" ? "/" : path) + search, EARN), 308);
+  const route = ROUTES.get(host);
+  if (route?.role === "brand" && isClipperPath(path)) {
+    return NextResponse.redirect(new URL((path === "/earn" ? "/" : path) + search, route.other), 308);
   }
-  if (host === EARN.hostname) {
+  if (route?.role === "earn") {
     if (path === "/") return NextResponse.rewrite(new URL("/earn" + search, req.url));
-    if (!isClipperPath(path) && !path.startsWith("/api/")) return NextResponse.redirect(new URL(path + search, BRAND), 308);
+    if (!isClipperPath(path) && !path.startsWith("/api/")) return NextResponse.redirect(new URL(path + search, route.other), 308);
   }
 
   if (path === "/admin" || path.startsWith("/admin/")) {

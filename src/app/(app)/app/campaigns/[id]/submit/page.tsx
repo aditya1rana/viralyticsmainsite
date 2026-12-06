@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ChevronRight, CircleCheck, CircleX, Clock3, ExternalLink } from "lucide-react";
+import { ChevronRight, ExternalLink } from "lucide-react";
 import { requireViewer } from "@/lib/server/auth";
 import { getPublicCampaign, type CampaignDetail } from "@/lib/server/campaigns";
 import { campaignStats, hasJoined, type MyCampaignStats } from "@/lib/server/clipper";
@@ -43,9 +43,9 @@ function Tile({ label, value, note, tone = "text-bone" }: { label: string; value
 }
 
 const CHIPS = [
-  { key: "approved", icon: CircleCheck, cls: "bg-go/10 text-go", word: "approved" },
-  { key: "pending", icon: Clock3, cls: "bg-flare/10 text-flare", word: "in review" },
-  { key: "rejected", icon: CircleX, cls: "bg-blood/15 text-[#ff7a5c]", word: "rejected" },
+  { key: "approved", dot: "bg-go", word: "approved" },
+  { key: "pending", dot: "bg-flare", word: "in review" },
+  { key: "rejected", dot: "bg-[#ef7a62]", word: "rejected" },
 ] as const;
 
 function Totals({ c, m }: { c: CampaignDetail; m: MyCampaignStats }) {
@@ -53,7 +53,7 @@ function Totals({ c, m }: { c: CampaignDetail; m: MyCampaignStats }) {
   return (
     <>
       <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 2xl:grid-cols-4">
-        <Tile label="Estimated earnings" value={money(m.estimated, c.currency, { cents: true })} tone="text-go" note={m.paid > 0 ? `${money(m.paid, c.currency, { cents: true })} paid out so far` : "From your approved views"} />
+        <Tile label="Estimated earnings" value={money(m.estimated, c.currency, { cents: true })} note={m.paid > 0 ? `${money(m.paid, c.currency, { cents: true })} paid out so far` : "From your approved views"} />
         <Tile label="Approved views" value={compact(m.approvedViews)} note={m.pendingViews > 0 ? `${compact(m.pendingViews)} more on clips in review` : `${compact(m.views)} views on all your clips`} />
         <div className="rounded-[20px] border border-line bg-panel p-5">
           <dt className="text-[0.9375rem] text-mute">Clips submitted</dt>
@@ -62,12 +62,11 @@ function Totals({ c, m }: { c: CampaignDetail; m: MyCampaignStats }) {
             {c.maxSubmissionsPerUser ? <span className="ml-1.5 text-[1rem] text-dim">of {c.maxSubmissionsPerUser}</span> : null}
           </dd>
           <dd>
-            <ul className="mt-3 flex flex-wrap gap-1.5">
-              {CHIPS.map(({ key, icon: Icon, cls, word }) => (
-                <li key={key} title={`${m[key]} ${word}`} className={`inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-[0.85rem] tabular-nums ${cls}`}>
-                  <Icon className="h-3.5 w-3.5" aria-hidden />
-                  {m[key]}
-                  <span className="sr-only">{word}</span>
+            <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[0.85rem] text-mute">
+              {CHIPS.map(({ key, dot, word }) => (
+                <li key={key} className="inline-flex items-center gap-1.5">
+                  <span className={`h-2 w-2 rounded-full ${dot}`} aria-hidden />
+                  <span className="tabular-nums text-bone">{m[key]}</span> {word}
                 </li>
               ))}
             </ul>
@@ -97,8 +96,8 @@ function ViewsNote({ c, views, status }: { c: CampaignDetail; views: number; sta
   const min = c.limits.minViewsForPayout ?? 0;
   if (min > 0 && views < min) {
     return (
-      <span className="inline-flex items-center gap-1 text-[0.8rem] text-mute">
-        <Clock3 className="h-3.5 w-3.5" aria-hidden /> {compact(min - views)} views to the {compact(min)} minimum
+      <span className="text-[0.8rem] text-mute">
+        {compact(min - views)} views to the {compact(min)} minimum
       </span>
     );
   }
@@ -107,9 +106,7 @@ function ViewsNote({ c, views, status }: { c: CampaignDetail; views: number; sta
   }
   if (min > 0) {
     return (
-      <span className="inline-flex items-center gap-1 text-[0.8rem] text-go">
-        <CircleCheck className="h-3.5 w-3.5" aria-hidden /> Minimum reached
-      </span>
+      <span className="text-[0.8rem] text-mute">Minimum reached</span>
     );
   }
   return null;

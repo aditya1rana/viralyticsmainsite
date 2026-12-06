@@ -40,7 +40,7 @@ export default async function Profile() {
       </ProfileCard>
 
       <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-12">
-        <section className="vx-money rounded-[22px] border border-line p-5 sm:p-6 xl:col-span-8">
+        <section className="rounded-[22px] bg-panel p-5 ring-1 ring-line sm:p-6 xl:col-span-8">
           <div className="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-5">
             <div>
               <h2 className="text-[1.1rem] font-medium text-bone">Your earnings</h2>
@@ -51,7 +51,7 @@ export default async function Profile() {
             </Link>
           </div>
           <p className="mt-5 text-[0.9375rem] text-mute">Not paid yet</p>
-          <p className="display mt-1 text-[clamp(2.6rem,5vw,3.6rem)] leading-none tabular-nums text-go">{money(d.unpaid, "USD", { cents: true })}</p>
+          <p className="display mt-1 text-[clamp(2.6rem,5vw,3.6rem)] leading-none tabular-nums text-bone">{money(d.unpaid, "USD", { cents: true })}</p>
           <dl className="mt-6 grid grid-cols-3 gap-3">
             {earnings.map((e) => (
               <div key={e.l}>

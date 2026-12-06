@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { Wallet } from "lucide-react";
 import { getViewer } from "@/lib/server/auth";
 import { dashboard } from "@/lib/server/clipper";
 import { Avatar } from "@/components/earn/bits";
@@ -17,9 +16,8 @@ async function EarningsChip() {
       className="inline-flex h-10 items-center gap-2 rounded-full border border-line-2 px-4 text-[0.9375rem] text-bone transition-colors hover:border-bone/30"
       title="Estimated earnings not paid out yet"
     >
-      <Wallet className="h-4 w-4 text-go" strokeWidth={1.8} aria-hidden />
+      <span className="text-mute">Unpaid</span>
       <span className="tabular-nums">{money(d.unpaid, "USD", { cents: true })}</span>
-      <span className="sr-only">unpaid earnings</span>
     </Link>
   );
 }
