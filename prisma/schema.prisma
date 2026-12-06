@@ -243,6 +243,7 @@ model User {
   promoOffersSubmitted PromoOffer[]
   socialAccounts       SocialAccount[]
   campaignApplications CampaignApplication[]
+  webLogins            WebLogin[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -946,4 +947,30 @@ model CampaignApplicationAccount {
 
   @@unique([applicationId, accountId])
   @@index([accountId])
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+//  WEBSITE SIGN-INS
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+/// One sign-in to the website with Discord, and the sign-in cookie it set. The website writes these;
+/// the bot doesn't use them.
+model WebLogin {
+  id        String    @id @default(cuid())
+  userId    String
+  host      String // the address they signed in on
+  browser   String?
+  os        String?
+  device    String? // Desktop, Mobile or Tablet
+  country   String? // two-letter code from the host's location header
+  expiresAt DateTime // when the sign-in cookie stops working
+  endedAt   DateTime? // when the cookie stopped counting: signed out, or signed in again on that browser
+  endReason String? // "signout" or "replaced"
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([createdAt])
 }

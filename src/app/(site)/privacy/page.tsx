@@ -73,6 +73,11 @@ export default function PrivacyPage() {
         Like most websites, our hosting provider records standard technical logs (such as IP address, browser type and
         pages requested) to operate and secure the site. We do not use analytics, advertising or tracking cookies.
       </p>
+      <p>
+        When you sign in with Discord, we record when you signed in and out, the site address, your browser, device type
+        and system, and the country your connection comes from. We use this to keep accounts secure and to see how the
+        site is used. We don&apos;t store your IP address with it.
+      </p>
 
       <h2 id="use">How we use it</h2>
       <ul>

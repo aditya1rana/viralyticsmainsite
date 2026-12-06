@@ -30,6 +30,11 @@ export default function CookiesPage() {
         pixels. If we ever add cookies that aren&apos;t strictly necessary, we&apos;ll update this policy and ask for
         your consent first where the law requires it.
       </p>
+      <p>
+        If you sign in with Discord, we set two cookies that are strictly necessary for that: <code>vx_session</code>{" "}
+        keeps you signed in for 30 days or until you sign out, and <code>vx_oauth</code> lasts 10 minutes while a
+        sign-in finishes, to check it was started from your browser. Neither is used for tracking.
+      </p>
 
       <h2 id="third-party">Third-party pages</h2>
       <p>

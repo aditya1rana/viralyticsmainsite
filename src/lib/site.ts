@@ -32,7 +32,7 @@ export const site = {
   discordUrl: "https://discord.com/invite/gCgdjB86RP",
   discordInviteCode: "gCgdjB86RP",
   // Last time the legal and policy pages were materially revised.
-  policyUpdated: "14 November 2026",
+  policyUpdated: "7 December 2026",
 } as const;
 
 export type NavItem = { label: string; href: string; description?: string };

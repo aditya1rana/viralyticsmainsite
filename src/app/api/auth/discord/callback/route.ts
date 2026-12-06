@@ -66,7 +66,7 @@ export async function GET(req: NextRequest) {
     });
   }
 
-  await startSession(me.id);
+  await startSession(me.id, req.headers);
   const res = NextResponse.redirect(new URL(safeNext(saved.next), req.url));
   res.cookies.delete({ name: "vx_oauth", path: "/api/auth" });
   return res;

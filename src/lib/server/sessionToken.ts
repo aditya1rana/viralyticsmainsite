@@ -12,7 +12,8 @@ export const SESSION_COOKIE = "vx_session";
  */
 const ADMIN_SESSION_SECONDS = 24 * 60 * 60;
 
-export type SessionClaims = { userId: string; issuedAt: number };
+/** `loginId` names the sign-in record for this cookie; cookies from before sign-ins were recorded have none. */
+export type SessionClaims = { userId: string; issuedAt: number; loginId: string | null };
 
 export function sessionSecret() {
   const value = String(process.env.SESSION_SECRET ?? "");
@@ -26,7 +27,7 @@ export async function readSessionToken(token: string | undefined): Promise<Sessi
   try {
     const { payload } = await jwtVerify(token, sessionSecret(), { algorithms: ["HS256"] });
     if (typeof payload.sub !== "string" || !/^\d{5,25}$/.test(payload.sub) || typeof payload.iat !== "number") return null;
-    return { userId: payload.sub, issuedAt: payload.iat };
+    return { userId: payload.sub, issuedAt: payload.iat, loginId: typeof payload.jti === "string" ? payload.jti : null };
   } catch {
     return null;
   }

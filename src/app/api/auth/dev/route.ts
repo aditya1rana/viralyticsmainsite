@@ -9,6 +9,6 @@ export async function GET(req: NextRequest) {
   const id = req.nextUrl.searchParams.get("as") ?? "";
   const user = await db.user.findUnique({ where: { id } });
   if (!user) return new NextResponse("No seeded user with that id.", { status: 404 });
-  await startSession(user.id);
+  await startSession(user.id, req.headers);
   return NextResponse.redirect(new URL(safeNext(req.nextUrl.searchParams.get("next")), req.url));
 }
