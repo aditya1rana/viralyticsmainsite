@@ -1,6 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { isAdminId } from "@/lib/server/env";
-import { SESSION_COOKIE, userIdFromSessionToken } from "@/lib/server/sessionToken";
+import { adminAccess, adminSignInPath, readSessionToken, SESSION_COOKIE } from "@/lib/server/sessionToken";
 import { site } from "@/lib/site";
 
 // host -> its role and the origin of the other half of its pair. The first brand host of a pair is
@@ -20,7 +19,8 @@ const isClipperPath = (path: string) => /^\/(earn|app|admin|login)(\/|$)/.test(p
  * (or viralyticsmainsite.vercel.app), clippers get earn.viralytics.online (or
  * viralytics-earn.vercel.app). Any other host (previews, localhost) serves everything as is.
  * Then gates /admin: anything without the admin's signed session gets the site's 404 before admin
- * code runs. Pages, the layout and every server action still check on their own.
+ * code runs, and the admin's sign-in older than a day goes back through Discord. Pages, the layout
+ * and every server action still check on their own.
  */
 export async function proxy(req: NextRequest) {
   const host = (req.headers.get("host") ?? "").split(":")[0].toLowerCase();
@@ -37,8 +37,9 @@ export async function proxy(req: NextRequest) {
   }
 
   if (path === "/admin" || path.startsWith("/admin/")) {
-    const userId = await userIdFromSessionToken(req.cookies.get(SESSION_COOKIE)?.value);
-    if (!isAdminId(userId)) return NextResponse.rewrite(new URL("/not-found-admin", req.url), { status: 404 });
+    const access = adminAccess(await readSessionToken(req.cookies.get(SESSION_COOKIE)?.value));
+    if (access === "stale") return NextResponse.redirect(new URL(adminSignInPath(path + search), req.url));
+    if (access !== "admin") return NextResponse.rewrite(new URL("/not-found-admin", req.url), { status: 404 });
     const res = NextResponse.next();
     res.headers.set("X-Robots-Tag", "noindex, nofollow");
     res.headers.set("Cache-Control", "private, no-store");

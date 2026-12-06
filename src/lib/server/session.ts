@@ -2,16 +2,17 @@ import "server-only";
 import { cookies } from "next/headers";
 import { connection } from "next/server";
 import { SignJWT } from "jose";
-import { SESSION_COOKIE as COOKIE, sessionSecret as secret, userIdFromSessionToken } from "./sessionToken";
+import { SESSION_COOKIE as COOKIE, readSessionToken, sessionSecret as secret, type SessionClaims } from "./sessionToken";
 
 const MAX_AGE = 60 * 60 * 24 * 30; // 30 days
 
-export async function readSessionUserId(): Promise<string | null> {
+/** Who is signed in and when they signed in, from the session cookie. */
+export async function readSession(): Promise<SessionClaims | null> {
   const token = (await cookies()).get(COOKIE)?.value;
   if (!token) return null;
   // Checking expiry reads the clock, so this must run per request, never in a prerender.
   await connection();
-  return userIdFromSessionToken(token);
+  return readSessionToken(token);
 }
 
 export async function startSession(userId: string) {

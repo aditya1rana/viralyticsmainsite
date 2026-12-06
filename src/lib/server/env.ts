@@ -6,12 +6,15 @@ const read = (key: string) => String(process.env[key] ?? "").trim();
 export const guildId = () => read("DISCORD_GUILD_ID") || "1520755756800933938";
 
 /**
- * The one Discord account with admin access (Aditya). Pinned in code on purpose: no environment
- * setting, database row or request can add another admin. Changing it takes a deploy.
+ * The Discord accounts with admin access. Pinned in code on purpose: no environment setting,
+ * database row or request can add an admin. To allow someone, add their Discord user id here and
+ * deploy; to remove them, delete the line and deploy.
  */
-const ADMIN_DISCORD_ID = "553199687407239228";
+const ADMIN_DISCORD_IDS: ReadonlySet<string> = new Set([
+  "553199687407239228", // Aditya
+]);
 
-export const isAdminId = (userId: string | null | undefined) => userId === ADMIN_DISCORD_ID;
+export const isAdminId = (userId: string | null | undefined) => typeof userId === "string" && ADMIN_DISCORD_IDS.has(userId);
 
 export const discordOAuth = () => ({
   clientId: read("DISCORD_CLIENT_ID"),
