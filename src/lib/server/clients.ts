@@ -130,14 +130,38 @@ export async function signInClient(username: string, password: string) {
   // Same message whether the name or the password is wrong.
   if (!c || !passwordMatches(password, c.passwordHash)) throw new UserError("That username and password don't match.");
   if (!c.isActive) throw new UserError("This account is switched off. Ask your Viralytics contact to turn it back on.");
-  const token = await new SignJWT({ ph: fingerprint(c.passwordHash), k: "client" })
+  await setClientCookie(c.id, c.passwordHash);
+  await db.clientUser.update({ where: { id: c.id }, data: { lastLoginAt: new Date() } });
+}
+
+async function setClientCookie(id: string, passwordHash: string) {
+  const token = await new SignJWT({ ph: fingerprint(passwordHash), k: "client" })
     .setProtectedHeader({ alg: "HS256" })
-    .setSubject(c.id)
+    .setSubject(id)
     .setIssuedAt()
     .setExpirationTime(`${MAX_AGE}s`)
     .sign(sessionSecret());
   (await cookies()).set(CLIENT_COOKIE, token, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: MAX_AGE });
-  await db.clientUser.update({ where: { id: c.id }, data: { lastLoginAt: new Date() } });
+}
+
+/**
+ * Keeps an active client signed in: once their cookie is a day old, reissues it for another week,
+ * but only while the account is still on and the password unchanged.
+ */
+export async function renewClientSession() {
+  const token = (await cookies()).get(CLIENT_COOKIE)?.value;
+  if (!token) return false;
+  try {
+    const { payload } = await jwtVerify(token, sessionSecret(), { algorithms: ["HS256"] });
+    if (payload.k !== "client" || typeof payload.sub !== "string" || typeof payload.iat !== "number") return false;
+    if (Date.now() / 1000 - payload.iat < 60 * 60 * 24) return false;
+    const c = await db.clientUser.findUnique({ where: { id: payload.sub }, select: { id: true, isActive: true, passwordHash: true } });
+    if (!c || !c.isActive || payload.ph !== fingerprint(c.passwordHash)) return false;
+    await setClientCookie(c.id, c.passwordHash);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export async function signOutClient() {

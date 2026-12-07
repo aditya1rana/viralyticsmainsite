@@ -1,6 +1,7 @@
 import { requireViewer } from "@/lib/server/auth";
 import Link from "next/link";
-import { dashboard, myPayouts } from "@/lib/server/clipper";
+import { dashboard, myPayouts, MIN_PAYOUT_REQUEST, payoutRequestState } from "@/lib/server/clipper";
+import { PayoutRequest } from "@/components/app/PayoutRequest";
 import { PageTitle, Panel, Stat } from "@/components/app/Shell";
 import { StatusPill } from "@/components/earn/bits";
 import { compact, money, shortDate, whole } from "@/lib/format";
@@ -12,17 +13,20 @@ export const metadata = { title: "Earnings" };
 
 export default async function PayoutsPage() {
   const viewer = await requireViewer("/app/payouts");
-  const [rows, d] = await Promise.all([myPayouts(viewer.id), dashboard(viewer.id)]);
+  const [rows, d, request] = await Promise.all([myPayouts(viewer.id), dashboard(viewer.id), payoutRequestState(viewer.id)]);
   const byCampaign = d.earnings.toSorted((a, b) => b.estimated - a.estimated);
   return (
     <>
-      <PageTitle title="Earnings" sub="What your approved clips have earned, and the payouts the team has sent. Questions about a payout go to a support ticket in Discord." />
+      <PageTitle title="Earnings" sub="What your approved clips have earned, and the payouts the team has sent. Request your unpaid balance below; questions about a payout go to a support ticket in Discord." />
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Total earned" value={money(d.estimated, "USD", { cents: true })} hint="Approved views at each campaign's rate" />
         <Stat label="Not paid yet" value={money(d.unpaid, "USD", { cents: true })} />
         <Stat label="On the way" value={money(d.owed, "USD", { cents: true })} hint="Pending and processing payouts" />
         <Stat label="Paid out" value={money(d.paid, "USD", { cents: true })} hint={`${rows.length} payout${rows.length === 1 ? "" : "s"}`} />
       </div>
+      <Panel title="Get paid" className="mb-6">
+        <PayoutRequest unpaid={request.unpaid} min={MIN_PAYOUT_REQUEST} waiting={request.waiting} lastMethod={request.lastMethod} />
+      </Panel>
       <Panel title="By campaign" pad={false} className="mb-6">
         {byCampaign.length ? (
           <div className="overflow-x-auto">

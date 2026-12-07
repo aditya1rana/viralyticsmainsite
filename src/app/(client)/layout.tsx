@@ -6,6 +6,7 @@ import { PageSkeleton } from "@/components/app/PageSkeleton";
 import { getClientViewer } from "@/lib/server/clients";
 import { clientSignOutAction } from "@/app/actions/bot";
 import { clipperType } from "@/app/clipperFonts";
+import { KeepSignedIn } from "@/components/app/KeepSignedIn";
 
 export const metadata: Metadata = { title: { default: "Client reports", template: "%s · Viralytics clients" }, robots: { index: false, follow: false } };
 // Per-client pages: they render on request.
@@ -41,6 +42,7 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
           </Suspense>
         </div>
       </header>
+      <KeepSignedIn />
       <main id="main" className="mx-auto w-full max-w-[1320px] flex-1 px-4 pb-20 pt-8 sm:px-6 lg:px-10 lg:pt-12">
         <Suspense fallback={<PageSkeleton />}>{children}</Suspense>
       </main>

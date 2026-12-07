@@ -17,6 +17,9 @@ const ADMIN_DISCORD_IDS: ReadonlySet<string> = new Set([
 
 export const isAdminId = (userId: string | null | undefined) => typeof userId === "string" && ADMIN_DISCORD_IDS.has(userId);
 
+/** Every admin's Discord id, for notifications. */
+export const adminIds = () => ADMIN_DISCORD_IDS;
+
 export const discordOAuth = () => ({
   clientId: read("DISCORD_CLIENT_ID"),
   clientSecret: read("DISCORD_CLIENT_SECRET"),

@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { db } from "./db";
 import { guildId } from "./env";
 import { readSession } from "./session";
+import { loginEnded } from "./logins";
 import { adminAccess, adminSignInPath, type AdminAccess } from "./sessionToken";
 
 export type Viewer = {
@@ -25,11 +26,12 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
   if (!session) return null;
   const { userId } = session;
   const access = adminAccess(session);
-  const [user, member] = await Promise.all([
+  const [user, member, ended] = await Promise.all([
     db.user.findUnique({ where: { id: userId }, select: { id: true, username: true, globalName: true, avatarUrl: true } }),
     db.member.findUnique({ where: { guildId_userId: { guildId: guildId(), userId } }, select: { hasLeft: true } }),
+    session.loginId ? loginEnded(session.loginId) : false,
   ]);
-  if (!user) return null;
+  if (!user || ended) return null;
   return {
     id: user.id,
     name: user.globalName || user.username,

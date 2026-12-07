@@ -1,0 +1,141 @@
+import "server-only";
+import { after } from "next/server";
+import { db } from "./db";
+import { COLORS, dmAdmins, logChannels, postToChannel, sendDm } from "./discord";
+import { site } from "@/lib/site";
+import { money } from "@/lib/format";
+
+/**
+ * Discord notifications for things that happen on the website. Each one runs after the response is
+ * sent, so a slow or failing Discord never slows down or breaks the page.
+ */
+const later = (task: () => Promise<unknown>) =>
+  after(async () => {
+    try {
+      await task();
+    } catch (err) {
+      console.warn("[notify]", err);
+    }
+  });
+
+const app = (path: string) => `${site.earnUrl}${path}`;
+
+/** A clip submitted on the website goes to the campaign's log channel, or the bot's submission log. */
+export function clipSubmitted(submissionId: string) {
+  later(async () => {
+    const s = await db.submission.findUnique({
+      where: { id: submissionId },
+      select: { originalUrl: true, platform: true, user: { select: { id: true, username: true, globalName: true } }, campaign: { select: { name: true, logChannelId: true } } },
+    });
+    if (!s) return;
+    const channel = s.campaign.logChannelId || (await logChannels())?.submissionLogChannelId;
+    await postToChannel(channel, {
+      embeds: [
+        {
+          title: "New clip to review",
+          url: app("/admin/clips?status=PENDING"),
+          color: COLORS.signal,
+          description: `<@${s.user.id}> (${s.user.globalName || s.user.username}) submitted a clip on the website.\n${s.originalUrl}`,
+          fields: [{ name: "Campaign", value: s.campaign.name, inline: true }],
+          footer: { text: "Review it in the admin dashboard" },
+        },
+      ],
+    });
+  });
+}
+
+/** Tells each clipper how their clips were reviewed: one DM per person, however many clips. */
+export function clipsReviewed(ids: string[], status: "APPROVED" | "REJECTED" | string, note: string | null | undefined) {
+  if (status !== "APPROVED" && status !== "REJECTED") return;
+  later(async () => {
+    const rows = await db.submission.findMany({
+      where: { id: { in: ids } },
+      select: { userId: true, originalUrl: true, campaign: { select: { name: true } } },
+    });
+    const byUser = Map.groupBy(rows, (r) => r.userId);
+    const ok = status === "APPROVED";
+    await Promise.all(
+      [...byUser].map(([userId, clips]) =>
+        sendDm(userId, {
+          embeds: [
+            {
+              title: ok ? (clips.length === 1 ? "Your clip was approved" : `${clips.length} of your clips were approved`) : clips.length === 1 ? "Your clip wasn't approved" : `${clips.length} of your clips weren't approved`,
+              url: app("/app/clips"),
+              color: ok ? COLORS.good : COLORS.bad,
+              description: [
+                ...clips.slice(0, 10).map((c) => `• ${c.campaign.name}: ${c.originalUrl}`),
+                clips.length > 10 ? `…and ${clips.length - 10} more` : "",
+                !ok && note ? `\nReason: ${note}` : "",
+                ok ? "\nViews on approved clips count toward your earnings." : "",
+              ]
+                .filter(Boolean)
+                .join("\n"),
+              footer: { text: "See all your clips on viralytics.online" },
+            },
+          ],
+        }),
+      ),
+    );
+  });
+}
+
+/** Tells a clipper their payout was sent, or that it failed. */
+export function payoutUpdated(payoutId: string) {
+  later(async () => {
+    const p = await db.payout.findUnique({ where: { id: payoutId }, select: { userId: true, amount: true, currency: true, status: true, transactionId: true } });
+    if (!p || (p.status !== "COMPLETED" && p.status !== "FAILED")) return;
+    const amount = money(Number(p.amount), p.currency, { cents: true });
+    await sendDm(p.userId, {
+      embeds: [
+        {
+          title: p.status === "COMPLETED" ? `Your payout of ${amount} was sent` : `Your payout of ${amount} didn't go through`,
+          url: app("/app/payouts"),
+          color: p.status === "COMPLETED" ? COLORS.good : COLORS.bad,
+          description:
+            p.status === "COMPLETED"
+              ? `${p.transactionId ? `Reference: ${p.transactionId}\n` : ""}Thanks for clipping with Viralytics.`
+              : "Check your payment details on the Earnings page, or open a support ticket in the Discord.",
+        },
+      ],
+    });
+  });
+}
+
+/** Lets the admins know a clipper asked to be paid. */
+export function payoutRequested(payoutId: string) {
+  later(async () => {
+    const p = await db.payout.findUnique({
+      where: { id: payoutId },
+      select: { amount: true, currency: true, paymentMethod: true, user: { select: { id: true, username: true, globalName: true } } },
+    });
+    if (!p) return;
+    await dmAdmins({
+      embeds: [
+        {
+          title: `Payout request: ${money(Number(p.amount), p.currency, { cents: true })}`,
+          url: app("/admin/payouts"),
+          color: COLORS.signal,
+          description: `${p.user.globalName || p.user.username} (<@${p.user.id}>) asked to be paid.\nPay to: ${p.paymentMethod ?? "not given"}`,
+        },
+      ],
+    });
+  });
+}
+
+/** Lets the admins know a brand or visitor sent the contact form. */
+export function inquiryReceived(inquiryId: string) {
+  later(async () => {
+    const i = await db.inquiry.findUnique({ where: { id: inquiryId }, select: { kind: true, name: true, email: true, company: true, message: true } });
+    if (!i) return;
+    await dmAdmins({
+      embeds: [
+        {
+          title: `${i.kind === "support" ? "Support request" : "New inquiry"} from ${i.name}${i.company ? ` (${i.company})` : ""}`,
+          url: app("/admin/inquiries"),
+          color: COLORS.signal,
+          description: `${i.email}\n\n${i.message.slice(0, 1500)}`,
+        },
+      ],
+    });
+  });
+}

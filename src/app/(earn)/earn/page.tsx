@@ -9,26 +9,33 @@ import { PayCalculator } from "@/components/earn/landing/PayCalculator";
 import { ReelStrip } from "@/components/earn/landing/ReelStrip";
 import { StepsPlayer } from "@/components/earn/landing/StepsPlayer";
 import { ViewsToMoney } from "@/components/earn/landing/ViewsToMoney";
+import { earnFaq } from "@/content/faq";
 import { reels } from "@/content/reels";
+import { JsonLd, faqJsonLd } from "@/components/JsonLd";
 import { getViewer } from "@/lib/server/auth";
 import { getLiveCampaigns } from "@/lib/server/campaigns";
 import { site } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "Earn: get paid for clipping",
-  description: "Post clips on your own Instagram, TikTok and YouTube pages and get paid for the views they get.",
+  title: { absolute: "Viralytics Earn: get paid to clip videos for TikTok, Reels and Shorts" },
+  description:
+    "Viralytics Earn is a clipping platform: join paid campaigns, post short clips on your own TikTok, Instagram Reels and YouTube Shorts pages, and get paid for the views. Free to join.",
+  keywords: ["get paid to clip", "clipping jobs", "clipping platform", "paid clipping campaigns", "content clipping", "clipper", "make money clipping", "TikTok clipping", "YouTube Shorts clipping", "Instagram Reels clipping"],
   alternates: { canonical: "/" },
+};
+
+const earnJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: "Viralytics Earn",
+  alternateName: "Viralytics",
+  url: site.earnUrl,
+  description: "A clipping platform where clippers join paid campaigns, post short clips on their own TikTok, Instagram Reels and YouTube Shorts pages, and get paid for the views.",
+  publisher: { "@type": "Organization", name: site.name, url: site.url },
 };
 
 const PLATFORMS: Platform[] = ["instagram", "tiktok", "shorts"];
 
-const faq = [
-  { q: "Who can join?", a: "Anyone in the Viralytics Discord. Some campaigns ask for connected accounts, a minimum follower count or a certain niche; the brief says so up front." },
-  { q: "How is my pay worked out?", a: "Each campaign sets a rate, usually per 1,000 views. Approved views on your clips are multiplied by that rate. Budgets are shared, so when a campaign's budget runs out it stops paying for new views." },
-  { q: "Why do I need a code in my bio?", a: "It proves the page is yours, so nobody can submit your videos. Once your account shows as verified you can take the code out of your bio." },
-  { q: "My Instagram account can't be found.", a: "Instagram only lets us read Creator and Business accounts. Switching is free: Settings, Account type and tools, Switch to professional account." },
-  { q: "When do I get paid?", a: "Payouts are sent by the Viralytics team after a campaign's review window. You can follow every payout in your dashboard." },
-];
 
 function Cta({ size = "md" }: { size?: "md" | "lg" }) {
   return (
@@ -74,6 +81,8 @@ async function LiveNow() {
 export default function EarnPage() {
   return (
     <>
+      <JsonLd data={earnJsonLd} />
+      <JsonLd data={faqJsonLd(earnFaq)} />
       <section className="relative overflow-hidden pb-16 pt-12 sm:pt-20">
         <div aria-hidden className="vx-banner absolute inset-0 -z-10 opacity-40 [mask-image:radial-gradient(ellipse_at_70%_30%,black_10%,transparent_70%)]" />
         <Container>
@@ -138,7 +147,7 @@ export default function EarnPage() {
         <Container className="grid grid-cols-1 gap-10 lg:grid-cols-12">
           <h2 className="display text-[clamp(2rem,4.5vw,3.2rem)] lg:col-span-4">Questions</h2>
           <div className="lg:col-span-8">
-            <Accordion items={faq} defaultOpen={null} />
+            <Accordion items={earnFaq} defaultOpen={null} />
           </div>
         </Container>
       </section>

@@ -3,6 +3,7 @@ import { Prisma, type SubmissionStatus } from "@prisma/client";
 import { db } from "./db";
 import { guildId } from "./env";
 import { UserError } from "./result";
+import { clipsReviewed, payoutUpdated } from "./notify";
 import { statsFor, toDetail } from "./campaigns";
 import { campaignImages } from "./campaignImages";
 import { clipsPerDay } from "./analytics";
@@ -384,6 +385,7 @@ export async function reviewSubmissions(ids: string[], status: SubmissionStatus,
       });
     }
   });
+  clipsReviewed(changing.map((r) => r.id), status, note);
   return changing.length;
 }
 
@@ -670,4 +672,5 @@ export async function setPayoutStatus(id: string, status: "PROCESSING" | "COMPLE
       ...(transactionId ? { transactionId } : {}),
     },
   });
+  payoutUpdated(id);
 }

@@ -5,7 +5,7 @@ import { site } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Cookie policy",
-  description: "Viralytics does not use analytics or advertising cookies.",
+  description: "Viralytics does not use tracking or advertising cookies.",
   alternates: { canonical: "/cookies" },
 };
 
@@ -14,7 +14,7 @@ export default function CookiesPage() {
     <DocPage
       eyebrow="Legal"
       title="Cookie policy"
-      intro="Short version: we don't track you. No analytics, no advertising cookies, no cookie banner needed."
+      intro="Short version: we don't track you. No tracking or advertising cookies, no cookie banner needed."
       updated={site.policyUpdated}
       toc={[
         { id: "our-site", label: "On our site" },
@@ -32,8 +32,14 @@ export default function CookiesPage() {
       </p>
       <p>
         If you sign in with Discord, we set two cookies that are strictly necessary for that: <code>vx_session</code>{" "}
-        keeps you signed in for 30 days or until you sign out, and <code>vx_oauth</code> lasts 10 minutes while a
-        sign-in finishes, to check it was started from your browser. Neither is used for tracking.
+        keeps you signed in until 30 days after your last visit, or until you sign out, and <code>vx_oauth</code> lasts 10 minutes while a
+        sign-in finishes, to check it was started from your browser. Neither is used for tracking. Brand clients who
+        sign in to their reports get <code>vx_client</code>, which keeps them signed in until 7 days after their last visit.
+      </p>
+      <p>
+        We count visits without cookies; the <Link href="/privacy#collect">privacy policy</Link> explains how. In the
+        clipper dashboard your browser also remembers when you last opened a page, so new campaigns and updated clips can
+        be marked. That stays in your browser and is never sent to us.
       </p>
 
       <h2 id="third-party">Third-party pages</h2>

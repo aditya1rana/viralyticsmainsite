@@ -91,3 +91,13 @@ export async function loginsPerDay(days = 30) {
     GROUP BY 1 ORDER BY 1`;
   return fill(rows, days);
 }
+
+/** Website visitors per day: each day's distinct visitor ids. */
+export async function visitorsPerDay(days = 30) {
+  const rows = await db.$queryRaw<{ d: Date; n: bigint }[]>`
+    SELECT date_trunc('day', "createdAt" AT TIME ZONE 'UTC') AS d, COUNT(DISTINCT "visitorId") AS n
+    FROM "PageView"
+    WHERE kind = 'view' AND "createdAt" >= ${windowStart(days)}
+    GROUP BY 1 ORDER BY 1`;
+  return fill(rows, days);
+}

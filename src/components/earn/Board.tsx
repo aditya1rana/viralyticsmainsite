@@ -6,6 +6,8 @@ import type { CampaignCard as Card } from "@/lib/server/campaigns";
 import { PlatformGlyph } from "./bits";
 import { CampaignCard } from "./CampaignCard";
 import type { PlatformKey } from "@/lib/platforms";
+import { site } from "@/lib/site";
+import { useLastVisit } from "@/components/app/NewSince";
 
 const FILTERS: { key: "ALL" | PlatformKey; label: string }[] = [
   { key: "ALL", label: "All" },
@@ -16,8 +18,12 @@ const FILTERS: { key: "ALL" | PlatformKey; label: string }[] = [
 const SORTS = { budget: "Most budget left", cpm: "Highest rate", new: "Newest" } as const;
 type Sort = keyof typeof SORTS;
 
-/** The live campaign grid with platform filter and sort. Cards come prerendered from the server cache. */
-export function Board({ campaigns, hrefBase = "/earn", emptyText = "No live campaigns on this platform right now." }: { campaigns: Card[]; hrefBase?: string; emptyText?: string }) {
+/**
+ * The live campaign grid with platform filter and sort. Cards come prerendered from the server cache.
+ * With `seenKey`, campaigns that went live since this browser last opened the page are marked New.
+ */
+export function Board({ campaigns, hrefBase = "/earn", seenKey }: { campaigns: Card[]; hrefBase?: string; seenKey?: string }) {
+  const lastVisit = useLastVisit(seenKey);
   const [filter, setFilter] = useState<(typeof FILTERS)[number]["key"]>("ALL");
   const [sort, setSort] = useState<Sort>("budget");
 
@@ -29,6 +35,22 @@ export function Board({ campaigns, hrefBase = "/earn", emptyText = "No live camp
       return (b.stats.remaining ?? 0) - (a.stats.remaining ?? 0);
     });
   }, [campaigns, filter, sort]);
+
+  // Nothing live at all: filters and sort would do nothing, so only say where new campaigns appear.
+  if (!campaigns.length) {
+    return (
+      <div className="rounded-[20px] border border-dashed border-line-2 px-6 py-14 text-center">
+        <p className="text-lg text-bone">No campaigns are live right now.</p>
+        <p className="mt-2 text-mute">
+          New ones are announced in the{" "}
+          <a href={site.discordUrl} target="_blank" rel="noopener noreferrer" className="text-bone underline decoration-line-2 underline-offset-4 hover:text-signal">
+            Discord
+          </a>{" "}
+          first. Check back soon.
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div>
@@ -80,15 +102,15 @@ export function Board({ campaigns, hrefBase = "/earn", emptyText = "No live camp
                 exit={{ opacity: 0, scale: 0.97 }}
                 transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
               >
-                <CampaignCard c={c} priority={i < 3} href={`${hrefBase}/${c.id}`} />
+                <CampaignCard c={c} priority={i < 3} href={`${hrefBase}/${c.id}`} isNew={lastVisit != null && +new Date(c.startsAt ?? c.createdAt) > lastVisit} />
               </motion.li>
             ))}
           </AnimatePresence>
         </motion.ul>
       ) : (
         <div className="mt-6 rounded-[20px] border border-dashed border-line-2 px-6 py-14 text-center">
-          <p className="text-lg text-bone">{emptyText}</p>
-          <p className="mt-2 text-mute">New campaigns are announced in the Discord first. Try another platform or check back soon.</p>
+          <p className="text-lg text-bone">No live campaigns on {FILTERS.find((f) => f.key === filter)?.label} right now.</p>
+          <p className="mt-2 text-mute">Try another platform, or check back soon.</p>
         </div>
       )}
     </div>

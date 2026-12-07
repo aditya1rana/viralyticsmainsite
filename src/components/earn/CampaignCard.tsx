@@ -11,7 +11,8 @@ export function rateLine(c: Pick<Card, "cpm" | "payPerApproved" | "currency">) {
   return { big: "Set in brief", small: "rate" };
 }
 
-export function CampaignCard({ c, priority = false, href }: { c: Card; priority?: boolean; href?: string }) {
+/** `isNew` marks a campaign that went live since this person last opened the page. */
+export function CampaignCard({ c, priority = false, href, isNew = false }: { c: Card; priority?: boolean; href?: string; isNew?: boolean }) {
   const rate = rateLine(c);
   const ended = c.status === "CLOSED" || c.status === "ARCHIVED";
   return (
@@ -25,7 +26,10 @@ export function CampaignCard({ c, priority = false, href }: { c: Card; priority?
       <div className="relative aspect-[4/3] [&_img]:transition-transform [&_img]:duration-700 [&_img]:ease-[var(--ease-out-expo)] group-hover:[&_img]:scale-[1.04]">
         <CampaignArt name={c.brandName || c.name} imageUrl={c.imageUrl} priority={priority}>
           <div className="absolute inset-x-4 top-4 flex items-center justify-between gap-3">
-            <StatusPill status={c.status} />
+            <span className="flex items-center gap-1.5">
+              <StatusPill status={c.status} />
+              {isNew && <span className="rounded-full bg-signal px-2 py-0.5 text-[0.75rem] font-semibold text-ink">New</span>}
+            </span>
             <span className="rounded-full bg-ink/55 px-2.5 py-1.5 backdrop-blur-md">
               <PlatformRow platforms={c.platforms} className="text-bone" />
             </span>

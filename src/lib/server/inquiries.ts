@@ -1,0 +1,68 @@
+import "server-only";
+import type { Prisma } from "@prisma/client";
+import { db } from "./db";
+import { missingTable } from "./logins";
+import { inquiryReceived } from "./notify";
+
+const text = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+
+/**
+ * Saves a contact-form message and lets the admins know on Discord. Returns false when it couldn't
+ * be saved (the form still emails it).
+ */
+export async function saveInquiry(body: Record<string, unknown>, host: string) {
+  const name = text(body.name, 200);
+  const email = text(body.email, 320);
+  const message = text(body.message, 5000);
+  if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !message) return false;
+  const fields = Object.fromEntries(
+    Object.entries(body)
+      .filter(([k, v]) => !k.startsWith("_") && typeof v === "string")
+      .slice(0, 20)
+      .map(([k, v]) => [k.slice(0, 60), text(v, 5000)]),
+  );
+  try {
+    const row = await db.inquiry.create({
+      data: {
+        kind: body.form_type === "support" ? "support" : "inquiry",
+        name,
+        email,
+        company: text(body.company, 200) || null,
+        message,
+        fields,
+        host: host.slice(0, 100),
+      },
+    });
+    inquiryReceived(row.id);
+    return true;
+  } catch (e) {
+    if (!missingTable(e)) console.error("Could not save the inquiry", e);
+    return false;
+  }
+}
+
+export const INQUIRY_FILTERS = { open: "Waiting", handled: "Handled", all: "Everything" } as const;
+type InquiryFilter = keyof typeof INQUIRY_FILTERS;
+
+/** Messages newest first. Null before the table exists. */
+export async function listInquiries(opts: { filter?: string; page?: number }) {
+  const page = Math.max(1, opts.page ?? 1);
+  const filter: InquiryFilter = opts.filter && opts.filter in INQUIRY_FILTERS ? (opts.filter as InquiryFilter) : "open";
+  const where: Prisma.InquiryWhereInput = { open: { handledAt: null }, handled: { handledAt: { not: null } }, all: {} }[filter];
+  try {
+    const [rows, total, open] = await Promise.all([
+      db.inquiry.findMany({ where, orderBy: { createdAt: "desc" }, skip: (page - 1) * 30, take: 30 }),
+      db.inquiry.count({ where }),
+      db.inquiry.count({ where: { handledAt: null } }),
+    ]);
+    return { rows, total, open, filter, page, pages: Math.max(1, Math.ceil(total / 30)) };
+  } catch (e) {
+    if (missingTable(e)) return null;
+    throw e;
+  }
+}
+
+/** Marks a message handled by an admin, or back to waiting with null. */
+export async function setInquiryHandled(id: string, adminId: string | null) {
+  await db.inquiry.updateMany({ where: { id }, data: adminId ? { handledAt: new Date(), handledBy: adminId } : { handledAt: null, handledBy: null } });
+}

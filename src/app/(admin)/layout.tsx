@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Shell } from "@/components/app/Shell";
 import { PageSkeleton } from "@/components/app/PageSkeleton";
+import { KeepSignedIn } from "@/components/app/KeepSignedIn";
 import { requireAdmin } from "@/lib/server/auth";
 
 // Every admin page reads the sign-in cookie, so it renders per request.
@@ -21,6 +22,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       <Gate>
         <Shell area="Admin" menu="admin">
           <Suspense fallback={<PageSkeleton />}>{children}</Suspense>
+          <KeepSignedIn />
         </Shell>
       </Gate>
     </Suspense>

@@ -1,8 +1,11 @@
 import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
 import { Archivo, Geist_Mono, Instrument_Sans } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
+import { Track } from "@/components/Track";
 import { site } from "@/lib/site";
 import { LITE_SCRIPT } from "@/lib/liteScript";
+import { JsonLd } from "@/components/JsonLd";
 import "./globals.css";
 
 const archivo = Archivo({
@@ -57,6 +60,12 @@ export const metadata: Metadata = {
     description: site.description,
   },
   alternates: { canonical: "/" },
+  // Proves ownership to Google Search Console and Bing Webmaster Tools: paste each tool's HTML-tag
+  // code into these settings in Vercel.
+  verification: {
+    google: process.env.GOOGLE_SITE_VERIFICATION || undefined,
+    other: process.env.BING_SITE_VERIFICATION ? { "msvalidate.01": process.env.BING_SITE_VERIFICATION } : undefined,
+  },
 };
 
 export const viewport: Viewport = {
@@ -71,8 +80,10 @@ const orgJsonLd = {
   url: site.url,
   email: site.email,
   description: site.description,
+  logo: `${site.url}/icon.svg`,
   founder: site.founders.map((name) => ({ "@type": "Person", name })),
-  sameAs: [site.discordUrl],
+  sameAs: [site.discordUrl, site.earnUrl],
+  knowsAbout: ["content clipping", "short-form video", "TikTok", "Instagram Reels", "YouTube Shorts", "creator marketing", "clipping campaigns"],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -81,13 +92,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="grain flex min-h-dvh flex-col">
         {/* Decide lite mode before first paint so phones never start the heavy effects. */}
         <script dangerouslySetInnerHTML={{ __html: LITE_SCRIPT }} />
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd) }}
-        />
+        <JsonLd data={orgJsonLd} />
         {/* Each section (brand site, clipper site, dashboards) brings its own header and footer. */}
         {children}
         <Analytics />
+        {/* The page path is request data on dynamic routes, so the counter waits behind its own boundary. */}
+        <Suspense fallback={null}>
+          <Track />
+        </Suspense>
       </body>
     </html>
   );

@@ -3,10 +3,12 @@ import { cookies } from "next/headers";
 import { connection } from "next/server";
 import { SignJWT } from "jose";
 import { SESSION_COOKIE as COOKIE, readSessionToken, sessionSecret as secret, type SessionClaims } from "./sessionToken";
-import { clientFrom, endLogin, recordLogin } from "./logins";
+import { clientFrom, endLogin, recordLogin, renewLogin } from "./logins";
 
-/** How long the sign-in cookie lasts. */
+/** How long the sign-in cookie lasts after the last visit that renewed it. */
 export const SESSION_MAX_AGE = 60 * 60 * 24 * 30; // 30 days
+/** A cookie older than this is reissued on the next visit, so people who keep coming back stay signed in. */
+const RENEW_AFTER = 60 * 60 * 24; // 1 day
 
 /** Who is signed in and when they signed in, from the session cookie. */
 export async function readSession(): Promise<SessionClaims | null> {
@@ -25,16 +27,36 @@ export async function startSession(userId: string, headers: Headers) {
   const jar = await cookies();
   const previous = await readSessionToken(jar.get(COOKIE)?.value);
   const loginId = await recordLogin(userId, clientFrom(headers), new Date(Date.now() + SESSION_MAX_AGE * 1000), previous?.loginId ?? null);
-  const jwt = new SignJWT({}).setProtectedHeader({ alg: "HS256" }).setSubject(userId).setIssuedAt().setExpirationTime(`${SESSION_MAX_AGE}s`);
+  await setSessionCookie(userId, Math.floor(Date.now() / 1000), loginId);
+}
+
+/** Signs and sets the session cookie for another 30 days. */
+async function setSessionCookie(userId: string, signedInAt: number, loginId: string | null) {
+  const jwt = new SignJWT({ auth_time: signedInAt })
+    .setProtectedHeader({ alg: "HS256" })
+    .setSubject(userId)
+    .setIssuedAt()
+    .setExpirationTime(`${SESSION_MAX_AGE}s`);
   if (loginId) jwt.setJti(loginId);
-  const token = await jwt.sign(secret());
-  jar.set(COOKIE, token, {
+  (await cookies()).set(COOKIE, await jwt.sign(secret()), {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     path: "/",
     maxAge: SESSION_MAX_AGE,
   });
+}
+
+/**
+ * Pushes a valid cookie's expiry 30 days out once it is a day old, keeping the original Discord
+ * sign-in time and record. Returns whether it renewed.
+ */
+export async function renewSession() {
+  const session = await readSessionToken((await cookies()).get(COOKIE)?.value);
+  if (!session || Date.now() / 1000 - session.issuedAt < RENEW_AFTER) return false;
+  await setSessionCookie(session.userId, session.signedInAt, session.loginId);
+  if (session.loginId) await renewLogin(session.loginId, new Date(Date.now() + SESSION_MAX_AGE * 1000));
+  return true;
 }
 
 export async function endSession() {

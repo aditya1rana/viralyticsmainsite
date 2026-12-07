@@ -57,7 +57,7 @@ export default async function AccountsPage() {
           <section>
             <h2 className="mb-3 font-medium text-bone">Verified</h2>
             {verified.length ? (
-              <ul className="grid gap-3 2xl:grid-cols-2">
+              <ul className="grid gap-3 sm:grid-cols-[repeat(auto-fill,minmax(380px,1fr))]">
                 {verified.map((a) => (
                   <AccountCard key={a.id} a={a} />
                 ))}

@@ -5,6 +5,8 @@ import type { Campaign, Prisma, SocialAccount } from "@prisma/client";
 import { db } from "./db";
 import { guildId } from "./env";
 import { UserError } from "./result";
+import { botApi } from "./discord";
+import { clipSubmitted, payoutRequested } from "./notify";
 import { parseVideoUrl, videoMeta, type ParsedVideoUrl, type VideoMeta } from "./urls";
 import { findInstagramReelOwner, instagramShortcode } from "./profileLookup";
 import { CLIPPER_CAMPAIGNS_SINCE, clipperCampaign, statsFor, toCard, type CampaignCard } from "./campaigns";
@@ -45,13 +47,8 @@ async function liveCampaign(campaignId: string) {
 
 /** Gives the campaign's Discord role when the bot token is configured. Best effort. */
 async function grantCampaignRole(userId: string, roleId: string | null) {
-  const token = String(process.env.DISCORD_BOT_TOKEN ?? "").trim();
-  if (!token || !roleId) return;
-  await fetch(`https://discord.com/api/v10/guilds/${guildId()}/members/${userId}/roles/${roleId}`, {
-    method: "PUT",
-    headers: { Authorization: `Bot ${token}`, "X-Audit-Log-Reason": "Joined campaign on viralytics.online" },
-    signal: AbortSignal.timeout(8000),
-  }).catch((err) => console.warn("[campaign role]", err));
+  if (!roleId) return;
+  await botApi(`/guilds/${guildId()}/members/${userId}/roles/${roleId}`, { method: "PUT", reason: "Joined campaign on viralytics.online" });
 }
 
 /** Accounts one clipper can put in a campaign: the campaign's own limit, or 10 when it sets none. */
@@ -243,6 +240,7 @@ export async function submitClip(userId: string, campaignId: string, link: strin
     await tx.member.updateMany({ where: { guildId: gid, userId }, data: { totalSubmissions: { increment: 1 } } });
     return s;
   });
+  clipSubmitted(created.id);
   return { shortId: created.shortId, account: account.handle };
 }
 
@@ -371,6 +369,37 @@ export async function mySubmissions(userId: string, opts: { status?: string; pag
     db.submission.count({ where }),
   ]);
   return { rows, total, page, pages: Math.max(1, Math.ceil(total / 24)) };
+}
+
+/** The smallest balance a clipper can ask to be paid out. */
+export const MIN_PAYOUT_REQUEST = 5;
+const REQUEST_NOTE = "Requested by the clipper on the website";
+
+/** Whether the clipper can ask to be paid now, and where their last payout went. */
+export async function payoutRequestState(userId: string) {
+  const [d, waiting, last] = await Promise.all([
+    dashboard(userId),
+    db.payout.findFirst({ where: { userId, guildId: guildId(), status: "PENDING", note: REQUEST_NOTE }, select: { amount: true, createdAt: true } }),
+    db.payout.findFirst({ where: { userId, guildId: guildId(), paymentMethod: { not: null } }, orderBy: { createdAt: "desc" }, select: { paymentMethod: true } }),
+  ]);
+  return { unpaid: d.unpaid, waiting: waiting ? { amount: Number(waiting.amount), at: waiting.createdAt } : null, lastMethod: last?.paymentMethod ?? "" };
+}
+
+/**
+ * Asks the team to pay out the clipper's unpaid balance: a pending payout for the full amount, which
+ * the admins see on their Payouts page (and in a Discord DM). One request waits at a time.
+ */
+export async function requestPayout(userId: string, paymentMethod: string) {
+  const method = paymentMethod.trim().slice(0, 200);
+  if (method.length < 3) throw new UserError("Say where to send the money, for example your PayPal email or UPI ID.");
+  const state = await payoutRequestState(userId);
+  if (state.waiting) throw new UserError("You already have a payout request waiting. The team will process it soon.");
+  if (state.unpaid < MIN_PAYOUT_REQUEST) throw new UserError(`You can request a payout once you have at least $${MIN_PAYOUT_REQUEST} unpaid.`);
+  const p = await db.payout.create({
+    data: { guildId: guildId(), userId, amount: state.unpaid.toFixed(2), currency: "USD", paymentMethod: method, note: REQUEST_NOTE, status: "PENDING" },
+  });
+  payoutRequested(p.id);
+  return Number(p.amount);
 }
 
 export async function myPayouts(userId: string) {

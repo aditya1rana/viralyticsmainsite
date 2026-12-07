@@ -28,7 +28,15 @@ export default async function Payouts({ searchParams }: PageProps<"/admin/payout
   ]);
   return (
     <>
-      <PageTitle title="Payouts" sub="Record what you've paid clippers. They see each payout and its status in their dashboard. Money itself is sent outside this site." />
+      <PageTitle
+        title="Payouts"
+        sub="Record what you've paid clippers. They see each payout and its status in their dashboard, and get a Discord DM when it's sent. Money itself is sent outside this site. Payout requests from clippers show up here as pending."
+        action={
+          <a href="/admin/payouts/export" className="inline-flex h-11 items-center rounded-full border border-line-2 px-5 text-[0.9375rem] text-bone hover:border-bone/40">
+            Download CSV
+          </a>
+        }
+      />
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
         <div className="xl:col-span-8">
           <div className="mb-4">

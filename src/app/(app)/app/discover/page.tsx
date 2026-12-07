@@ -18,10 +18,10 @@ export default async function Discover() {
         sub={
           live.length
             ? `${live.length} live campaign${live.length === 1 ? "" : "s"} with ${money(open)} of budget open. Open one to read the brief and join.`
-            : "No campaigns are live right now. New ones are announced in the Discord."
+            : "Live campaigns show up here, with their rate and budget left."
         }
       />
-      <Board campaigns={live} hrefBase="/app/campaigns" emptyText="No live campaigns on this platform right now." />
+      <Board campaigns={live} hrefBase="/app/campaigns" seenKey="discover" />
     </>
   );
 }

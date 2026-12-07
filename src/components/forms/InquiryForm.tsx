@@ -51,7 +51,15 @@ export function InquiryForm({ variant = "inquiry" }: { variant?: "inquiry" | "su
 
     setStatus({ kind: "sending" });
     setMailto(buildMailto(data));
-    try {
+    // Saved on our side for the admin's Inquiries page, and emailed. Either one getting through is enough.
+    const saved = fetch("/api/inquiry", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    })
+      .then((r) => r.ok)
+      .catch(() => false);
+    const emailed = (async () => {
       const res = await fetch(`https://formsubmit.co/ajax/${site.email}`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
@@ -65,13 +73,15 @@ export function InquiryForm({ variant = "inquiry" }: { variant?: "inquiry" | "su
       const json = (await res.json().catch(() => null)) as { success?: string | boolean; message?: string } | null;
       const ok = res.ok && (json?.success === true || json?.success === "true");
       if (!ok) throw new Error(json?.message || `Request failed (${res.status})`);
+      return true;
+    })();
+    const [savedOk, emailResult] = await Promise.allSettled([saved, emailed]);
+    if ((savedOk.status === "fulfilled" && savedOk.value) || emailResult.status === "fulfilled") {
       setStatus({ kind: "sent" });
       form.reset();
-    } catch (err) {
-      setStatus({
-        kind: "error",
-        message: err instanceof Error ? err.message : "The form couldn't be sent.",
-      });
+    } else {
+      const err = emailResult.status === "rejected" ? emailResult.reason : null;
+      setStatus({ kind: "error", message: err instanceof Error ? err.message : "The form couldn't be sent." });
     }
   }
 

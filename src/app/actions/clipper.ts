@@ -4,7 +4,8 @@ import { updateTag } from "next/cache";
 import { requireViewer } from "@/lib/server/auth";
 import { attempt, UserError, type ActionResult } from "@/lib/server/result";
 import { disconnectAccount, refreshAccount, setAccountDetails, startConnection, verifyAccount } from "@/lib/server/accounts";
-import { joinCampaign, submitClip } from "@/lib/server/clipper";
+import { joinCampaign, requestPayout, submitClip } from "@/lib/server/clipper";
+import { money } from "@/lib/format";
 import { isAudience, isConnectable, isNiche } from "@/lib/platforms";
 import { CAMPAIGNS_TAG } from "@/lib/server/campaigns";
 
@@ -91,5 +92,13 @@ export async function submitClipAction(_: unknown, form: FormData): Promise<Acti
       ok: true,
       message: `Submitted (#${result.shortId}) from @${result.account}. It's waiting for review.`,
     };
+  });
+}
+
+export async function requestPayoutAction(_: unknown, form: FormData): Promise<ActionResult> {
+  return attempt(async () => {
+    const viewer = await member();
+    const amount = await requestPayout(viewer.id, String(form.get("paymentMethod") ?? ""));
+    return { ok: true, message: `Requested ${money(amount, "USD", { cents: true })}. You'll get a Discord DM when it's sent.` };
   });
 }

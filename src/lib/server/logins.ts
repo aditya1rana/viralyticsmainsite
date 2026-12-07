@@ -84,11 +84,39 @@ export async function endLogin(id: string) {
   }
 }
 
-export type CookieState = "active" | "signedout" | "replaced" | "expired";
+/** Moves a sign-in's cookie expiry after the cookie was renewed. Renewing still works if this fails. */
+export async function renewLogin(id: string, expiresAt: Date) {
+  try {
+    await db.webLogin.updateMany({ where: { id, endedAt: null }, data: { expiresAt } });
+  } catch (e) {
+    if (!missingTable(e)) console.error("Could not record the renewal", e);
+  }
+}
+
+/** Signs one browser out from the admin: its cookie stops working on its next request. */
+export async function revokeLogin(id: string) {
+  await db.webLogin.updateMany({ where: { id, endedAt: null }, data: { endedAt: new Date(), endReason: "revoked" } });
+}
+
+/**
+ * True when this cookie's sign-in has ended (signed out, replaced or signed out by an admin), so a
+ * copied or leftover cookie no longer works. Unknown (no record, or no table yet) counts as open.
+ */
+export async function loginEnded(id: string) {
+  try {
+    const l = await db.webLogin.findUnique({ where: { id }, select: { endedAt: true } });
+    return Boolean(l?.endedAt);
+  } catch (e) {
+    if (missingTable(e)) return false;
+    throw e;
+  }
+}
+
+export type CookieState = "active" | "signedout" | "replaced" | "revoked" | "expired";
 
 /** Whether a sign-in's cookie still works, as far as the site can tell. */
 export function cookieState(l: { expiresAt: Date; endedAt: Date | null; endReason: string | null }, now = new Date()): CookieState {
-  if (l.endedAt) return l.endReason === "replaced" ? "replaced" : "signedout";
+  if (l.endedAt) return l.endReason === "replaced" ? "replaced" : l.endReason === "revoked" ? "revoked" : "signedout";
   return l.expiresAt > now ? "active" : "expired";
 }
 
@@ -178,7 +206,7 @@ export async function loginPeople(opts: { q?: string; page?: number }) {
   return { rows, total: count.n, page, pages: Math.max(1, Math.ceil(count.n / LOGIN_PAGE)) };
 }
 
-export const COOKIE_FILTERS = { all: "Every sign-in", active: "Cookie active", signedout: "Signed out", replaced: "Signed in again", expired: "Expired" } as const;
+export const COOKIE_FILTERS = { all: "Every sign-in", active: "Cookie active", signedout: "Signed out", replaced: "Signed in again", revoked: "Signed out by admin", expired: "Expired" } as const;
 export type CookieFilter = keyof typeof COOKIE_FILTERS;
 
 /** Every sign-in, newest first, optionally for one person or one cookie state. */
@@ -195,6 +223,7 @@ export async function loginLog(opts: { q?: string; page?: number; state?: string
       active: { endedAt: null, expiresAt: { gt: now } },
       signedout: { endReason: "signout" },
       replaced: { endReason: "replaced" },
+      revoked: { endReason: "revoked" },
       expired: { endedAt: null, expiresAt: { lte: now } },
     }[state],
   };

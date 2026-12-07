@@ -1,5 +1,6 @@
-import { NextResponse, type NextRequest } from "next/server";
-import { adminAccess, adminSignInPath, readSessionToken, SESSION_COOKIE } from "@/lib/server/sessionToken";
+import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
+import { adminAccess, adminSignInPath, botKey, readSessionToken, SESSION_COOKIE } from "@/lib/server/sessionToken";
+import { botName } from "@/lib/bots";
 import { site } from "@/lib/site";
 
 // host -> its role and the origin of the other half of its pair. The first host on each side of a
@@ -13,6 +14,8 @@ for (const pair of site.hostPairs) {
 
 /** Paths that belong to the clipper side: the earn page, dashboard, admin, sign-in and its API. */
 const isClipperPath = (path: string) => /^\/(earn|app|admin|login)(\/|$)/.test(path) || path.startsWith("/api/auth/");
+/** Generated files both addresses serve as their own (paths without a file extension reach the proxy). */
+const SHARED_PATHS = new Set(["/apple-icon"]);
 
 /**
  * Splits one deployment across the address pairs in site.hostPairs: clippers get viralytics.online
@@ -23,7 +26,25 @@ const isClipperPath = (path: string) => /^\/(earn|app|admin|login)(\/|$)/.test(p
  * code runs, and the admin's sign-in older than a day goes back through Discord. Pages, the layout
  * and every server action still check on their own.
  */
-export async function proxy(req: NextRequest) {
+export async function proxy(req: NextRequest, event: NextFetchEvent) {
+  const res = await route(req);
+  // Search and AI crawlers don't run the page's tracker, so their page fetches are recorded here,
+  // after the response, for the admin's visitor stats.
+  const bot = botName(req.headers.get("user-agent") ?? "");
+  if (bot && res.status < 300 && !req.nextUrl.pathname.startsWith("/api/")) {
+    const host = (req.headers.get("host") ?? "").split(":")[0].toLowerCase();
+    event.waitUntil(
+      fetch(new URL("/api/v/bot", req.url), {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-vx-key": botKey() },
+        body: JSON.stringify({ bot, host, path: req.nextUrl.pathname, country: req.headers.get("x-vercel-ip-country") }),
+      }).catch(() => {}),
+    );
+  }
+  return res;
+}
+
+async function route(req: NextRequest) {
   const host = (req.headers.get("host") ?? "").split(":")[0].toLowerCase();
   const path = req.nextUrl.pathname;
   const search = req.nextUrl.search;
@@ -37,7 +58,9 @@ export async function proxy(req: NextRequest) {
   }
   if (route?.role === "earn") {
     if (path === "/") return NextResponse.rewrite(new URL("/earn" + search, req.url));
-    if (!isClipperPath(path) && !path.startsWith("/api/")) return NextResponse.redirect(new URL(path + search, route.other), 308);
+    // The clipper address has its own robots.txt, sitemap and llms.txt, describing its own pages.
+    if (path === "/robots.txt" || path === "/sitemap.xml" || path === "/llms.txt") return NextResponse.rewrite(new URL("/earn" + path, req.url));
+    if (!isClipperPath(path) && !path.startsWith("/api/") && !SHARED_PATHS.has(path)) return NextResponse.redirect(new URL(path + search, route.other), 308);
   }
 
   if (path === "/admin" || path.startsWith("/admin/")) {
@@ -52,5 +75,5 @@ export async function proxy(req: NextRequest) {
   return NextResponse.next();
 }
 
-// Every page and route; static files and build assets skip the proxy.
-export const config = { matcher: ["/((?!_next/static|_next/image|.*\\.[a-zA-Z0-9]+$).*)"] };
+// Every page and route, plus robots.txt and the sitemap; other static files and build assets skip the proxy.
+export const config = { matcher: ["/((?!_next/static|_next/image|.*\\.[a-zA-Z0-9]+$).*)", "/robots.txt", "/sitemap.xml", "/llms.txt"] };

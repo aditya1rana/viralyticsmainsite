@@ -974,3 +974,50 @@ model WebLogin {
   @@index([userId, createdAt])
   @@index([createdAt])
 }
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+//  WEBSITE VISITS AND INQUIRIES
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+/// One page view on the website, or one page fetched by a search or AI crawler. No cookies: a visitor
+/// is a salted hash of their connection that changes every day, so visits can be counted but not
+/// followed across days. The website writes these; the bot doesn't use them.
+model PageView {
+  id        String   @id @default(cuid())
+  kind      String   @default("view") // "view" for people, "bot" for crawlers
+  visitorId String // daily-rotating hash; for bots, the crawler's name
+  host      String
+  path      String
+  entry     Boolean  @default(false) // the first page of a visit, which carries where they came from
+  referrer  String? // the referring site's host
+  source    String? // Google, ChatGPT, Discord, ...: from the referrer or utm_source
+  country   String?
+  device    String?
+  browser   String?
+  os        String?
+  userId    String? // set when the visitor is signed in
+
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([kind, createdAt])
+  @@index([userId, createdAt])
+}
+
+/// A message sent through the website's inquiry or support form.
+model Inquiry {
+  id        String    @id @default(cuid())
+  kind      String // "inquiry" or "support"
+  name      String
+  email     String
+  company   String?
+  message   String
+  fields    Json // every field as submitted
+  host      String
+  handledAt DateTime?
+  handledBy String?
+
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}

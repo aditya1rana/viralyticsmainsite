@@ -21,6 +21,8 @@ import {
   setPayoutStatus,
   setSubmissionViews,
 } from "@/lib/server/admin";
+import { revokeLogin } from "@/lib/server/logins";
+import { setInquiryHandled } from "@/lib/server/inquiries";
 
 // Every action re-checks the admin list itself; the page being hidden is not the protection.
 
@@ -149,6 +151,22 @@ export async function payoutStatusAction(_: unknown, form: FormData): Promise<Ac
     const status = String(form.get("status"));
     if (!["PROCESSING", "COMPLETED", "FAILED", "CANCELLED"].includes(status)) throw new UserError("Unknown status.");
     await setPayoutStatus(String(form.get("id")), status as "COMPLETED", admin.id, String(form.get("transactionId") ?? "").trim() || null);
+    return { ok: true };
+  });
+}
+
+export async function revokeLoginAction(_: unknown, form: FormData): Promise<ActionResult> {
+  return attempt(async () => {
+    await requireAdmin();
+    await revokeLogin(String(form.get("id") ?? ""));
+    return { ok: true };
+  });
+}
+
+export async function inquiryHandledAction(_: unknown, form: FormData): Promise<ActionResult> {
+  return attempt(async () => {
+    const admin = await requireAdmin();
+    await setInquiryHandled(String(form.get("id") ?? ""), form.get("handled") === "1" ? admin.id : null);
     return { ok: true };
   });
 }

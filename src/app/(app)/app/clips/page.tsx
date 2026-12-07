@@ -6,6 +6,7 @@ import { PageTitle, Panel, Pager } from "@/components/app/Shell";
 import { SubmitClipForm } from "@/components/app/CampaignForms";
 import { MemberNotice } from "@/components/app/MemberNotice";
 import { PlatformGlyph } from "@/components/earn/bits";
+import { NewSince } from "@/components/app/NewSince";
 import { compact, money, shortDate } from "@/lib/format";
 
 // Per-user page: it renders on request, so it opts out of instant-navigation checks.
@@ -90,6 +91,7 @@ export default async function ClipsPage({ searchParams }: PageProps<"/app/clips"
                         <span className="inline-flex items-center gap-1.5 text-mute">
                           <span className={`h-2 w-2 rounded-full ${st.dot}`} aria-hidden />
                           {st.label}
+                          <NewSince seenKey="clips" at={s.reviewedAt} label="Updated" />
                         </span>
                         {est != null && <span className="tabular-nums text-bone">{money(est, s.campaign.currency, { cents: est < 100 })}</span>}
                       </span>

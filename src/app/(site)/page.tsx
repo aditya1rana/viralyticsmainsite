@@ -17,11 +17,13 @@ import { Button } from "@/components/ui/Button";
 import { Reveal } from "@/components/ui/Reveal";
 import { Container, Eyebrow, SectionHeading } from "@/components/ui/Section";
 import { homeFaq } from "@/content/faq";
+import { JsonLd, faqJsonLd } from "@/components/JsonLd";
 import { site } from "@/lib/site";
 
 export default function Home() {
   return (
     <>
+      <JsonLd data={faqJsonLd(homeFaq)} />
       <Hero />
       <PlatformsBand />
 

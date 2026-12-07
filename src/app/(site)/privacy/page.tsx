@@ -51,7 +51,7 @@ export default function PrivacyPage() {
       <ul>
         <li>
           <strong>Inquiry and support forms:</strong> name, email, company, website or social profile, the service or
-          topic you choose, and your message.
+          topic you choose, and your message. We keep a copy in our own database so we can follow up.
         </li>
         <li>
           <strong>Call bookings:</strong> the details you enter on our Cal.com booking page, such as your name, email and
@@ -71,7 +71,15 @@ export default function PrivacyPage() {
       <h3>Information collected automatically</h3>
       <p>
         Like most websites, our hosting provider records standard technical logs (such as IP address, browser type and
-        pages requested) to operate and secure the site. We do not use analytics, advertising or tracking cookies.
+        pages requested) to operate and secure the site. We do not use advertising or tracking cookies.
+      </p>
+      <p>
+        We count visits ourselves, without cookies. For each page you open we record the page, the site address, the
+        website or search engine that sent you, your browser, device type and system, and the country your connection
+        comes from. To tell visits apart we use a one-way code made from your IP address and browser that changes every
+        day, so it can&apos;t follow you from one day to the next, and we don&apos;t store your IP address. If you are
+        signed in, the visit is linked to your account. Our hosting provider, Vercel, also gives us page statistics
+        without cookies.
       </p>
       <p>
         When you sign in with Discord, we record when you signed in and out, the site address, your browser, device type
@@ -110,9 +118,12 @@ export default function PrivacyPage() {
           <strong>Google</strong>, which provides our email inbox.
         </li>
         <li>
-          <strong>Discord</strong>, which hosts our clipper community.
+          <strong>Discord</strong>, which hosts our clipper community and delivers notifications, such as clip reviews
+          and payouts, by direct message.
         </li>
-        <li>Our website hosting provider.</li>
+        <li>
+          <strong>Vercel</strong>, which hosts the website.
+        </li>
       </ul>
       <p>
         Each provider handles data under its own terms and privacy policy. We may also disclose information if required
@@ -121,7 +132,7 @@ export default function PrivacyPage() {
 
       <h2 id="cookies">Cookies</h2>
       <p>
-        This website does not set analytics or advertising cookies. Third-party pages we link to, such as Cal.com or
+        This website does not set tracking or advertising cookies. Third-party pages we link to, such as Cal.com or
         Discord, may use their own cookies. See our <Link href="/cookies">cookie policy</Link>.
       </p>
 

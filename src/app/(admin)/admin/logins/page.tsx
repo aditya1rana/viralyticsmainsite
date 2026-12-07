@@ -2,12 +2,16 @@ import Link from "next/link";
 import { requireAdmin } from "@/lib/server/auth";
 import { COOKIE_FILTERS, cookieState, loginLog, loginOverview, loginPeople, missingTable, type CookieState } from "@/lib/server/logins";
 import { loginsPerDay } from "@/lib/server/analytics";
+import { lastActive } from "@/lib/server/visits";
+import { revokeLoginAction } from "@/app/actions/admin";
+import { ActionButton } from "@/components/admin/ActionButton";
 import { SESSION_MAX_AGE } from "@/lib/server/session";
 import { PageTitle, Pager, Panel, Stat } from "@/components/app/Shell";
 import { Bars, DailyColumns } from "@/components/charts/Charts";
 import { Tabs, qs } from "@/components/admin/Filters";
 import { Avatar, Pill } from "@/components/earn/bits";
 import { ago, count, plural, shortDate, whole } from "@/lib/format";
+import { countryName } from "@/lib/countries";
 
 // Per-user page: it renders on request, so it opts out of instant-navigation checks.
 export const instant = false;
@@ -19,15 +23,6 @@ const VIEWS = [
   ["log", "Every sign-in"],
 ] as const;
 
-const regions = new Intl.DisplayNames(["en"], { type: "region" });
-const countryName = (code: string | null) => {
-  if (!code || code === "Unknown") return "Unknown";
-  try {
-    return regions.of(code) ?? code;
-  } catch {
-    return code;
-  }
-};
 
 const device = (r: { browser: string | null; os: string | null; device: string | null }) =>
   [r.browser, r.os && `on ${r.os}`].filter(Boolean).join(" ") || r.device || "Unknown browser";
@@ -36,11 +31,12 @@ const STATE: Record<CookieState, { tone: "live" | "quiet" | "bad"; label: string
   active: { tone: "live", label: "Active" },
   signedout: { tone: "quiet", label: "Signed out" },
   replaced: { tone: "quiet", label: "Signed in again" },
+  revoked: { tone: "bad", label: "Signed out by admin" },
   expired: { tone: "bad", label: "Expired" },
 };
 
 const COOKIES = [
-  { name: "vx_session", job: "Keeps someone signed in. Holds their Discord id and this sign-in's id, signed so it can't be edited.", lasts: `${SESSION_MAX_AGE / 86_400} days`, where: "The whole site" },
+  { name: "vx_session", job: "Keeps someone signed in. Holds their Discord id and this sign-in's id, signed so it can't be edited.", lasts: `${SESSION_MAX_AGE / 86_400} days after their last visit`, where: "The whole site" },
   { name: "vx_oauth", job: "Checks that the Discord sign-in finishing is the one this browser started.", lasts: "10 minutes", where: "Sign-in only" },
 ];
 
@@ -134,7 +130,7 @@ export default async function Logins({ searchParams }: PageProps<"/admin/logins"
         </div>
         <p className="border-t border-line px-5 py-4 text-[0.85rem] leading-relaxed text-dim">
           Page scripts can&apos;t read either cookie, and the site sets no analytics or advertising cookies. An active cookie means it hasn&apos;t expired,
-          been signed out or been replaced by a new sign-in in that browser. The site can&apos;t see someone clearing cookies in their own browser.
+          been signed out or been replaced by a new sign-in in that browser. Signing a device out here stops its cookie working at once. The site can&apos;t see someone clearing cookies in their own browser.
         </p>
       </Panel>
     </>
@@ -143,6 +139,7 @@ export default async function Logins({ searchParams }: PageProps<"/admin/logins"
 
 async function People({ q, page }: { q?: string; page: number }) {
   const data = await loginPeople({ q, page });
+  const active = await lastActive(data.rows.map((r) => r.id));
   return (
     <>
       <div className="overflow-x-auto rounded-[18px] border border-line bg-panel">
@@ -151,6 +148,7 @@ async function People({ q, page }: { q?: string; page: number }) {
             <tr>
               <th>Person</th>
               <th>Last sign-in</th>
+              <th>Last active</th>
               <th>Latest browser</th>
               <th className="text-right">Sign-ins</th>
               <th>Cookies</th>
@@ -172,6 +170,7 @@ async function People({ q, page }: { q?: string; page: number }) {
                 <td className="whitespace-nowrap text-mute" title={new Date(r.last).toISOString()}>
                   {ago(r.last)}
                 </td>
+                <td className="whitespace-nowrap text-mute">{active.get(r.id) ? ago(active.get(r.id)!) : "Not seen yet"}</td>
                 <td className="whitespace-nowrap">
                   {device(r)}
                   <span className="block text-[0.8rem] text-dim">
@@ -258,6 +257,13 @@ async function Log({ q, page, state, user }: { q?: string; page: number; state?:
                     <span className="mt-1 block text-[0.8rem] text-dim">
                       {s === "active" ? `until ${shortDate(r.expiresAt)}` : s === "expired" ? `on ${shortDate(r.expiresAt)}` : r.endedAt ? ago(r.endedAt) : ""}
                     </span>
+                    {s === "active" && (
+                      <div className="mt-2">
+                        <ActionButton action={revokeLoginAction} fields={{ id: r.id }} confirm="Sign this browser out? They'll need to sign in with Discord again there.">
+                          Sign out this device
+                        </ActionButton>
+                      </div>
+                    )}
                   </td>
                 </tr>
               );
