@@ -1,4 +1,5 @@
 import "server-only";
+import { cacheLife } from "next/cache";
 import { db } from "./db";
 import { guildId } from "./env";
 
@@ -94,6 +95,8 @@ export async function loginsPerDay(days = 30) {
 
 /** Website visitors per day: each day's distinct visitor ids. */
 export async function visitorsPerDay(days = 30) {
+  "use cache";
+  cacheLife({ stale: 60, revalidate: 60, expire: 600 });
   const rows = await db.$queryRaw<{ d: Date; n: bigint }[]>`
     SELECT date_trunc('day', "createdAt" AT TIME ZONE 'UTC') AS d, COUNT(DISTINCT "visitorId") AS n
     FROM "PageView"

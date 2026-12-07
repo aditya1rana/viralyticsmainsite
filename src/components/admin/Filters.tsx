@@ -1,6 +1,7 @@
 import Link from "next/link";
+import { LinkPending } from "./LinkPending";
 
-/** Status tabs that keep the other query filters. */
+/** Status tabs that keep the other query filters and the scroll position. */
 export function Tabs({ base, param, value, options, query }: { base: string; param: string; value: string; options: readonly (readonly [string, string])[]; query: Record<string, string | undefined> }) {
   const href = (v: string) => {
     const q = new URLSearchParams();
@@ -15,11 +16,13 @@ export function Tabs({ base, param, value, options, query }: { base: string; par
         <Link
           key={k}
           href={href(k)}
+          scroll={false}
           role="tab"
           aria-selected={value === k}
-          className={`inline-flex h-9 items-center rounded-full px-4 text-[0.9rem] transition-colors ${value === k ? "bg-bone text-ink" : "border border-line-2 text-mute hover:text-bone"}`}
+          className={`inline-flex h-9 items-center whitespace-nowrap rounded-full px-4 text-[0.9rem] transition-colors ${value === k ? "bg-bone text-ink" : "border border-line-2 text-mute hover:text-bone"}`}
         >
           {label}
+          <LinkPending />
         </Link>
       ))}
     </div>

@@ -239,7 +239,7 @@ async function Visits({ page, filter }: { page: number; filter?: string }) {
                       </span>
                     )}
                   </td>
-                  <td className="max-w-[16rem]">
+                  <td className="max-w-[15rem]">
                     <Pill tone={r.source === "Direct" ? "quiet" : "live"}>{r.source ?? "Direct"}</Pill>
                     {from && from.toLowerCase() !== r.source?.toLowerCase() && (
                       <span className="mt-1 block truncate text-[0.8rem] text-dim" title={from}>
@@ -253,7 +253,7 @@ async function Visits({ page, filter }: { page: number; filter?: string }) {
                       </span>
                     )}
                   </td>
-                  <td className="min-w-[14rem]">
+                  <td className="max-w-[18rem] [overflow-wrap:anywhere]">
                     <span className="text-bone">{r.path}</span>
                     {r.pages.length > 1 && (
                       <span className="block text-[0.8rem] text-dim" title={r.pages.join("  →  ")}>
@@ -266,12 +266,14 @@ async function Visits({ page, filter }: { page: number; filter?: string }) {
                   </td>
                   <td className="whitespace-nowrap">
                     <span className="text-bone">{r.visitSeconds === null ? "Not reported" : duration(r.visitSeconds)}</span>
-                    <span className="block text-[0.8rem] text-dim">
-                      {count(r.pages.length, "page", "pages")}
-                      {r.entryScroll !== null ? `, read ${r.entryScroll}% of the first` : ""}
-                    </span>
+                    <span className="block text-[0.8rem] text-dim">{count(r.pages.length, "page", "pages")}</span>
+                    {r.entryScroll !== null && (
+                      <span className="block text-[0.8rem] text-dim" title="How far down the first page they scrolled">
+                        Scrolled {r.entryScroll}%
+                      </span>
+                    )}
                   </td>
-                  <td className="whitespace-nowrap text-mute">
+                  <td className="min-w-[10rem] max-w-[17rem] text-mute">
                     {placeLine(r.city, r.region, r.country)}
                     {r.network && <span className="block text-[0.8rem] text-mute">{r.network}</span>}
                     <span className="block text-[0.8rem] text-dim">{[r.device, r.browser, r.os, r.screen].filter(Boolean).join(", ")}</span>

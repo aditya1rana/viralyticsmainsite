@@ -4,6 +4,7 @@ import { LogoMark } from "@/components/brand/Logo";
 import { getViewer } from "@/lib/server/auth";
 import { Avatar } from "@/components/earn/bits";
 import { NavLinks } from "./NavLinks";
+import { LinkPending } from "@/components/admin/LinkPending";
 import { clipperType } from "@/app/clipperFonts";
 
 async function Who() {
@@ -124,13 +125,15 @@ export function Pager({ page, pages, href }: { page: number; pages: number; href
       </span>
       <span className="flex gap-2">
         {page > 1 && (
-          <Link href={href(page - 1)} className="rounded-full border border-line-2 px-4 py-2 text-bone hover:border-bone/40">
+          <Link href={href(page - 1)} scroll={false} className="inline-flex items-center rounded-full border border-line-2 px-4 py-2 text-bone hover:border-bone/40">
             Previous
+            <LinkPending />
           </Link>
         )}
         {page < pages && (
-          <Link href={href(page + 1)} className="rounded-full border border-line-2 px-4 py-2 text-bone hover:border-bone/40">
+          <Link href={href(page + 1)} scroll={false} className="inline-flex items-center rounded-full border border-line-2 px-4 py-2 text-bone hover:border-bone/40">
             Next
+            <LinkPending />
           </Link>
         )}
       </span>

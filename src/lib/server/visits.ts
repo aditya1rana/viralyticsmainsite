@@ -1,4 +1,5 @@
 import "server-only";
+import { cacheLife } from "next/cache";
 import { createHash, createHmac } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { db } from "./db";
@@ -206,7 +207,10 @@ const tally = (rows: [string | null, number][], unknown = "Unknown") => rows.map
 const dayStart = (d: Date) => new Date(d.toISOString().slice(0, 10));
 
 /** Totals and splits for the last 30 days. Null before the table exists. */
+/** The stats above the visit list. Cached for a minute, so switching the list's tabs or pages doesn't re-run them. */
 export async function visitOverview() {
+  "use cache";
+  cacheLife({ stale: 60, revalidate: 60, expire: 600 });
   const now = Date.now();
   const since = (ms: number) => new Date(now - ms);
   const today = dayStart(new Date());
@@ -290,7 +294,7 @@ export async function visitOverview() {
   }
 }
 
-export const VISIT_FILTERS = { all: "Every visit", people: "Signed in", ai: "From AI assistants", search: "From search", campaign: "From a campaign link" } as const;
+export const VISIT_FILTERS = { all: "All visits", people: "Signed in", ai: "AI assistants", search: "Search", campaign: "Campaign links" } as const;
 type VisitFilter = keyof typeof VISIT_FILTERS;
 const AI = ["ChatGPT", "Perplexity", "Gemini", "Claude", "Copilot", "DeepSeek", "Grok"];
 const SEARCH = ["Google", "Bing", "DuckDuckGo", "Yahoo"];
