@@ -1,31 +1,30 @@
+import { randomBytes } from "node:crypto";
 import { type NextRequest } from "next/server";
 import { readSession } from "@/lib/server/session";
-import { recordView } from "@/lib/server/visits";
+import { browserCode, RETURNING_COOKIE, recordBeacon } from "@/lib/server/visits";
 
-const done = () => new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
-
-/** Page views from the site's own tracker. No cookies are set; a bad body is dropped quietly. */
+/**
+ * Messages from the site's own tracker: page views, time on a page being left, and clicks out of the
+ * site. Sets the returning-visitor cookie (vx_b, a random code) when the browser hasn't got one. A bad
+ * body is dropped quietly.
+ */
 export async function POST(req: NextRequest) {
+  const res = new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
+  // A random code for this browser, so a visitor who comes back on a later day is recognised.
+  const kept = req.cookies.get(RETURNING_COOKIE)?.value;
+  const browserId = browserCode(kept) ?? randomBytes(16).toString("base64url");
+  if (browserId !== kept) res.headers.append("Set-Cookie", `${RETURNING_COOKIE}=${browserId}; Path=/; Max-Age=34560000; HttpOnly; Secure; SameSite=Lax`);
+
   const text = await req.text();
-  if (text.length > 2000) return done();
+  if (text.length > 2000) return res;
   let body: unknown;
   try {
     body = JSON.parse(text);
   } catch {
-    return done();
+    return res;
   }
-  const b = body as Record<string, unknown>;
-  if (typeof b?.path !== "string") return done();
+  if (!body || typeof body !== "object") return res;
   const session = await readSession();
-  await recordView(
-    {
-      path: b.path,
-      ref: typeof b.ref === "string" ? b.ref.slice(0, 500) : "",
-      entry: b.entry === true,
-      utm: typeof b.utm === "string" && b.utm ? b.utm.slice(0, 60) : null,
-    },
-    req.headers,
-    session?.userId ?? null,
-  );
-  return done();
+  await recordBeacon(body as Record<string, unknown>, req.headers, session?.userId ?? null, browserId);
+  return res;
 }

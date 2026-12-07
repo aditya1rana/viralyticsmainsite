@@ -18,14 +18,14 @@ const commitments = [
   { t: "Verified views only", d: "Submissions are checked against the brief and platform analytics. Views that can't be verified don't count." },
   { t: "Clear, per-campaign terms", d: "Budgets, CPM rates and eligibility rules are agreed for each campaign. No hidden universal pricing." },
   { t: "Brand control by design", d: "Reposting campaigns publish only edits you've approved, exactly as supplied." },
-  { t: "Minimal data", d: "This site collects only what you send us, uses no analytics or advertising cookies, and never sells data." },
+  { t: "Minimal data", d: "This site collects what you send us and visit statistics we measure ourselves, uses no advertising cookies, and never sells data." },
 ];
 
 const links = [
   { href: "/security", t: "Security", d: "How we protect information and how to report a vulnerability." },
   { href: "/privacy", t: "Privacy policy", d: "What we collect, why, and your rights." },
   { href: "/terms", t: "Terms of service", d: "The rules for using this website and our services." },
-  { href: "/cookies", t: "Cookie policy", d: "Which cookies this site uses (spoiler: none for tracking)." },
+  { href: "/cookies", t: "Cookie policy", d: "Which cookies this site uses and what each one is for." },
   { href: "/data-deletion", t: "Data deletion", d: "How to ask us to delete your data." },
   { href: "/status", t: "System status", d: "Live checks of our services." },
 ];

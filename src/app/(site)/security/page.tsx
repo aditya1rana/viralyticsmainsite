@@ -43,7 +43,7 @@ export default function SecurityPage() {
       <ul>
         <li>Served exclusively over HTTPS.</li>
         <li>No user accounts or passwords are stored on this site.</li>
-        <li>No analytics, advertising or tracking cookies.</li>
+        <li>No advertising cookies or third-party tracking pixels. One first-party cookie counts returning visitors.</li>
         <li>Forms are delivered to our inbox through FormSubmit and include basic spam protection.</li>
         <li>Bookings are handled by Cal.com on its own secured infrastructure.</li>
       </ul>

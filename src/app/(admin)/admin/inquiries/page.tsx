@@ -5,7 +5,9 @@ import { ActionButton } from "@/components/admin/ActionButton";
 import { PageTitle, Pager, Panel } from "@/components/app/Shell";
 import { Tabs, qs } from "@/components/admin/Filters";
 import { Pill } from "@/components/earn/bits";
-import { ago, count } from "@/lib/format";
+import { ago, count, duration } from "@/lib/format";
+import { countryName } from "@/lib/countries";
+import type { Journey } from "@/lib/server/visits";
 
 // Per-user page: it renders on request, so it opts out of instant-navigation checks.
 export const instant = false;
@@ -78,6 +80,7 @@ export default async function Inquiries({ searchParams }: PageProps<"/admin/inqu
                       </div>
                     </div>
                     <p className="mt-4 max-w-[75ch] whitespace-pre-wrap text-[0.9375rem] leading-relaxed text-bone">{i.message}</p>
+                    {data.journeys.get(i.id) && <HowTheyFoundUs j={data.journeys.get(i.id)!} />}
                     {extra.length > 0 && (
                       <dl className="mt-4 grid gap-x-6 gap-y-1 text-[0.85rem] sm:grid-cols-2">
                         {extra.map(([k, v]) => (
@@ -99,5 +102,35 @@ export default async function Inquiries({ searchParams }: PageProps<"/admin/inqu
         </>
       )}
     </>
+  );
+}
+
+/** The visit behind a message: where it started, the pages read, and from where. */
+function HowTheyFoundUs({ j }: { j: Journey }) {
+  const from = j.referrerUrl ?? j.referrer;
+  const place = [j.city, j.region, j.country ? countryName(j.country) : null].filter(Boolean).join(", ");
+  return (
+    <div className="mt-4 rounded-[12px] border border-line bg-ink/40 px-4 py-3 text-[0.85rem] leading-relaxed">
+      <p className="flex flex-wrap items-center gap-2 text-mute">
+        <span className="text-dim">Found the site through</span>
+        <Pill tone={j.source === "Direct" || !j.source ? "quiet" : "live"}>{j.source ?? "Direct"}</Pill>
+        {from && from.toLowerCase() !== j.source?.toLowerCase() && <span className="break-all">{from}</span>}
+        {j.utmCampaign && <span>campaign {j.utmCampaign}</span>}
+      </p>
+      <p className="mt-2 text-mute">
+        <span className="text-dim">
+          Read {count(j.pages.length, "page", "pages")}
+          {j.visits > 1 ? ` in ${count(j.visits, "visit", "visits")}` : ""}
+          {j.seconds !== null ? `, ${duration(j.seconds)} in all` : ""}, starting {ago(j.startedAt)}:{" "}
+        </span>
+        <span className="break-words text-bone" title={j.pages.join("  →  ")}>
+          {j.pages.slice(0, 12).join("  →  ")}
+          {j.pages.length > 12 ? `  and ${j.pages.length - 12} more` : ""}
+        </span>
+      </p>
+      {(place || j.network || j.device) && (
+        <p className="mt-2 text-dim">{[place, j.network ? `on ${j.network}` : null, [j.device, j.browser].filter(Boolean).join(", "), j.language].filter(Boolean).join(". ")}</p>
+      )}
+    </div>
   );
 }

@@ -37,6 +37,6 @@ request fails, the form shows an error with a pre-filled email link — it never
 ## Legal pages
 
 `/privacy`, `/terms`, `/cookies`, `/data-deletion`, `/security` and `/trust` are written from how the site actually works
-(no analytics cookies, FormSubmit, Cal.com, Discord, Gmail). Have them reviewed by a lawyer for your jurisdiction before
+(first-party visit stats with one `vx_b` cookie, FormSubmit, Cal.com, Discord, Gmail). Have them reviewed by a lawyer for your jurisdiction before
 relying on them.
 

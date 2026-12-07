@@ -979,29 +979,46 @@ model WebLogin {
 //  WEBSITE VISITS AND INQUIRIES
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-/// One page view on the website, or one page fetched by a search or AI crawler. No cookies: a visitor
-/// is a salted hash of their connection that changes every day, so visits can be counted but not
-/// followed across days. The website writes these; the bot doesn't use them.
+/// One page view on the website, a click on a link out of it, or one page fetched by a search or AI
+/// crawler. A visitor is a salted hash of their connection that changes every day; browserId (from the
+/// vx_b cookie) recognises a browser on later days. The website writes these; the bot doesn't use them.
 model PageView {
-  id        String   @id @default(cuid())
-  kind      String   @default("view") // "view" for people, "bot" for crawlers
-  visitorId String // daily-rotating hash; for bots, the crawler's name
-  host      String
-  path      String
-  entry     Boolean  @default(false) // the first page of a visit, which carries where they came from
-  referrer  String? // the referring site's host
-  source    String? // Google, ChatGPT, Discord, ...: from the referrer or utm_source
-  country   String?
-  device    String?
-  browser   String?
-  os        String?
-  userId    String? // set when the visitor is signed in
+  id          String  @id @default(cuid())
+  kind        String  @default("view") // "view" for people, "bot" for crawlers, "click" for a link out of the site
+  visitorId   String // daily-rotating hash; for bots, the crawler's name
+  visitId     String? // one page load in one tab, so a visit's pages, exit page and length group together
+  browserId   String? // a random code kept in the browser's vx_b cookie, to recognise it on later days
+  host        String
+  path        String
+  entry       Boolean @default(false) // the first page of a visit, which carries where they came from
+  referrer    String? // the referring site's host
+  referrerUrl String? // the referring page, without its query
+  source      String? // Google, ChatGPT, Discord, ...: from the referrer or utm_source
+  utmMedium   String?
+  utmCampaign String?
+  country     String?
+  region      String? // the region code within the country, e.g. MH
+  city        String?
+  network     String? // who runs the connection (a company or an internet provider), looked up from the IP, which isn't kept
+  device      String?
+  browser     String?
+  os          String?
+  screen      String? // screen size in CSS pixels, e.g. 390x844
+  language    String? // the browser's language, e.g. en-IN
+  timezone    String? // the browser's time zone, e.g. Asia/Kolkata
+  seconds     Int? // time the page was in view, sent when the visitor leaves it
+  scroll      Int? // the furthest they scrolled down the page, in percent
+  target      String? // for a click: where the link went
+  userId      String? // set when the visitor is signed in
 
   createdAt DateTime @default(now())
 
   @@index([createdAt])
   @@index([kind, createdAt])
   @@index([userId, createdAt])
+  @@index([visitId])
+  @@index([visitorId, createdAt])
+  @@index([browserId])
 }
 
 /// A message sent through the website's inquiry or support form.
@@ -1014,6 +1031,8 @@ model Inquiry {
   message   String
   fields    Json // every field as submitted
   host      String
+  visitorId String? // the sender's daily visitor code (as in PageView), to find their visit when browserId is missing
+  browserId String? // the sender's vx_b browser code (as in PageView), to show the visits that led to the message
   handledAt DateTime?
   handledBy String?
 

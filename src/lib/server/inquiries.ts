@@ -3,14 +3,17 @@ import type { Prisma } from "@prisma/client";
 import { db } from "./db";
 import { missingTable } from "./logins";
 import { inquiryReceived } from "./notify";
+import { visitJourneys, visitorIdFor } from "./visits";
 
 const text = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 
 /**
- * Saves a contact-form message and lets the admins know on Discord. Returns false when it couldn't
- * be saved (the form still emails it).
+ * Saves a contact-form message and lets the admins know on Discord, with the sender's browser and visitor
+ * codes so the admin can see the visits that led to it. Returns false when it couldn't be saved
+ * (the form still emails it).
  */
-export async function saveInquiry(body: Record<string, unknown>, host: string) {
+export async function saveInquiry(body: Record<string, unknown>, headers: Headers, browserId: string | null) {
+  const host = (headers.get("host") ?? "").split(":")[0];
   const name = text(body.name, 200);
   const email = text(body.email, 320);
   const message = text(body.message, 5000);
@@ -31,6 +34,8 @@ export async function saveInquiry(body: Record<string, unknown>, host: string) {
         message,
         fields,
         host: host.slice(0, 100),
+        visitorId: visitorIdFor(headers),
+        browserId,
       },
     });
     inquiryReceived(row.id);
@@ -44,7 +49,7 @@ export async function saveInquiry(body: Record<string, unknown>, host: string) {
 export const INQUIRY_FILTERS = { open: "Waiting", handled: "Handled", all: "Everything" } as const;
 type InquiryFilter = keyof typeof INQUIRY_FILTERS;
 
-/** Messages newest first. Null before the table exists. */
+/** Messages newest first, each with the visit that sent it when it can be found. Null before the table exists. */
 export async function listInquiries(opts: { filter?: string; page?: number }) {
   const page = Math.max(1, opts.page ?? 1);
   const filter: InquiryFilter = opts.filter && opts.filter in INQUIRY_FILTERS ? (opts.filter as InquiryFilter) : "open";
@@ -55,7 +60,8 @@ export async function listInquiries(opts: { filter?: string; page?: number }) {
       db.inquiry.count({ where }),
       db.inquiry.count({ where: { handledAt: null } }),
     ]);
-    return { rows, total, open, filter, page, pages: Math.max(1, Math.ceil(total / 30)) };
+    const journeys = await visitJourneys(rows.map((r) => ({ id: r.id, visitorId: r.visitorId, browserId: r.browserId, at: r.createdAt })));
+    return { rows, journeys, total, open, filter, page, pages: Math.max(1, Math.ceil(total / 30)) };
   } catch (e) {
     if (missingTable(e)) return null;
     throw e;

@@ -71,15 +71,25 @@ export default function PrivacyPage() {
       <h3>Information collected automatically</h3>
       <p>
         Like most websites, our hosting provider records standard technical logs (such as IP address, browser type and
-        pages requested) to operate and secure the site. We do not use advertising or tracking cookies.
+        pages requested) to operate and secure the site. We do not use advertising cookies or third-party tracking
+        pixels.
       </p>
       <p>
-        We count visits ourselves, without cookies. For each page you open we record the page, the site address, the
-        website or search engine that sent you, your browser, device type and system, and the country your connection
-        comes from. To tell visits apart we use a one-way code made from your IP address and browser that changes every
-        day, so it can&apos;t follow you from one day to the next, and we don&apos;t store your IP address. If you are
-        signed in, the visit is linked to your account. Our hosting provider, Vercel, also gives us page statistics
-        without cookies.
+        We measure visits ourselves. For each page you open we record the page and the site address; the website,
+        search engine or link that sent you, including the referring page (without its query) and any campaign tags in
+        the link (utm_source, utm_medium and utm_campaign); your browser, device type, operating system, screen size,
+        language and time zone; the country, region and city your connection comes from; and the name of the network it
+        comes from, such as a company or an internet provider. We also record how long each page was on your screen, how
+        far down it you scrolled, and which links to other websites you clicked.
+      </p>
+      <p>
+        To tell visits apart on a single day we use a one-way code made from your IP address and browser that changes
+        every day. To recognise a browser that comes back on a later day, we set a cookie, <code>vx_b</code>, holding a
+        random code (see our <Link href="/cookies">cookie policy</Link>). We don&apos;t store your IP address: to find
+        the network name we look your IP address up with Team Cymru&apos;s IP-to-network service and keep only the
+        network&apos;s name. If you are signed in, the visit is linked to your account. If you send us a message through
+        a form on the site, we link it to the visits your browser made in the 30 days before, so we can see how you
+        found us. Our hosting provider, Vercel, also gives us page statistics without cookies.
       </p>
       <p>
         When you sign in with Discord, we record when you signed in and out, the site address, your browser, device type
@@ -93,6 +103,7 @@ export default function PrivacyPage() {
         <li>To schedule and hold strategy calls.</li>
         <li>To scope, run, track and report on campaigns.</li>
         <li>To verify clipper submissions and process payouts.</li>
+        <li>To understand how people find and use the website, and which pages, links and campaigns work.</li>
         <li>To keep the website and our community secure and free of abuse.</li>
         <li>To meet legal, tax and accounting obligations.</li>
       </ul>
@@ -101,8 +112,8 @@ export default function PrivacyPage() {
       <h2 id="basis">Legal bases</h2>
       <p>
         Where data-protection laws such as the GDPR apply, we rely on: taking steps at your request before entering a
-        contract, and performing that contract; our legitimate interests in running and securing our business and
-        replying to you; compliance with legal obligations; and your consent where we ask for it.
+        contract, and performing that contract; our legitimate interests in running and securing our business,
+        understanding how the website is used, and replying to you; compliance with legal obligations; and your consent where we ask for it.
       </p>
 
       <h2 id="share">Sharing &amp; processors</h2>
@@ -124,6 +135,10 @@ export default function PrivacyPage() {
         <li>
           <strong>Vercel</strong>, which hosts the website.
         </li>
+        <li>
+          <strong>Team Cymru</strong>, whose IP-to-network service tells us which network a visitor&apos;s IP address
+          belongs to. Each lookup sends it the IP address.
+        </li>
       </ul>
       <p>
         Each provider handles data under its own terms and privacy policy. We may also disclose information if required
@@ -132,7 +147,8 @@ export default function PrivacyPage() {
 
       <h2 id="cookies">Cookies</h2>
       <p>
-        This website does not set tracking or advertising cookies. Third-party pages we link to, such as Cal.com or
+        This website does not set advertising cookies. It sets one analytics cookie, <code>vx_b</code>, to recognise a
+        browser that comes back, and the cookies needed to sign in. Third-party pages we link to, such as Cal.com or
         Discord, may use their own cookies. See our <Link href="/cookies">cookie policy</Link>.
       </p>
 
@@ -168,6 +184,13 @@ export default function PrivacyPage() {
       <p>
         We may update this policy from time to time. The date at the top shows when it was last revised. Material
         changes will be highlighted on this page.
+      </p>
+      <p>
+        <strong>Latest change, {site.policyUpdated}:</strong> we now record more detail about visits (the city and
+        region, network name, referring page, campaign tags, screen size, language, time zone, time on each page, how far
+        you scrolled and links you clicked), set the <code>vx_b</code> cookie to recognise returning browsers, and link
+        messages sent through our forms to the visits that led to them. See{" "}
+        <a href="#collect">what we collect</a>.
       </p>
 
       <h2 id="contact">Contact</h2>

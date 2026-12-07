@@ -23,6 +23,14 @@ export const plural = (n: number, one: string, many: string) => (Math.round(n) =
 /** "1 sign-in", "4 sign-ins". */
 export const count = (n: number, one: string, many: string) => `${whole(n)} ${plural(n, one, many)}`;
 
+/** A length of time: "45s", "3m 20s", "1h 5m". */
+export function duration(seconds: number) {
+  const s = Math.max(0, Math.round(seconds));
+  if (s < 60) return `${s}s`;
+  if (s < 3600) return `${Math.floor(s / 60)}m${s % 60 ? ` ${s % 60}s` : ""}`;
+  return `${Math.floor(s / 3600)}h${Math.floor((s % 3600) / 60) ? ` ${Math.floor((s % 3600) / 60)}m` : ""}`;
+}
+
 export function ago(date: Date | string) {
   const s = Math.max(0, (Date.now() - new Date(date).getTime()) / 1000);
   if (s < 60) return "just now";
