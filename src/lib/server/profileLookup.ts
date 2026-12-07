@@ -246,12 +246,30 @@ export type ReelOwner = { ok: true; owner: string | null } | { ok: false; error:
  * With Meta credentials it searches each account's latest posts through Business Discovery (official,
  * free); otherwise it asks Apify who owns the post. Failures come back as `error`, never as "not theirs".
  */
-export async function findInstagramReelOwner(url: string, shortcode: string, handles: string[]): Promise<ReelOwner> {
+/**
+ * Recent posts already fetched for each handle during one batch of submissions, so a clipper pasting
+ * many reels from one account costs one Instagram lookup instead of one per reel.
+ */
+export type RecentPostsCache = Map<string, Promise<Set<string>>>;
+
+function recentShortcodes(handle: string, cache?: RecentPostsCache) {
+  if (!cache) return recentShortcodesMeta(handle);
+  let posts = cache.get(handle);
+  if (!posts) {
+    posts = recentShortcodesMeta(handle);
+    cache.set(handle, posts);
+    // A failed lookup isn't remembered, so the next reel in the batch tries again.
+    posts.catch(() => cache.delete(handle));
+  }
+  return posts;
+}
+
+export async function findInstagramReelOwner(url: string, shortcode: string, handles: string[], cache?: RecentPostsCache): Promise<ReelOwner> {
   return withSlot(async () => {
     try {
       if (metaConfigured()) {
         for (const handle of handles) {
-          if ((await recentShortcodesMeta(handle)).has(shortcode)) return { ok: true, owner: handle };
+          if ((await recentShortcodes(handle, cache)).has(shortcode)) return { ok: true, owner: handle };
         }
         return { ok: true, owner: null };
       }

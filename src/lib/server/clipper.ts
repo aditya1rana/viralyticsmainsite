@@ -6,9 +6,9 @@ import { db } from "./db";
 import { guildId } from "./env";
 import { UserError } from "./result";
 import { botApi } from "./discord";
-import { clipSubmitted, payoutRequested } from "./notify";
+import { clipsSubmitted, payoutRequested } from "./notify";
 import { parseVideoUrl, videoMeta, type ParsedVideoUrl, type VideoMeta } from "./urls";
-import { findInstagramReelOwner, instagramShortcode } from "./profileLookup";
+import { findInstagramReelOwner, instagramShortcode, type RecentPostsCache } from "./profileLookup";
 import { CLIPPER_CAMPAIGNS_SINCE, clipperCampaign, statsFor, toCard, type CampaignCard } from "./campaigns";
 import { campaignImages } from "./campaignImages";
 import { todayStart, weekStart } from "./analytics";
@@ -150,11 +150,17 @@ const handleList = (accounts: SocialAccount[]) => accounts.map((a) => "@" + a.ha
  * Which of these accounts posted the video. Throws a clipper-facing reason when it's none of them or
  * when the platform won't say who posted it: an unconfirmed clip is never taken.
  */
-async function confirmOwner(parsed: Extract<ParsedVideoUrl, { ok: true }>, meta: VideoMeta, accounts: SocialAccount[], scope: string): Promise<SocialAccount> {
+async function confirmOwner(
+  parsed: Extract<ParsedVideoUrl, { ok: true }>,
+  meta: VideoMeta,
+  accounts: SocialAccount[],
+  scope: string,
+  recent?: RecentPostsCache,
+): Promise<SocialAccount> {
   if (parsed.platform === "INSTAGRAM_REELS") {
     const shortcode = instagramShortcode(parsed.normalizedUrl);
     if (!shortcode) throw new UserError("That link doesn't point to one reel. Open the reel, tap Share, copy the link and paste it here.");
-    const found = await findInstagramReelOwner(parsed.url, shortcode, accounts.map((a) => a.handle.toLowerCase()));
+    const found = await findInstagramReelOwner(parsed.url, shortcode, accounts.map((a) => a.handle.toLowerCase()), recent);
     if (!found.ok) throw new UserError(`We couldn't check who posted this reel, so it wasn't submitted. ${found.error}`);
     const account = accounts.find((a) => a.handle.toLowerCase() === found.owner);
     if (!account) {
@@ -175,73 +181,148 @@ async function confirmOwner(parsed: Extract<ParsedVideoUrl, { ok: true }>, meta:
   return account;
 }
 
-export async function submitClip(userId: string, campaignId: string, link: string) {
-  const c = await liveCampaign(campaignId);
-  const parsed = parseVideoUrl(link);
-  if (!parsed.ok) throw new UserError(parsed.error);
-  if (c.platforms.length && !c.platforms.includes(parsed.platform)) {
-    throw new UserError(`This campaign takes ${c.platforms.map((p) => platformInfo[p as PlatformKey].short).join(", ")} clips only.`);
-  }
-  const short = platformInfo[parsed.platform].short;
-  if (!isConnectable(parsed.platform)) {
-    throw new UserError(`Clips have to be posted from an account connected to your dashboard, and ${short} accounts can't be connected yet.`);
-  }
+/** Links checked at the same time: each one asks the platform who posted the video. */
+const CHECKS_AT_ONCE = 5;
 
+export type ClipResult = { url: string; ok: true; shortId: string; account: string } | { url: string; ok: false; error: string };
+
+/** Runs `fn` over `items`, `limit` at a time, keeping the results in the items' order. */
+async function inBatches<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
+  const out = new Array<R>(items.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const i = next++;
+      out[i] = await fn(items[i]);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return out;
+}
+
+/**
+ * Submits one or many clip links to a campaign. Problems with the campaign itself (ended, not
+ * joined) fail the whole paste; problems with one link fail only that link, with its reason, and
+ * the rest still go in. Each link is checked exactly as a single submission is.
+ */
+export async function submitClips(userId: string, campaignId: string, links: string[]): Promise<ClipResult[]> {
+  const c = await liveCampaign(campaignId);
   if (!c.requireAccounts && !(await hasJoined(campaignId, userId))) {
     throw new UserError("Join this campaign before submitting clips to it.");
   }
   const gid = c.guildId;
-  const [mine, total, dupe] = await Promise.all([
+  // A video pasted twice (even with different tracking bits on the link) is checked once; the
+  // repeats are dropped rather than reported, so they don't stay in the box after the first goes in.
+  const seen = new Set<string>();
+  const items = links
+    .map((url) => ({ url, parsed: parseVideoUrl(url) }))
+    .filter(({ parsed }) => {
+      if (!parsed.ok) return true;
+      if (seen.has(parsed.normalizedUrl)) return false;
+      seen.add(parsed.normalizedUrl);
+      return true;
+    });
+  const normalized = items.flatMap((x) => (x.parsed.ok ? [x.parsed.normalizedUrl] : []));
+  const [mine, total, existing] = await Promise.all([
     db.submission.count({ where: { campaignId, userId, status: { not: "DELETED" } } }),
     c.maxTotalSubmissions ? db.submission.count({ where: { campaignId, status: { not: "DELETED" } } }) : Promise.resolve(0),
-    db.submission.findUnique({ where: { normalizedUrl_campaignId: { normalizedUrl: parsed.normalizedUrl, campaignId } }, select: { userId: true } }),
+    normalized.length ? db.submission.findMany({ where: { campaignId, normalizedUrl: { in: normalized } }, select: { normalizedUrl: true, userId: true } }) : Promise.resolve([]),
   ]);
-  if (dupe) throw new UserError(dupe.userId === userId ? "You've already submitted this video." : "This video was already submitted by someone else.");
-  if (c.maxSubmissionsPerUser && mine >= c.maxSubmissionsPerUser) throw new UserError(`You've reached this campaign's limit of ${c.maxSubmissionsPerUser} clips.`);
-  if (c.maxTotalSubmissions && total >= c.maxTotalSubmissions) throw new UserError("This campaign isn't taking new clips anymore.");
+  const taken = new Map(existing.map((s) => [s.normalizedUrl, s.userId]));
+  // Slots are claimed before a link's checks start and given back if it fails, so a paste can't go
+  // past the campaign's clip limits while several links are being checked at once.
+  let used = mine;
+  let usedTotal = total;
 
   // Only the clipper's own verified accounts count: in a campaign that approves accounts, the ones
-  // approved in it; otherwise any of theirs on this platform.
-  const own = { userId, guildId: gid, status: "VERIFIED" as const, platform: parsed.platform };
-  const accounts = c.requireAccounts
-    ? (
-        await db.campaignApplicationAccount.findMany({
-          where: { status: "APPROVED", application: { campaignId, userId }, account: own },
-          select: { account: true },
-        })
-      ).map((a) => a.account)
-    : await db.socialAccount.findMany({ where: own });
-  if (!accounts.length) {
-    throw new UserError(
-      c.requireAccounts
-        ? `You need an approved ${short} account in this campaign before submitting. Join the campaign with one first.`
-        : `Connect and verify your ${short} account on your dashboard first. Only clips posted from your own connected accounts are accepted.`,
-    );
+  // approved in it; otherwise any of theirs on this platform. Looked up once per platform.
+  const accountsFor = new Map<PlatformKey, Promise<SocialAccount[]>>();
+  const accountsOn = (platform: PlatformKey) => {
+    let found = accountsFor.get(platform);
+    if (!found) {
+      const own = { userId, guildId: gid, status: "VERIFIED" as const, platform };
+      found = c.requireAccounts
+        ? db.campaignApplicationAccount
+            .findMany({ where: { status: "APPROVED", application: { campaignId, userId }, account: own }, select: { account: true } })
+            .then((rows) => rows.map((a) => a.account))
+        : db.socialAccount.findMany({ where: own });
+      accountsFor.set(platform, found);
+    }
+    return found;
+  };
+  const recent: RecentPostsCache = new Map();
+  const scope = c.requireAccounts ? "one of your approved accounts in this campaign" : "one of your connected accounts";
+
+  // A created clip also carries its row id, for the Discord log.
+  type Outcome = { url: string; ok: false; error: string } | { url: string; ok: true; shortId: string; account: string; id: string };
+
+  async function one({ url, parsed }: (typeof items)[number]): Promise<Outcome> {
+    if (!parsed.ok) return { url, ok: false, error: parsed.error };
+    if (c.platforms.length && !c.platforms.includes(parsed.platform)) {
+      return { url, ok: false, error: `This campaign takes ${c.platforms.map((p) => platformInfo[p as PlatformKey].short).join(", ")} clips only.` };
+    }
+    const short = platformInfo[parsed.platform].short;
+    if (!isConnectable(parsed.platform)) {
+      return { url, ok: false, error: `Clips have to be posted from an account connected to your dashboard, and ${short} accounts can't be connected yet.` };
+    }
+    const owner = taken.get(parsed.normalizedUrl);
+    if (owner) return { url, ok: false, error: owner === userId ? "You've already submitted this video." : "This video was already submitted by someone else." };
+    if (c.maxSubmissionsPerUser && used >= c.maxSubmissionsPerUser) return { url, ok: false, error: `You've reached this campaign's limit of ${c.maxSubmissionsPerUser} clips.` };
+    if (c.maxTotalSubmissions && usedTotal >= c.maxTotalSubmissions) return { url, ok: false, error: "This campaign isn't taking new clips anymore." };
+    used++;
+    usedTotal++;
+    try {
+      const accounts = await accountsOn(parsed.platform);
+      if (!accounts.length) {
+        throw new UserError(
+          c.requireAccounts
+            ? `You need an approved ${short} account in this campaign before submitting. Join the campaign with one first.`
+            : `Connect and verify your ${short} account on your dashboard first. Only clips posted from your own connected accounts are accepted.`,
+        );
+      }
+      const meta = await videoMeta(parsed.platform, parsed.url);
+      const account = await confirmOwner(parsed, meta, accounts, scope, recent);
+      const created = await db.$transaction(async (tx) => {
+        const s = await tx.submission.create({
+          data: {
+            shortId: nanoid(10),
+            guildId: gid,
+            userId,
+            campaignId,
+            platform: parsed.platform,
+            originalUrl: parsed.url,
+            normalizedUrl: parsed.normalizedUrl,
+            thumbnailUrl: meta.thumbnailUrl,
+            creatorHandle: meta.ownerHandle ?? account.handle.toLowerCase(),
+            status: "PENDING",
+          },
+        });
+        await tx.member.updateMany({ where: { guildId: gid, userId }, data: { totalSubmissions: { increment: 1 } } });
+        return s;
+      });
+      return { url, ok: true, shortId: created.shortId, account: account.handle, id: created.id };
+    } catch (e) {
+      used--;
+      usedTotal--;
+      if (e instanceof UserError) return { url, ok: false, error: e.message };
+      // Someone submitted the same video a moment ago.
+      if ((e as { code?: string })?.code === "P2002") return { url, ok: false, error: "This video was already submitted." };
+      console.error("Clip submission failed", url, e);
+      return { url, ok: false, error: "Something went wrong checking this link. Try it again in a minute." };
+    }
   }
 
-  const meta = await videoMeta(parsed.platform, parsed.url);
-  const account = await confirmOwner(parsed, meta, accounts, c.requireAccounts ? "one of your approved accounts in this campaign" : "one of your connected accounts");
+  const results = await inBatches(items, CHECKS_AT_ONCE, one);
+  const ids = results.flatMap((r) => (r.ok ? [r.id] : []));
+  if (ids.length) clipsSubmitted(ids);
+  return results.map((r): ClipResult => (r.ok ? { url: r.url, ok: true, shortId: r.shortId, account: r.account } : r));
+}
 
-  const created = await db.$transaction(async (tx) => {
-    const s = await tx.submission.create({
-      data: {
-        shortId: nanoid(10),
-        guildId: gid,
-        userId,
-        campaignId,
-        platform: parsed.platform,
-        originalUrl: parsed.url,
-        normalizedUrl: parsed.normalizedUrl,
-        thumbnailUrl: meta.thumbnailUrl,
-        creatorHandle: meta.ownerHandle ?? account.handle.toLowerCase(),
-        status: "PENDING",
-      },
-    });
-    await tx.member.updateMany({ where: { guildId: gid, userId }, data: { totalSubmissions: { increment: 1 } } });
-    return s;
-  });
-  clipSubmitted(created.id);
-  return { shortId: created.shortId, account: account.handle };
+/** One link, for callers that want a thrown error rather than a result list. */
+export async function submitClip(userId: string, campaignId: string, link: string) {
+  const [r] = await submitClips(userId, campaignId, [link]);
+  if (!r.ok) throw new UserError(r.error);
+  return { shortId: r.shortId, account: r.account };
 }
 
 // ── Dashboard data ─────────────────────────────────────────────────────────────────────────────────

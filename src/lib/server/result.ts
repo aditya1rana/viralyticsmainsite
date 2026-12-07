@@ -1,7 +1,7 @@
 import { refresh } from "next/cache";
 
 /** What a form action reports back to the page. */
-export type ActionResult<T = undefined> = { ok: true; message?: string; data?: T } | { ok: false; error: string };
+export type ActionResult<T = undefined> = { ok: true; message?: string; data?: T } | { ok: false; error: string; data?: T };
 
 /** An expected, user-facing failure (bad input, rule not met). Anything else is a bug and is logged. */
 export class UserError extends Error {}

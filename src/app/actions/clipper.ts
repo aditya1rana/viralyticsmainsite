@@ -4,7 +4,8 @@ import { updateTag } from "next/cache";
 import { requireViewer } from "@/lib/server/auth";
 import { attempt, UserError, type ActionResult } from "@/lib/server/result";
 import { disconnectAccount, refreshAccount, setAccountDetails, startConnection, verifyAccount } from "@/lib/server/accounts";
-import { joinCampaign, requestPayout, submitClip } from "@/lib/server/clipper";
+import { joinCampaign, requestPayout, submitClips } from "@/lib/server/clipper";
+import { MAX_CLIPS_PER_PASTE, splitLinks, type SubmitClipsData } from "@/lib/clips";
 import { money } from "@/lib/format";
 import { isAudience, isConnectable, isNiche } from "@/lib/platforms";
 import { CAMPAIGNS_TAG } from "@/lib/server/campaigns";
@@ -81,16 +82,32 @@ export async function joinCampaignAction(_: unknown, form: FormData): Promise<Ac
   });
 }
 
-export async function submitClipAction(_: unknown, form: FormData): Promise<ActionResult> {
+/** Submits the pasted links, one or up to MAX_CLIPS_PER_PASTE at once. */
+export async function submitClipAction(_: unknown, form: FormData): Promise<ActionResult<SubmitClipsData>> {
   return attempt(async () => {
     const viewer = await member();
     const campaignId = String(form.get("campaignId") ?? "");
-    const result = await submitClip(viewer.id, campaignId, String(form.get("url") ?? ""));
-    updateTag(`campaign:${campaignId}`);
-    updateTag(CAMPAIGNS_TAG);
+    const links = splitLinks(String(form.get("urls") ?? ""));
+    if (!links.length) throw new UserError("Paste at least one video link.");
+    if (links.length > MAX_CLIPS_PER_PASTE) {
+      throw new UserError(`You can submit up to ${MAX_CLIPS_PER_PASTE} links at once, and this has ${links.length}. Submit the rest in a second paste.`);
+    }
+    const results = await submitClips(viewer.id, campaignId, links);
+    const done = results.filter((r) => r.ok);
+    const failed = results.flatMap((r) => (r.ok ? [] : [{ url: r.url, error: r.error }]));
+    if (done.length) {
+      updateTag(`campaign:${campaignId}`);
+      updateTag(CAMPAIGNS_TAG);
+    }
+    const data = { submitted: done.length, failed };
+    const only = results.length === 1 ? results[0] : null;
+    if (only) return only.ok ? { ok: true, message: `Submitted (#${only.shortId}) from @${only.account}. It's waiting for review.`, data } : { ok: false, error: only.error };
+    if (!done.length) return { ok: false, error: `None of the ${results.length} links went in. Each one's reason is below.`, data };
+    const clips = `${done.length} clip${done.length === 1 ? "" : "s"}`;
     return {
       ok: true,
-      message: `Submitted (#${result.shortId}) from @${result.account}. It's waiting for review.`,
+      message: failed.length ? `Submitted ${clips}. ${failed.length} didn't go in; they're left in the box with the reasons below.` : `Submitted ${clips}. They're waiting for review.`,
+      data,
     };
   });
 }

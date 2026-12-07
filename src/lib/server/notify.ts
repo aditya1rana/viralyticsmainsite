@@ -1,7 +1,7 @@
 import "server-only";
 import { after } from "next/server";
 import { db } from "./db";
-import { COLORS, dmAdmins, logChannels, postToChannel, sendDm } from "./discord";
+import { COLORS, dmAdmins, logChannels, postToChannel, sendDm, type Embed } from "./discord";
 import { site } from "@/lib/site";
 import { money } from "@/lib/format";
 
@@ -21,26 +21,40 @@ const later = (task: () => Promise<unknown>) =>
 const app = (path: string) => `${site.earnUrl}${path}`;
 
 /** A clip submitted on the website goes to the campaign's log channel, or the bot's submission log. */
-export function clipSubmitted(submissionId: string) {
+/** Posts new clips to the campaign's log channel: one message per paste, however many links. */
+export function clipsSubmitted(submissionIds: string[]) {
   later(async () => {
-    const s = await db.submission.findUnique({
-      where: { id: submissionId },
-      select: { originalUrl: true, platform: true, user: { select: { id: true, username: true, globalName: true } }, campaign: { select: { name: true, logChannelId: true } } },
+    const rows = await db.submission.findMany({
+      where: { id: { in: submissionIds } },
+      orderBy: { createdAt: "asc" },
+      select: { originalUrl: true, user: { select: { id: true, username: true, globalName: true } }, campaign: { select: { name: true, logChannelId: true } } },
     });
-    if (!s) return;
-    const channel = s.campaign.logChannelId || (await logChannels())?.submissionLogChannelId;
-    await postToChannel(channel, {
-      embeds: [
-        {
-          title: "New clip to review",
-          url: app("/admin/clips?status=PENDING"),
-          color: COLORS.signal,
-          description: `<@${s.user.id}> (${s.user.globalName || s.user.username}) submitted a clip on the website.\n${s.originalUrl}`,
-          fields: [{ name: "Campaign", value: s.campaign.name, inline: true }],
-          footer: { text: "Review it in the admin dashboard" },
-        },
-      ],
-    });
+    const first = rows[0];
+    if (!first) return;
+    const channel = first.campaign.logChannelId || (await logChannels())?.submissionLogChannelId;
+    const who = `<@${first.user.id}> (${first.user.globalName || first.user.username})`;
+    // Discord allows 10 embeds a message; 25 links each covers a full paste of 100.
+    const PER_EMBED = 25;
+    const embeds: Embed[] = [];
+    for (let i = 0; i < rows.length && embeds.length < 10; i += PER_EMBED) {
+      const list = rows
+        .slice(i, i + PER_EMBED)
+        .map((r, j) => (rows.length > 1 ? `${i + j + 1}. ${r.originalUrl}` : r.originalUrl))
+        .join("\n");
+      embeds.push(
+        i === 0
+          ? {
+              title: rows.length > 1 ? `${rows.length} new clips to review` : "New clip to review",
+              url: app("/admin/clips?status=PENDING"),
+              color: COLORS.signal,
+              description: `${who} submitted ${rows.length > 1 ? `${rows.length} clips` : "a clip"} on the website.\n${list}`,
+              fields: [{ name: "Campaign", value: first.campaign.name, inline: true }],
+              footer: { text: "Review them in the admin dashboard" },
+            }
+          : { color: COLORS.signal, description: list },
+      );
+    }
+    await postToChannel(channel, { embeds });
   });
 }
 

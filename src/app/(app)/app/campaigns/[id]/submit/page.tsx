@@ -15,6 +15,8 @@ import { compact, money, shortDate, whole } from "@/lib/format";
 
 // Per-user page: it renders on request, so it opts out of instant-navigation checks.
 export const instant = false;
+// A paste of up to 100 clip links is checked one platform lookup at a time (5 in parallel).
+export const maxDuration = 300;
 
 export async function generateMetadata({ params }: PageProps<"/app/campaigns/[id]/submit">): Promise<Metadata> {
   const { id } = await params;
