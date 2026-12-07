@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CircleCheck, Lock } from "lucide-react";
+import { Check, CircleCheck, Lock } from "lucide-react";
 import { Meter } from "@/components/earn/Meter";
 import { SignInButton } from "@/components/earn/ViewerChip";
 import { JoinCampaignForm, JoinOpenForm } from "@/components/app/CampaignForms";
@@ -57,25 +57,52 @@ export function Requirements({ c, single = false }: { c: CampaignDetail; single?
   );
 }
 
-/** The payout numbers a clipper checks before joining. */
+/**
+ * The payout numbers a clipper checks before joining. The rate and any limits the campaign sets get a
+ * tile; limits it leaves open are listed underneath as short notes, instead of tiles reading "None".
+ */
 export function PayoutTiles({ c }: { c: CampaignDetail }) {
-  const tiles = [
-    c.cpm ? { l: "Rate per 1,000 views", v: money(c.cpm, c.currency, { cents: true }) } : null,
-    c.payPerApproved ? { l: "Per approved clip", v: money(c.payPerApproved, c.currency, { cents: true }) } : null,
-    { l: "Minimum views for payout", v: c.limits.minViewsForPayout ? compact(c.limits.minViewsForPayout) : "None" },
-    { l: "Max payout per clip", v: c.limits.maxPerVideo != null ? money(c.limits.maxPerVideo, c.currency, { cents: true }) : "No cap" },
-    { l: "Max payout per clipper", v: c.limits.maxPerCreator != null ? money(c.limits.maxPerCreator, c.currency, { cents: true }) : "No cap" },
-    { l: "Clips per clipper", v: c.maxSubmissionsPerUser ? `Up to ${c.maxSubmissionsPerUser}` : "No limit" },
-  ].filter(Boolean) as { l: string; v: string }[];
+  const m = (n: number) => money(n, c.currency, { cents: true });
+  const rate = [
+    c.cpm ? { l: "Per 1,000 views", v: m(c.cpm) } : null,
+    c.payPerApproved ? { l: "Per approved clip", v: m(c.payPerApproved) } : null,
+  ].filter((t) => t != null);
+  if (!rate.length) rate.push({ l: "Rate", v: "In the brief" });
+  const limits: { l: string; v: string | null; open: string }[] = [
+    { l: "Minimum views to be paid", v: c.limits.minViewsForPayout ? compact(c.limits.minViewsForPayout) : null, open: "No minimum views" },
+    { l: "Most paid per clip", v: c.limits.maxPerVideo != null ? m(c.limits.maxPerVideo) : null, open: "No cap per clip" },
+    { l: "Most paid per clipper", v: c.limits.maxPerCreator != null ? m(c.limits.maxPerCreator) : null, open: "No cap per clipper" },
+    { l: "Clips per clipper", v: c.maxSubmissionsPerUser ? `Up to ${c.maxSubmissionsPerUser}` : null, open: "Unlimited clips" },
+  ];
+  const set = limits.filter((x) => x.v != null);
+  const open = limits.filter((x) => x.v == null);
   return (
-    <dl className="grid grid-cols-2 gap-2.5 md:grid-cols-3">
-      {tiles.map((t) => (
-        <div key={t.l} className="rounded-2xl border border-line bg-panel-2/60 p-4">
-          <dt className="text-[0.85rem] text-mute">{t.l}</dt>
-          <dd className="display mt-1.5 text-[1.3rem] leading-none text-bone">{t.v}</dd>
-        </div>
-      ))}
-    </dl>
+    <>
+      <dl className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+        {rate.map((t) => (
+          <div key={t.l} className={`rounded-2xl border border-signal/25 bg-signal/[0.06] p-4 ${rate.length === 1 ? "col-span-2 sm:col-span-1" : ""}`}>
+            <dt className="text-[0.85rem] text-mute">{t.l}</dt>
+            <dd className="display mt-1.5 text-[1.45rem] leading-none text-signal">{t.v}</dd>
+          </div>
+        ))}
+        {set.map((t) => (
+          <div key={t.l} className="rounded-2xl border border-line bg-panel-2/60 p-4">
+            <dt className="text-[0.85rem] text-mute">{t.l}</dt>
+            <dd className="display mt-1.5 text-[1.3rem] leading-none text-bone">{t.v}</dd>
+          </div>
+        ))}
+      </dl>
+      {open.length > 0 && (
+        <ul className="mt-3 flex flex-wrap gap-2" aria-label="Limits this campaign doesn't set">
+          {open.map((x) => (
+            <li key={x.l} className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-[0.875rem] text-mute">
+              <Check className="h-3.5 w-3.5 text-go" aria-hidden />
+              {x.open}
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
   );
 }
 
@@ -119,7 +146,7 @@ export function BudgetCard({ c, children }: { c: CampaignDetail; children?: Reac
   return (
     <div className="rounded-[22px] border border-line bg-panel p-5">
       <p className="text-[0.9375rem] text-mute">{left != null ? "Budget left" : "Budget"}</p>
-      <p className="display mt-1.5 text-[2rem] leading-none text-go">{left != null ? money(left, c.currency) : "No cap"}</p>
+      <p className="display mt-1.5 text-[2rem] leading-none text-go">{left != null ? money(left, c.currency) : "Open"}</p>
       {c.budget ? (
         <>
           <Meter value={c.stats.progress} ticks={40} height={18} className="mt-4" />
@@ -128,7 +155,7 @@ export function BudgetCard({ c, children }: { c: CampaignDetail; children?: Reac
           </p>
         </>
       ) : (
-        <p className="mt-3 text-[0.9rem] text-mute">This campaign pays until the team closes it.</p>
+        <p className="mt-3 text-[0.9rem] text-mute">No fixed budget. It keeps paying until the team closes the campaign.</p>
       )}
       {children}
     </div>

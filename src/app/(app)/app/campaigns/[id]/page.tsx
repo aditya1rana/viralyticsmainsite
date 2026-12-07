@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, CircleCheck } from "lucide-react";
 import { requireViewer } from "@/lib/server/auth";
 import { getPublicCampaign, type CampaignDetail } from "@/lib/server/campaigns";
 import { campaignStats, hasJoined } from "@/lib/server/clipper";
@@ -72,6 +72,9 @@ function Overview({ c }: { c: CampaignDetail }) {
           <Prose text={c.instructions} />
         </Section>
       )}
+      <Section title="Before you post">
+        <BeforeYouPost />
+      </Section>
       {c.hashtags.length > 0 && (
         <Section title="Hashtags">
           <p className="flex flex-wrap gap-2">
@@ -84,6 +87,25 @@ function Overview({ c }: { c: CampaignDetail }) {
         </Section>
       )}
     </>
+  );
+}
+
+const CHECKS = [
+  "Post from an account that's approved in this campaign. Clips from other accounts are rejected.",
+  "Keep the video public until the campaign ends, or it can't be paid.",
+  "No bought views, engagement pods or reposts of other clippers' videos.",
+];
+
+function BeforeYouPost() {
+  return (
+    <ul className="space-y-2.5">
+      {CHECKS.map((t) => (
+        <li key={t} className="flex gap-3 text-[0.95rem]">
+          <CircleCheck className="mt-0.5 h-[18px] w-[18px] shrink-0 text-go" aria-hidden />
+          <span>{t}</span>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -102,13 +124,6 @@ function Rules({ c }: { c: CampaignDetail }) {
       )}
       <Section title="Who can join and limits">
         <Requirements c={c} />
-      </Section>
-      <Section title="Before you post">
-        <ul className="space-y-2 text-[0.95rem]">
-          <li>Post from an account that&apos;s approved in this campaign. Clips from other accounts are rejected.</li>
-          <li>Keep the video public until the campaign ends, or it can&apos;t be paid.</li>
-          <li>No bought views, engagement pods or reposts of other clippers&apos; videos.</li>
-        </ul>
       </Section>
     </>
   );
@@ -179,7 +194,7 @@ export default async function AppCampaign({ params, searchParams }: PageProps<"/
 
             {joined ? (
               <>
-                <div role="tablist" aria-label="Campaign sections" className="mt-6 grid grid-cols-2 gap-1 rounded-2xl border border-line bg-ink/60 p-1">
+                <div role="tablist" aria-label="Campaign sections" className="mt-6 flex gap-1 border-b border-line">
                   {TABS.map(([k, label]) => (
                     <Link
                       key={k}
@@ -187,7 +202,7 @@ export default async function AppCampaign({ params, searchParams }: PageProps<"/
                       scroll={false}
                       role="tab"
                       aria-selected={tab === k}
-                      className={`flex h-11 items-center justify-center rounded-xl text-[0.9375rem] transition-colors ${tab === k ? "bg-signal/12 text-signal ring-1 ring-signal/30" : "text-mute hover:text-bone"}`}
+                      className={`-mb-px flex h-11 items-center border-b-2 px-4 text-[0.9375rem] transition-colors ${tab === k ? "border-signal text-bone" : "border-transparent text-mute hover:text-bone"}`}
                     >
                       {label}
                     </Link>

@@ -8,7 +8,7 @@ import { PlatformRow, StatusPill } from "./bits";
 export function rateLine(c: Pick<Card, "cpm" | "payPerApproved" | "currency">) {
   if (c.cpm && c.cpm > 0) return { big: money(c.cpm, c.currency, { cents: true }), small: "per 1,000 views" };
   if (c.payPerApproved && c.payPerApproved > 0) return { big: money(c.payPerApproved, c.currency, { cents: true }), small: "per approved clip" };
-  return { big: "Set in brief", small: "rate" };
+  return { big: "See brief", small: "for the rate" };
 }
 
 /** `isNew` marks a campaign that went live since this person last opened the page. */
