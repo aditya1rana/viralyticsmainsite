@@ -143,7 +143,7 @@ export default async function AdminCampaign({ params }: PageProps<"/admin/campai
             </Link>
           }
         >
-          <DailyColumns data={x.perDay} unit="clips" />
+          <DailyColumns data={x.perDay} unit={["clip", "clips"]} />
         </Panel>
         <Panel title="Clips by platform" className="xl:col-span-4">
           <Bars

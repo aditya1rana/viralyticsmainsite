@@ -1,6 +1,9 @@
 import Link from "next/link";
 import type { DayPoint } from "@/lib/server/analytics";
-import { compact, whole } from "@/lib/format";
+import { compact, count, whole } from "@/lib/format";
+
+/** What a chart counts, singular and plural: ["clip", "clips"]. */
+export type Unit = readonly [one: string, many: string];
 
 /** Rounds a max up to a clean axis top (1, 2, 5 x 10^n) so ticks read as round numbers. */
 function niceTop(max: number) {
@@ -16,7 +19,7 @@ const tick = (n: number) => (n >= 10_000 ? compact(n) : whole(n));
  * Columns, one per day. Single series, so the title names it and there's no legend.
  * Each column has a hover/focus tooltip and the whole series is also in a screen-reader table.
  */
-export function DailyColumns({ data, unit, height = 180 }: { data: DayPoint[]; unit: string; height?: number }) {
+export function DailyColumns({ data, unit: [one, many], height = 180 }: { data: DayPoint[]; unit: Unit; height?: number }) {
   const max = Math.max(...data.map((d) => d.n), 0);
   const top = niceTop(max);
   const ticks = [top, top / 2, 0];
@@ -38,7 +41,7 @@ export function DailyColumns({ data, unit, height = 180 }: { data: DayPoint[]; u
           ))}
           <div className="absolute inset-0 flex items-end gap-[2px]">
             {data.map((d) => (
-              <div key={d.day} tabIndex={0} className="group relative flex h-full min-w-0 flex-1 items-end justify-center outline-none" aria-label={`${d.label}: ${whole(d.n)} ${unit}`}>
+              <div key={d.day} tabIndex={0} className="group relative flex h-full min-w-0 flex-1 items-end justify-center outline-none" aria-label={`${d.label}: ${count(d.n, one, many)}`}>
                 <span
                   className="block w-full max-w-[24px] rounded-t-[4px] bg-signal/85 transition-colors group-hover:bg-signal group-focus-visible:bg-signal"
                   style={{ height: d.n ? `max(3px, ${(d.n / top) * 100}%)` : 0 }}
@@ -46,7 +49,7 @@ export function DailyColumns({ data, unit, height = 180 }: { data: DayPoint[]; u
                 <span className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 hidden -translate-x-1/2 whitespace-nowrap rounded-lg border border-line-2 bg-panel-3 px-2.5 py-1.5 text-[0.8rem] text-bone shadow-lg group-hover:block group-focus-visible:block">
                   <span className="block text-mute">{d.label}</span>
                   <span className="tabular-nums">
-                    {whole(d.n)} {unit}
+                    {count(d.n, one, many)}
                   </span>
                 </span>
               </div>
@@ -62,15 +65,15 @@ export function DailyColumns({ data, unit, height = 180 }: { data: DayPoint[]; u
       <figcaption className="mt-3 text-[0.875rem] text-mute">
         {total ? (
           <>
-            {whole(total)} {unit} in {data.length} days. Busiest day was {peak.label} with {whole(peak.n)}.
+            {count(total, one, many)} in {data.length} days. Busiest day was {peak.label} with {whole(peak.n)}.
           </>
         ) : (
-          <>No {unit} in the last {data.length} days.</>
+          <>No {many} in the last {data.length} days.</>
         )}
       </figcaption>
       <table className="sr-only">
         <caption>
-          {unit} per day
+          {many} per day
         </caption>
         <tbody>
           {data.map((d) => (
@@ -176,7 +179,7 @@ function niceStep(range: number) {
  * A level over time (member count). The axis fits the data's range rather than starting at zero, so
  * day-to-day change is visible; the ticks say where it starts. Hover any day for its value.
  */
-export function LevelLine({ data, unit, height = 200, color = LINE_COLOR }: { data: DayPoint[]; unit: string; height?: number; color?: string }) {
+export function LevelLine({ data, unit: [one, many], height = 200, color = LINE_COLOR }: { data: DayPoint[]; unit: Unit; height?: number; color?: string }) {
   const values = data.map((d) => d.n);
   const min = Math.min(...values);
   const max = Math.max(...values);
@@ -210,13 +213,13 @@ export function LevelLine({ data, unit, height = 200, color = LINE_COLOR }: { da
           <span aria-hidden className="absolute h-2.5 w-2.5 -translate-x-1/2 translate-y-1/2 rounded-full ring-2 ring-[var(--panel)]" style={{ left: "100%", bottom: `${100 - y(last.n)}%`, background: color }} />
           <div className="absolute inset-0 flex">
             {data.map((d) => (
-              <div key={d.day} tabIndex={0} className="group relative h-full min-w-0 flex-1 outline-none" aria-label={`${d.label}: ${whole(d.n)} ${unit}`}>
+              <div key={d.day} tabIndex={0} className="group relative h-full min-w-0 flex-1 outline-none" aria-label={`${d.label}: ${count(d.n, one, many)}`}>
                 <span aria-hidden className="absolute inset-y-0 left-1/2 hidden w-px bg-line-2 group-hover:block group-focus-visible:block" />
                 <span aria-hidden className="absolute left-1/2 hidden h-2.5 w-2.5 -translate-x-1/2 translate-y-1/2 rounded-full ring-2 ring-[var(--panel)] group-hover:block group-focus-visible:block" style={{ bottom: `${100 - y(d.n)}%`, background: color }} />
                 <Tip>
                   <span className="block text-mute">{d.label}</span>
                   <span className="tabular-nums">
-                    {whole(d.n)} {unit}
+                    {count(d.n, one, many)}
                   </span>
                 </Tip>
               </div>
@@ -226,10 +229,10 @@ export function LevelLine({ data, unit, height = 200, color = LINE_COLOR }: { da
       </div>
       <XLabels labels={data.map((d) => d.label)} inset="ml-[3.75rem]" />
       <figcaption className="mt-3 text-[0.875rem] text-mute">
-        {whole(last.n)} {unit} now, {last.n - first.n >= 0 ? "up" : "down"} {whole(Math.abs(last.n - first.n))} since {first.label}.
+        {count(last.n, one, many)} now, {last.n - first.n >= 0 ? "up" : "down"} {whole(Math.abs(last.n - first.n))} since {first.label}.
       </figcaption>
       <table className="sr-only">
-        <caption>{unit} per day</caption>
+        <caption>{many} per day</caption>
         <tbody>
           {data.map((d) => (
             <tr key={d.day}>

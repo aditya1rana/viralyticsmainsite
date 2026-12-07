@@ -52,7 +52,7 @@ export default async function ClientCampaign({ params }: PageProps<"/client/camp
 
       <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-12">
         <Panel title="Videos posted per day" className="xl:col-span-8">
-          <DailyColumns data={r.perDay} unit="videos" />
+          <DailyColumns data={r.perDay} unit={["video", "videos"]} />
         </Panel>
         <Panel title="Views by platform" className="xl:col-span-4">
           <Bars

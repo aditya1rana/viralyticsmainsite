@@ -83,12 +83,12 @@ export default async function AdminHome() {
             <Stat label="Messages counted" value={compact(d.messages)} hint={`top level ${d.maxLevel}`} />
           </div>
           <Panel title="Members over the last 90 days" className="mt-4">
-            <LevelLine data={d.memberCount} unit="members" />
+            <LevelLine data={d.memberCount} unit={["member", "members"]} />
           </Panel>
           <Panel title="Joins and leaves per day" className="mt-4">
-            <DailyColumns data={d.joins} unit="joined" />
+            <DailyColumns data={d.joins} unit={["joined", "joined"]} />
             <p className="mb-2 mt-5 text-[0.85rem] text-mute">Left</p>
-            <DailyColumns data={d.leaves} unit="left" height={90} />
+            <DailyColumns data={d.leaves} unit={["left", "left"]} height={90} />
           </Panel>
           <Panel title="Top inviters" className="mt-4" pad={false} action={<span className="text-[0.85rem] text-dim">Valid = total + bonus - left - fake</span>}>
             {d.topInviters.length ? (
@@ -156,7 +156,7 @@ export default async function AdminHome() {
             <Stat label="Owed to clippers" value={money(o.payoutsOwed)} hint={`${money(o.payoutsPaid)} paid`} />
           </div>
           <Panel title="Clips submitted per day" className="mt-4">
-            <DailyColumns data={o.perDay} unit="clips" />
+            <DailyColumns data={o.perDay} unit={["clip", "clips"]} />
           </Panel>
           <Panel title="Review and accounts" className="mt-4">
             <p className="mb-3 text-[0.9rem] text-mute">Every clip, by review status</p>

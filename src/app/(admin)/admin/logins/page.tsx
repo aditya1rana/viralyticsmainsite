@@ -7,7 +7,7 @@ import { PageTitle, Pager, Panel, Stat } from "@/components/app/Shell";
 import { Bars, DailyColumns } from "@/components/charts/Charts";
 import { Tabs, qs } from "@/components/admin/Filters";
 import { Avatar, Pill } from "@/components/earn/bits";
-import { ago, shortDate, whole } from "@/lib/format";
+import { ago, count, plural, shortDate, whole } from "@/lib/format";
 
 // Per-user page: it renders on request, so it opts out of instant-navigation checks.
 export const instant = false;
@@ -71,16 +71,16 @@ export default async function Logins({ searchParams }: PageProps<"/admin/logins"
       ) : (
         <>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-6">
-            <Stat label="Signed in, 24 hours" value={whole(o.day)} hint="people" />
-            <Stat label="Signed in, 7 days" value={whole(o.week)} hint="people" />
-            <Stat label="Signed in, 30 days" value={whole(o.month)} hint={`${whole(o.signIns)} sign-ins`} />
-            <Stat label="Active cookies" value={whole(o.active)} hint={`${whole(o.activePeople)} people signed in now`} />
+            <Stat label="Signed in, 24 hours" value={whole(o.day)} hint={plural(o.day, "person", "people")} />
+            <Stat label="Signed in, 7 days" value={whole(o.week)} hint={plural(o.week, "person", "people")} />
+            <Stat label="Signed in, 30 days" value={whole(o.month)} hint={count(o.signIns, "sign-in", "sign-ins")} />
+            <Stat label="Active cookies" value={whole(o.active)} hint={`${count(o.activePeople, "person", "people")} signed in now`} />
             <Stat label="Signed out, 30 days" value={whole(o.signOuts)} hint="used Sign out" />
-            <Stat label="Ever signed in" value={whole(o.ever)} hint="people" />
+            <Stat label="Ever signed in" value={whole(o.ever)} hint={plural(o.ever, "person", "people")} />
           </div>
 
           <Panel title="Sign-ins per day" className="mt-4">
-            <DailyColumns data={perDay} unit="sign-ins" />
+            <DailyColumns data={perDay} unit={["sign-in", "sign-ins"]} />
           </Panel>
 
           <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
@@ -183,7 +183,7 @@ async function People({ q, page }: { q?: string; page: number }) {
                     {whole(r.logins)}
                   </Link>
                 </td>
-                <td>{r.active ? <Pill tone="live" dot>{r.active === 1 ? "1 active" : `${r.active} active`}</Pill> : <Pill>None active</Pill>}</td>
+                <td>{r.active ? <Pill tone="live" dot>{whole(r.active)} active</Pill> : <Pill>None active</Pill>}</td>
                 <td className="whitespace-nowrap text-mute">{shortDate(r.first)}</td>
               </tr>
             ))}
@@ -191,7 +191,7 @@ async function People({ q, page }: { q?: string; page: number }) {
         </table>
         {!data.rows.length && <p className="px-5 py-12 text-center text-mute">{q ? "No one who has signed in matches." : "No one has signed in since login history started."}</p>}
       </div>
-      <p className="mt-3 text-[0.8rem] text-dim">{whole(data.total)} people. Several active cookies means they&apos;re signed in on more than one browser or device.</p>
+      <p className="mt-3 text-[0.8rem] text-dim">{count(data.total, "person", "people")}. Several active cookies means they&apos;re signed in on more than one browser or device.</p>
       <Pager page={data.page} pages={data.pages} href={(p) => qs("/admin/logins", { q, page: p })} />
     </>
   );
@@ -266,7 +266,7 @@ async function Log({ q, page, state, user }: { q?: string; page: number; state?:
         </table>
         {!data.rows.length && <p className="px-5 py-12 text-center text-mute">No sign-ins match.</p>}
       </div>
-      <p className="mt-3 text-[0.8rem] text-dim">{whole(data.total)} sign-ins.</p>
+      <p className="mt-3 text-[0.8rem] text-dim">{count(data.total, "sign-in", "sign-ins")}.</p>
       <Pager page={data.page} pages={data.pages} href={(p) => qs("/admin/logins", { ...query, page: p })} />
     </>
   );

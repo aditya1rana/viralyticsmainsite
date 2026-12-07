@@ -78,7 +78,7 @@ export default async function UserPage({ params }: PageProps<"/admin/users/[id]"
           </dl>
         </Panel>
         <Panel title="Clips submitted, last 30 days" className="xl:col-span-8">
-          <DailyColumns data={perDay} unit="clips" />
+          <DailyColumns data={perDay} unit={["clip", "clips"]} />
         </Panel>
 
         <Panel title="Campaigns" className="xl:col-span-7" pad={false}>

@@ -17,6 +17,12 @@ export function compact(n: number) {
 
 export const whole = (n: number) => new Intl.NumberFormat("en-US").format(Math.round(n));
 
+/** A countable noun, singular for exactly one: what `whole(n)` shows decides it. */
+export const plural = (n: number, one: string, many: string) => (Math.round(n) === 1 ? one : many);
+
+/** "1 sign-in", "4 sign-ins". */
+export const count = (n: number, one: string, many: string) => `${whole(n)} ${plural(n, one, many)}`;
+
 export function ago(date: Date | string) {
   const s = Math.max(0, (Date.now() - new Date(date).getTime()) / 1000);
   if (s < 60) return "just now";

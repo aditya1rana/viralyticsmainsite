@@ -70,7 +70,7 @@ export default async function Profile() {
       </div>
 
       <Panel title="Clips you submitted, last 30 days" className="mt-4">
-        <DailyColumns data={perDay} unit="clips" />
+        <DailyColumns data={perDay} unit={["clip", "clips"]} />
       </Panel>
 
       <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-12">
