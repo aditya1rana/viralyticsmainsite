@@ -114,7 +114,7 @@ export async function clipViewsAction(_: unknown, form: FormData): Promise<Actio
   return attempt(async () => {
     await requireAdmin();
     const likes = String(form.get("likes") ?? "").trim();
-    await setSubmissionViews(String(form.get("id")), Number(String(form.get("views")).replace(/,/g, "")), likes ? Number(likes) : null);
+    await setSubmissionViews(String(form.get("id")), Number(String(form.get("views")).replace(/,/g, "")), likes ? Number(likes.replace(/,/g, "")) : null);
     updateTag(CAMPAIGNS_TAG);
     return { ok: true, message: "Views saved." };
   });

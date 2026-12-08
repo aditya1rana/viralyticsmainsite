@@ -391,6 +391,7 @@ export async function reviewSubmissions(ids: string[], status: SubmissionStatus,
 
 export async function setSubmissionViews(id: string, views: number, likes: number | null) {
   if (!Number.isFinite(views) || views < 0 || views > 2_000_000_000) throw new UserError("Views must be a whole number.");
+  if (likes != null && (!Number.isFinite(likes) || likes < 0 || likes > 2_000_000_000)) throw new UserError("Likes must be a whole number.");
   const s = await db.submission.findFirst({ where: { id, guildId: guildId() }, select: { id: true } });
   if (!s) throw new UserError("That clip no longer exists.");
   await db.submission.update({ where: { id }, data: { viewsCount: Math.floor(views), ...(likes != null ? { likesCount: Math.floor(likes) } : {}) } });

@@ -3,7 +3,7 @@ import crypto from "node:crypto";
 import { db } from "./db";
 import { guildId } from "./env";
 import { UserError } from "./result";
-import { lookupProfile } from "./profileLookup";
+import { instagramLookupIsFree, lookupProfile } from "./profileLookup";
 import type { ConnectableKey } from "@/lib/platforms";
 
 // Same rules as the bot (src/modules/accounts), so an account connected here works in Discord too.
@@ -75,13 +75,13 @@ export function generateCode() {
 
 const freshExpiry = () => new Date(Date.now() + CODE_TTL_HOURS * 3600_000);
 
-// Instagram (without Meta credentials) and TikTok fallbacks run paid scrapes, so each member gets a
+// Instagram (without Meta credentials) and TikTok checks read public pages (or Apify), so each member gets a
 // small hourly budget. Per server instance: a best-effort guard, the per-account cooldown is in the DB.
 const PAID_LOOKUPS_PER_HOUR = 10;
 const paidLookups = new Map<string, number[]>();
 function takePaidLookup(userId: string, platform: string) {
   if (platform === "YOUTUBE_SHORTS") return;
-  if (platform === "INSTAGRAM_REELS" && process.env.META_ACCESS_TOKEN && process.env.META_IG_BUSINESS_ID) return;
+  if (platform === "INSTAGRAM_REELS" && instagramLookupIsFree()) return;
   const now = Date.now();
   const recent = (paidLookups.get(userId) || []).filter((t) => now - t < 3600_000);
   if (recent.length >= PAID_LOOKUPS_PER_HOUR) {
@@ -156,7 +156,7 @@ export async function verifyAccount(accountId: string, userId: string): Promise<
 
   await db.socialAccount.update({ where: { id: account.id }, data: { lastCheckedAt: new Date(), checkAttempts: { increment: 1 } } });
   const profile = await lookupProfile(account.platform as ConnectableKey, account.handle);
-  if (profile.error) throw new UserError(`We couldn't read the profile right now: ${profile.error}`);
+  if (profile.error) throw new UserError(`We couldn't check @${account.handle} right now. Try again in a few minutes.`);
   if (!profile.found) {
     throw new UserError(
       (profile.hint || `We couldn't find @${account.handle}. Check the spelling and make sure the account is public.`).replace(/\*\*/g, ""),
@@ -187,7 +187,7 @@ export async function refreshAccount(accountId: string, userId: string) {
   takePaidLookup(userId, account.platform);
   await db.socialAccount.update({ where: { id: account.id }, data: { lastCheckedAt: new Date() } });
   const profile = await lookupProfile(account.platform as ConnectableKey, account.handle);
-  if (profile.error || !profile.found) throw new UserError(profile.error || "We couldn't read the profile right now.");
+  if (profile.error || !profile.found) throw new UserError(`We couldn't check @${account.handle} right now. Try again in a few minutes.`);
   await db.socialAccount.update({
     where: { id: account.id },
     data: { followers: profile.followers, displayName: profile.displayName ?? account.displayName },

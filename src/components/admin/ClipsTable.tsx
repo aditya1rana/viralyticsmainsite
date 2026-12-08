@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, Pencil } from "lucide-react";
 import { clipViewsAction, reviewClipsAction } from "@/app/actions/admin";
 import { Avatar, PlatformGlyph, StatusPill } from "@/components/earn/bits";
 import { Result, Submit } from "@/components/app/ui";
@@ -25,27 +25,54 @@ export type ClipRow = {
   campaign: { id: string; name: string; earn: number; currency: string };
 };
 
+/** Views and likes, editable by staff when the automatic count is wrong or the scraper can't reach the video. */
 function Views({ c }: { c: ClipRow }) {
   const [editing, setEditing] = useState(false);
-  const [state, action] = useActionState(clipViewsAction, null);
+  const [saved, setSaved] = useState(false);
+  const [state, action] = useActionState(async (prev: Awaited<ReturnType<typeof clipViewsAction>> | null, form: FormData) => {
+    const result = await clipViewsAction(prev, form);
+    if (result.ok) {
+      setEditing(false);
+      setSaved(true);
+    }
+    return result;
+  }, null);
   if (!editing) {
     return (
-      <button type="button" onClick={() => setEditing(true)} className="tabular-nums text-bone underline decoration-line-2 decoration-dotted underline-offset-4 hover:decoration-bone" title="Edit views">
+      <button
+        type="button"
+        onClick={() => {
+          setSaved(false);
+          setEditing(true);
+        }}
+        className="group inline-flex items-center gap-1.5 tabular-nums text-bone"
+        title="Edit views and likes"
+      >
         {compact(c.views)}
+        <Pencil className="h-3.5 w-3.5 text-dim group-hover:text-bone" aria-hidden />
+        <span className="sr-only">Edit views</span>
+        {saved && <span className="label text-signal">Saved</span>}
       </button>
     );
   }
   return (
-    <form action={action} className="flex items-center justify-end gap-1.5">
+    <form action={action} className="ml-auto flex w-max flex-wrap items-center justify-end gap-1.5">
       <input type="hidden" name="id" value={c.id} />
-      <input name="views" defaultValue={c.views} inputMode="numeric" aria-label="Views" className="field !h-8 !w-24 !px-2 text-right !text-[0.8125rem]" autoFocus />
+      <label className="label text-dim">
+        Views
+        <input name="views" defaultValue={c.views} inputMode="numeric" className="field ml-1.5 !h-8 !w-24 !px-2 text-right !text-[0.8125rem]" autoFocus />
+      </label>
+      <label className="label text-dim">
+        Likes
+        <input name="likes" defaultValue={c.likes} inputMode="numeric" className="field ml-1.5 !h-8 !w-20 !px-2 text-right !text-[0.8125rem]" />
+      </label>
       <Submit className="!h-8 !px-3 !text-[0.8125rem]" variant="light">
         Save
       </Submit>
       <button type="button" onClick={() => setEditing(false)} className="label px-1 text-mute hover:text-bone">
         Cancel
       </button>
-      {state && !state.ok && <span className="label text-[#ff9a80]">{state.error}</span>}
+      {state && !state.ok && <span className="label basis-full text-right text-[#ff9a80]">{state.error}</span>}
     </form>
   );
 }

@@ -24,7 +24,11 @@ const env = (k: string) => String(process.env[k] || '').trim();
 // ── Instagram: Meta Business Discovery (official, free) ──────────────────────
 // Your own Instagram Business/Creator account (META_IG_BUSINESS_ID) looks up other
 // Creator/Business accounts by username and returns their bio + follower count.
-const metaConfigured = () => Boolean(env('META_ACCESS_TOKEN') && env('META_IG_BUSINESS_ID'));
+// Off unless INSTAGRAM_LOOKUP=meta: Instagram is read from its public page until the Meta app is approved.
+const metaConfigured = () => env('INSTAGRAM_LOOKUP') === 'meta' && Boolean(env('META_ACCESS_TOKEN') && env('META_IG_BUSINESS_ID'));
+
+/** True when Instagram lookups are free (Meta), so they needn't count against a member's paid lookups. */
+export const instagramLookupIsFree = metaConfigured;
 
 async function lookupInstagramMeta(handle: string): Promise<ProfileInfo> {
   const token = env('META_ACCESS_TOKEN');
@@ -149,42 +153,131 @@ async function runApify(actor: string, input: unknown): Promise<any[]> {
   return Array.isArray(body) ? body : [];
 }
 
-async function lookupInstagram(handle: string): Promise<ProfileInfo> {
-  // Official + free when Meta credentials are set; Apify only until they are.
-  if (metaConfigured()) return lookupInstagramMeta(handle);
-  const items = await runApify('apify~instagram-profile-scraper', { usernames: [handle] });
-  const p = items.find((i) => String(i.username || '').toLowerCase() === handle) || items[0];
-  if (!p || p.error || !p.username) {
-    return { found: false, bio: '', followers: null, displayName: null, isPrivate: false };
+// ── Free bio checks: the public profile pages ───────────────────────────────
+// Bios and follower counts come from the same public pages a logged-out visitor sees. Apify reads
+// them only when BIO_LOOKUP_APIFY=1; it is kept for clip views (see the bot's view sync).
+const apifyForBios = () => env('BIO_LOOKUP_APIFY') === '1';
+
+const notFound = (): ProfileInfo => ({ found: false, bio: '', followers: null, displayName: null, isPrivate: false });
+const count = (n: unknown) => (n === null || n === undefined || n === '' || !Number.isFinite(Number(n)) ? null : Number(n));
+
+/** The data of each query result an instagram.com page embeds in its JSON scripts (as Instaloader reads them). */
+function* embeddedQueryData(node: any): Generator<any> {
+  if (Array.isArray(node)) {
+    for (const v of node) yield* embeddedQueryData(v);
+    return;
+  }
+  if (!node || typeof node !== 'object') return;
+  const result = node.__bbox && typeof node.__bbox === 'object' ? node.__bbox.result : null;
+  if (result && result.data && typeof result.data === 'object') yield result.data;
+  for (const v of Object.values(node)) yield* embeddedQueryData(v);
+}
+
+/** Instagram's public profile page. Throws when the page can't be read, so a block is never taken for "not found". */
+async function instagramPage(handle: string): Promise<ProfileInfo> {
+  const res = await fetchWithTimeout(`https://www.instagram.com/${encodeURIComponent(handle)}/`, {
+    redirect: 'manual',
+    // Instagram embeds the profile only when the request looks like a browser opening the page.
+    headers: { 'User-Agent': UA, Accept: 'text/html', 'Accept-Language': 'en-US,en;q=0.8', 'Sec-Fetch-Dest': 'document', 'Sec-Fetch-Mode': 'navigate', 'Sec-Fetch-Site': 'none' },
+  }, 15_000);
+  if (res.status === 404) return notFound();
+  if (res.status !== 200) throw new Error(`Instagram's page answered HTTP ${res.status}${res.headers.get('location') ? ` (to ${res.headers.get('location')})` : ''}`);
+  const html = await res.text();
+  let embedded = false;
+  const user: any = {};
+  for (const m of html.matchAll(/<script type="application\/json"[^>]*>([\s\S]*?)<\/script>/g)) {
+    let json: unknown;
+    try {
+      json = JSON.parse(m[1]);
+    } catch {
+      continue;
+    }
+    for (const data of embeddedQueryData(json)) {
+      embedded = true;
+      Object.assign(user, data.xig_user_by_username || {});
+    }
+  }
+  if (!user.pk) {
+    // A username that doesn't exist gets Instagram's error page, which embeds no profile query.
+    if (embedded || html.includes('PolarisErrorRoot')) return notFound();
+    throw new Error("Instagram's page had no profile data in it");
   }
   return {
     found: true,
+    bio: String(user.biography || ''),
+    followers: count(user.follower_count ?? user.edge_followed_by?.count),
+    displayName: user.full_name || user.username || null,
+    isPrivate: Boolean(user.is_private),
+  };
+}
+
+/** tikwm.com, a free TikTok mirror. Throws unless it answers with the profile. */
+async function tiktokTikwm(handle: string): Promise<ProfileInfo> {
+  const res = await fetchWithTimeout(`https://www.tikwm.com/api/user/info?unique_id=${encodeURIComponent(handle)}`, { headers: { 'User-Agent': 'Mozilla/5.0' } }, 15_000);
+  const body: any = await res.json().catch(() => null);
+  if (body?.code !== 0 || !body.data?.user) throw new Error(`tikwm answered HTTP ${res.status}${body?.msg ? `: ${body.msg}` : ''}`);
+  return {
+    found: true,
+    bio: String(body.data.user.signature || ''),
+    followers: count(body.data.stats?.followerCount),
+    displayName: body.data.user.nickname || body.data.user.uniqueId || null,
+    isPrivate: Boolean(body.data.user.privateAccount),
+  };
+}
+
+/** TikTok's public profile page, which carries the profile in its rehydration data. */
+async function tiktokPage(handle: string): Promise<ProfileInfo> {
+  const res = await fetchWithTimeout(`https://www.tiktok.com/@${encodeURIComponent(handle)}`, {
+    headers: { 'User-Agent': UA, Accept: 'text/html', 'Accept-Language': 'en-US,en;q=0.9' },
+  }, 15_000);
+  const html = await res.text();
+  const script = html.match(/<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__"[^>]*>([\s\S]*?)<\/script>/);
+  if (!script) throw new Error(`TikTok's page answered HTTP ${res.status} without profile data`);
+  const detail: any = JSON.parse(script[1])?.__DEFAULT_SCOPE__?.['webapp.user-detail'];
+  const user = detail?.userInfo?.user;
+  if (!user?.uniqueId) {
+    // TikTok sets a non-zero status code for usernames that don't exist.
+    if (detail && Number(detail.statusCode) !== 0) return notFound();
+    throw new Error("TikTok's page had no profile data in it");
+  }
+  return {
+    found: true,
+    bio: String(user.signature || ''),
+    followers: count(detail.userInfo.stats?.followerCount),
+    displayName: user.nickname || user.uniqueId || null,
+    isPrivate: Boolean(user.privateAccount),
+  };
+}
+
+/** Tries each free source in turn; Apify only when BIO_LOOKUP_APIFY=1. */
+async function freeFirst(platform: string, handle: string, free: Array<(h: string) => Promise<ProfileInfo>>, apify: (h: string) => Promise<ProfileInfo>) {
+  const failures: string[] = [];
+  for (const source of free) {
+    try {
+      return await source(handle);
+    } catch (err: any) {
+      failures.push(err?.name === 'AbortError' ? `${source.name} timed out` : err?.message || String(err));
+    }
+  }
+  logger.warn(`[accounts] Free ${platform} lookups failed for ${handle}: ${failures.join('; ')}`);
+  if (!apifyForBios()) throw new Error(`${platform} couldn't be read right now (${failures.join('; ')})`);
+  return apify(handle);
+}
+
+async function instagramApify(handle: string): Promise<ProfileInfo> {
+  const items = await runApify('apify~instagram-profile-scraper', { usernames: [handle] });
+  const p = items.find((i) => String(i.username || '').toLowerCase() === handle) || items[0];
+  if (!p || p.error || !p.username) return notFound();
+  return {
+    found: true,
     bio: String(p.biography || ''),
-    followers: Number.isFinite(Number(p.followersCount)) ? Number(p.followersCount) : null,
+    followers: count(p.followersCount),
     displayName: p.fullName || p.username || null,
     isPrivate: Boolean(p.private),
   };
 }
 
-async function lookupTikTok(handle: string): Promise<ProfileInfo> {
-  // Free source first (works from many hosts); paid Apify run only if it is blocked.
-  try {
-    const res = await fetchWithTimeout(`https://www.tikwm.com/api/user/info?unique_id=${encodeURIComponent(handle)}`, {
-      headers: { 'User-Agent': 'Mozilla/5.0' },
-    }, 15_000);
-    const body: any = await res.json().catch(() => null);
-    if (body?.code === 0 && body.data?.user) {
-      return {
-        found: true,
-        bio: String(body.data.user.signature || ''),
-        followers: Number(body.data.stats?.followerCount ?? 0),
-        displayName: body.data.user.nickname || body.data.user.uniqueId || null,
-        isPrivate: Boolean(body.data.user.privateAccount),
-      };
-    }
-  } catch {
-    /* fall through to Apify */
-  }
+async function tiktokApify(handle: string): Promise<ProfileInfo> {
   const items = await runApify('clockworks~tiktok-profile-scraper', {
     profiles: [handle],
     resultsPerPage: 1,
@@ -193,14 +286,24 @@ async function lookupTikTok(handle: string): Promise<ProfileInfo> {
     shouldDownloadAvatars: false,
   });
   const meta = items.find((i) => i?.authorMeta)?.authorMeta;
-  if (!meta) return { found: false, bio: '', followers: null, displayName: null, isPrivate: false };
+  if (!meta) return notFound();
   return {
     found: true,
     bio: String(meta.signature || ''),
-    followers: Number.isFinite(Number(meta.fans)) ? Number(meta.fans) : null,
+    followers: count(meta.fans),
     displayName: meta.nickName || meta.name || null,
     isPrivate: Boolean(meta.privateAccount),
   };
+}
+
+async function lookupInstagram(handle: string): Promise<ProfileInfo> {
+  // Meta Business Discovery when INSTAGRAM_LOOKUP=meta; otherwise the public page.
+  if (metaConfigured()) return lookupInstagramMeta(handle);
+  return freeFirst('Instagram', handle, [instagramPage], instagramApify);
+}
+
+async function lookupTikTok(handle: string): Promise<ProfileInfo> {
+  return freeFirst('TikTok', handle, [tiktokTikwm, tiktokPage], tiktokApify);
 }
 
 async function lookupYouTube(handle: string): Promise<ProfileInfo> {
