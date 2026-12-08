@@ -8,7 +8,7 @@ import { UserError } from "./result";
 import { botApi } from "./discord";
 import { clipsSubmitted, payoutRequested } from "./notify";
 import { parseVideoUrl, videoMeta, type ParsedVideoUrl, type VideoMeta } from "./urls";
-import { findInstagramReelOwner, instagramShortcode, type RecentPostsCache } from "./profileLookup";
+import { findInstagramReelOwner, instagramShortcode } from "./profileLookup";
 import { CLIPPER_CAMPAIGNS_SINCE, clipperCampaign, statsFor, toCard, type CampaignCard } from "./campaigns";
 import { campaignImages } from "./campaignImages";
 import { todayStart, weekStart } from "./analytics";
@@ -155,12 +155,11 @@ async function confirmOwner(
   meta: VideoMeta,
   accounts: SocialAccount[],
   scope: string,
-  recent?: RecentPostsCache,
 ): Promise<SocialAccount> {
   if (parsed.platform === "INSTAGRAM_REELS") {
     const shortcode = instagramShortcode(parsed.normalizedUrl);
     if (!shortcode) throw new UserError("That link doesn't point to one reel. Open the reel, tap Share, copy the link and paste it here.");
-    const found = await findInstagramReelOwner(parsed.url, shortcode, accounts.map((a) => a.handle.toLowerCase()), recent);
+    const found = await findInstagramReelOwner(parsed.url, shortcode, accounts.map((a) => a.handle.toLowerCase()));
     if (!found.ok) throw new UserError(`We couldn't check who posted this reel, so it wasn't submitted. ${found.error}`);
     const account = accounts.find((a) => a.handle.toLowerCase() === found.owner);
     if (!account) {
@@ -250,7 +249,6 @@ export async function submitClips(userId: string, campaignId: string, links: str
     }
     return found;
   };
-  const recent: RecentPostsCache = new Map();
   const scope = c.requireAccounts ? "one of your approved accounts in this campaign" : "one of your connected accounts";
 
   // A created clip also carries its row id, for the Discord log.
@@ -281,7 +279,7 @@ export async function submitClips(userId: string, campaignId: string, links: str
         );
       }
       const meta = await videoMeta(parsed.platform, parsed.url);
-      const account = await confirmOwner(parsed, meta, accounts, scope, recent);
+      const account = await confirmOwner(parsed, meta, accounts, scope);
       const created = await db.$transaction(async (tx) => {
         const s = await tx.submission.create({
           data: {
@@ -319,19 +317,12 @@ export async function submitClips(userId: string, campaignId: string, links: str
 }
 
 /** One link, for callers that want a thrown error rather than a result list. */
-export async function submitClip(userId: string, campaignId: string, link: string) {
-  const [r] = await submitClips(userId, campaignId, [link]);
-  if (!r.ok) throw new UserError(r.error);
-  return { shortId: r.shortId, account: r.account };
-}
-
 // ── Dashboard data ─────────────────────────────────────────────────────────────────────────────────
 
 /** Payouts a clipper sees: ones for campaigns they can see, or campaign-less ones made since the cutoff. */
 const clipperPayout = {
   OR: [{ campaign: clipperCampaign }, { campaignId: null, createdAt: { gte: CLIPPER_CAMPAIGNS_SINCE } }],
 } satisfies Prisma.PayoutWhereInput;
-
 
 /** Estimated earnings for approved clips, using each campaign's CPM and per-clip bonus. */
 export async function earningsByCampaign(userId: string, since?: Date) {
