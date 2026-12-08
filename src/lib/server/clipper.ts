@@ -324,22 +324,41 @@ const clipperPayout = {
   OR: [{ campaign: clipperCampaign }, { campaignId: null, createdAt: { gte: CLIPPER_CAMPAIGNS_SINCE } }],
 } satisfies Prisma.PayoutWhereInput;
 
-/** Estimated earnings for approved clips, using each campaign's CPM and per-clip bonus. */
+/**
+ * Estimated earnings for approved clips, worked out the way the bot pays (payoutService):
+ * each clip's views are dropped below the per-clip minimum and capped at the per-clip cap, then the
+ * clipper's total is checked against the per-clipper minimum and cap, times the CPM, plus the bonus.
+ * With `since`, the per-clipper rules are skipped: they apply to the whole campaign, not a window.
+ */
 export async function earningsByCampaign(userId: string, since?: Date) {
-  const rows = await db.submission.groupBy({
-    by: ["campaignId"],
+  const subs = await db.submission.findMany({
     where: { userId, guildId: guildId(), status: "APPROVED", campaign: clipperCampaign, ...(since ? { createdAt: { gte: since } } : {}) },
-    _sum: { viewsCount: true },
-    _count: { _all: true },
+    select: { campaignId: true, viewsCount: true },
   });
-  if (!rows.length) return [];
-  const campaigns = await db.campaign.findMany({ where: { id: { in: rows.map((r) => r.campaignId) } } });
-  const byId = new Map(campaigns.map((c) => [c.id, c]));
-  return rows.map((r) => {
-    const c = byId.get(r.campaignId)!;
-    const views = r._sum.viewsCount ?? 0;
-    const est = (views / 1000) * Number(c.cpmRate ?? 0) + r._count._all * Number(c.payPerApproved ?? 0);
-    return { campaignId: c.id, campaign: c.name, currency: c.currency, views, clips: r._count._all, estimated: est };
+  if (!subs.length) return [];
+  const campaigns = await db.campaign.findMany({ where: { id: { in: [...new Set(subs.map((s) => s.campaignId))] } } });
+  const byId = new Map(campaigns.map((c) => [c.id, { c, views: 0, paidViews: 0, clips: 0 }]));
+  for (const s of subs) {
+    const row = byId.get(s.campaignId)!;
+    const minClip = row.c.minViewsPerVideo ?? 0;
+    const maxClip = row.c.maxViewsPerVideo ?? 0;
+    let paid = s.viewsCount ?? 0;
+    if (minClip > 0 && paid < minClip) paid = 0;
+    if (maxClip > 0 && paid > maxClip) paid = maxClip;
+    row.views += s.viewsCount ?? 0;
+    row.paidViews += paid;
+    row.clips += 1;
+  }
+  return [...byId.values()].map(({ c, views, paidViews, clips }) => {
+    let effective = paidViews;
+    if (!since) {
+      const minCreator = c.minViewsPerCreator ?? 0;
+      const maxCreator = c.maxViewsPerCreator ?? 0;
+      if (minCreator > 0 && effective < minCreator) effective = 0;
+      if (maxCreator > 0 && effective > maxCreator) effective = maxCreator;
+    }
+    const est = (effective / 1000) * Number(c.cpmRate ?? 0) + clips * Number(c.payPerApproved ?? 0);
+    return { campaignId: c.id, campaign: c.name, currency: c.currency, views, clips, estimated: est };
   });
 }
 

@@ -49,3 +49,10 @@ export function daysLeft(end: Date | string | null) {
   if (!end) return null;
   return Math.ceil((new Date(end).getTime() - Date.now()) / 86_400_000);
 }
+
+/** Reads a typed number the way people write it: "1,200", "$4.50", "5k", "1.5m". Null when empty or not a number. */
+export function parseAmount(raw: string | null | undefined): number | null {
+  const m = String(raw ?? "").trim().toLowerCase().replace(/[$,_\s]/g, "").match(/^(\d*\.?\d+)([km]?)$/);
+  if (!m) return null;
+  return Number(m[1]) * (m[2] === "k" ? 1_000 : m[2] === "m" ? 1_000_000 : 1);
+}

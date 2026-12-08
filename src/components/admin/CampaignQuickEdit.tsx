@@ -2,6 +2,7 @@
 
 import { addClipAction, quickSaveCampaignAction } from "@/app/actions/admin";
 import { Result, Submit, useKeptForm } from "@/components/app/ui";
+import { PayCapField } from "./PayCapField";
 
 export type QuickValues = {
   id: string;
@@ -69,6 +70,8 @@ export function CampaignQuickEdit({ c }: { c: QuickValues }) {
         <Field label="Paid views per clipper, at most" hint="Empty or 0: no cap">
           <input name="maxViewsPerCreator" inputMode="numeric" defaultValue={num(c.maxViewsPerCreator)} placeholder="No cap" className="field" />
         </Field>
+        <PayCapField viewsName="maxViewsPerVideo" withBonus label="Most one clip can earn" currency={c.currency} />
+        <PayCapField viewsName="maxViewsPerCreator" withBonus={false} label="Most one clipper can earn" currency={c.currency} />
         <Field label="Clips per clipper" hint="Empty: no limit">
           <input name="maxSubmissionsPerUser" inputMode="numeric" defaultValue={num(c.maxSubmissionsPerUser)} placeholder="No limit" className="field" />
         </Field>

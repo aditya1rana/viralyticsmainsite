@@ -8,6 +8,7 @@ import { statsFor, toDetail } from "./campaigns";
 import { campaignImages } from "./campaignImages";
 import { clipsPerDay } from "./analytics";
 import { nanoid } from "nanoid";
+import { parseAmount } from "@/lib/format";
 import { parseVideoUrl, videoMeta } from "./urls";
 import { PLATFORMS, platformInfo, type PlatformKey } from "@/lib/platforms";
 
@@ -165,16 +166,16 @@ const label = (k: string) => LABELS[k] ?? k;
 const int = (f: FormData, k: string) => {
   const v = text(f, k);
   if (v == null) return null;
-  const n = Number(v.replace(/[,_\s]/g, ""));
-  if (!Number.isFinite(n) || n < 0) throw new UserError(`${label(k)} must be a whole number, 0 or more.`);
+  const n = parseAmount(v);
+  if (n == null) throw new UserError(`${label(k)} must be a whole number, 0 or more. You can write 5k or 1.5m.`);
   if (n > 2_000_000_000) throw new UserError(`${label(k)} is too large.`);
   return Math.floor(n);
 };
 const decimal = (f: FormData, k: string) => {
   const v = text(f, k);
   if (v == null) return null;
-  const n = Number(v.replace(/[$,\s]/g, ""));
-  if (!Number.isFinite(n) || n < 0) throw new UserError(`${label(k)} must be an amount, 0 or more.`);
+  const n = parseAmount(v);
+  if (n == null) throw new UserError(`${label(k)} must be an amount, 0 or more.`);
   if (n >= 1e10) throw new UserError(`${label(k)} is too large.`);
   return n.toFixed(2);
 };

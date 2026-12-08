@@ -5,6 +5,7 @@ import { saveCampaignAction } from "@/app/actions/admin";
 import { Result, Submit, useKeptForm } from "@/components/app/ui";
 import { PlatformGlyph } from "@/components/earn/bits";
 import { NICHES, PLATFORMS, audienceRuleOptions, platformInfo } from "@/lib/platforms";
+import { PayCapField } from "./PayCapField";
 
 export type CampaignFormValues = {
   id?: string;
@@ -196,13 +197,15 @@ export function CampaignForm({ initial = {} }: { initial?: CampaignFormValues })
         </div>
       </Group>
 
-      <Group title="View rules" sub="The same rules the bot uses to work out pay. Leave a box empty, or put 0, for no limit: nothing about the campaign changes.">
+      <Group title="View rules" sub="The same rules the bot uses to work out pay. Leave a box empty, or put 0, for no limit. You can type 5k or 1.5m.">
         <Field label="Minimum views per clip" hint="Clips below this earn nothing.">
           <input name="minViewsPerVideo" inputMode="numeric" defaultValue={v(initial.minViewsPerVideo)} placeholder="No minimum" className="field" />
         </Field>
         <Field label="Paid views per clip, at most" hint="Views past this aren't paid.">
           <input name="maxViewsPerVideo" inputMode="numeric" defaultValue={v(initial.maxViewsPerVideo)} placeholder="No cap" className="field" />
         </Field>
+        <PayCapField viewsName="maxViewsPerVideo" withBonus label="Most one clip can earn" hint="Fills in the paid views per clip for you." currency={initial.currency ?? "USD"} />
+        <PayCapField viewsName="maxViewsPerCreator" withBonus={false} label="Most one clipper can earn" hint="Fills in the paid views per clipper for you." currency={initial.currency ?? "USD"} />
         <Field label="Minimum views per clipper" hint="A clipper's approved views in total must reach this to be paid.">
           <input name="minViewsPerCreator" inputMode="numeric" defaultValue={v(initial.minViewsPerCreator)} placeholder="No minimum" className="field" />
         </Field>
