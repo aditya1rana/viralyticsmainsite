@@ -154,9 +154,10 @@ async function runApify(actor: string, input: unknown): Promise<any[]> {
 }
 
 // ── Free bio checks: the public profile pages ───────────────────────────────
-// Bios and follower counts come from the same public pages a logged-out visitor sees. Apify reads
-// them only when BIO_LOOKUP_APIFY=1; it is kept for clip views (see the bot's view sync).
-const apifyForBios = () => env('BIO_LOOKUP_APIFY') === '1';
+// Bios and follower counts come from the same public pages a logged-out visitor sees. Instagram and
+// TikTok often refuse those pages to cloud servers, so Apify reads the bio when they do (about a cent a
+// check). BIO_LOOKUP_APIFY=0 turns that backup off.
+const apifyForBios = () => env('BIO_LOOKUP_APIFY') !== '0';
 
 const notFound = (): ProfileInfo => ({ found: false, bio: '', followers: null, displayName: null, isPrivate: false });
 const count = (n: unknown) => (n === null || n === undefined || n === '' || !Number.isFinite(Number(n)) ? null : Number(n));
@@ -249,7 +250,7 @@ async function tiktokPage(handle: string): Promise<ProfileInfo> {
   };
 }
 
-/** Tries each free source in turn; Apify only when BIO_LOOKUP_APIFY=1. */
+/** Tries each free source in turn, then Apify unless BIO_LOOKUP_APIFY=0. */
 async function freeFirst(platform: string, handle: string, free: Array<(h: string) => Promise<ProfileInfo>>, apify: (h: string) => Promise<ProfileInfo>) {
   const failures: string[] = [];
   for (const source of free) {
