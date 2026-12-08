@@ -1,8 +1,8 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useState, useSyncExternalStore } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Check, Copy, ExternalLink, Pencil, RefreshCw, Users } from "lucide-react";
+import { Check, Copy, ExternalLink, Pencil, RefreshCw, TriangleAlert, Users } from "lucide-react";
 import {
   accountDetailsAction,
   connectAccountAction,
@@ -24,6 +24,7 @@ export type AccountView = {
   profileUrl: string;
   status: "PENDING" | "VERIFIED" | "DISCONNECTED";
   code: string;
+  verifiedAt: string | null;
   followers: number | null;
   niche: string | null;
   audience: string | null;
@@ -185,6 +186,46 @@ export function ConnectFlow() {
   );
 }
 
+// After verifying, the code can come out of the bio. Remind members for two weeks, until they say it's gone.
+const REMIND_DAYS = 14;
+const removedKey = (id: string) => `vx-code-removed:${id}`;
+const removedListeners = new Set<() => void>();
+const subscribeRemoved = (fn: () => void) => {
+  removedListeners.add(fn);
+  return () => removedListeners.delete(fn);
+};
+
+function RemoveCodeNotice({ a }: { a: AccountView }) {
+  const removed = useSyncExternalStore(
+    subscribeRemoved,
+    () => localStorage.getItem(removedKey(a.id)) === "1",
+    () => true,
+  );
+  const recent = a.verifiedAt && Date.now() - new Date(a.verifiedAt).getTime() < REMIND_DAYS * 86_400_000;
+  if (removed || !recent) return null;
+  return (
+    <div role="alert" className="mt-4 rounded-2xl border border-ember/40 bg-ember/[0.08] p-4">
+      <p className="flex items-center gap-2 font-medium text-bone">
+        <TriangleAlert className="h-4 w-4 shrink-0 text-ember" aria-hidden /> Remove the code from your bio
+      </p>
+      <p className="mt-1.5 text-[0.9rem] text-mute">
+        @{a.handle} is verified, so you can delete <span className="mono text-bone">{a.code}</span> from your {platformInfo[a.platform].short} bio now.
+        The account stays connected.
+      </p>
+      <button
+        type="button"
+        onClick={() => {
+          localStorage.setItem(removedKey(a.id), "1");
+          removedListeners.forEach((fn) => fn());
+        }}
+        className="label mt-3 inline-flex h-8 items-center gap-1.5 rounded-full border border-line-2 px-3 text-bone hover:bg-bone/5"
+      >
+        <Check className="h-3.5 w-3.5" aria-hidden /> I removed it
+      </button>
+    </div>
+  );
+}
+
 /** Niche and audience: shown as facts, edited in place. Opens by itself when either is missing. */
 function AboutPage({ a }: { a: AccountView }) {
   const missing = !a.niche || !isNiche(a.niche) || !a.audience || !isAudience(a.audience);
@@ -258,6 +299,7 @@ export function AccountCard({ a }: { a: AccountView }) {
 
       {verified ? (
         <>
+          <RemoveCodeNotice a={a} />
           <div className="mt-4 flex items-end justify-between gap-3 rounded-2xl bg-ink/50 px-4 py-3">
             <div>
               <p className="flex items-center gap-1.5 text-[0.8rem] text-mute">

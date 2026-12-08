@@ -34,7 +34,7 @@ export async function verifyAccountAction(_: unknown, form: FormData): Promise<A
   return attempt(async () => {
     const viewer = await requireViewer();
     const outcome = await verifyAccount(String(form.get("accountId") ?? ""), viewer.id);
-    return outcome.verified ? { ok: true, message: "Verified. You can take the code out of your bio now." } : { ok: false, error: outcome.reason };
+    return outcome.verified ? { ok: true, message: "Verified. Remove the code from your bio now. Your account stays connected." } : { ok: false, error: outcome.reason };
   });
 }
 

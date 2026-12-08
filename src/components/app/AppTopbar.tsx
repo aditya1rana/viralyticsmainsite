@@ -4,6 +4,8 @@ import { getViewer } from "@/lib/server/auth";
 import { dashboard } from "@/lib/server/clipper";
 import { Avatar } from "@/components/earn/bits";
 import { money } from "@/lib/format";
+import { site } from "@/lib/site";
+import { PlatformIcon } from "@/components/brand/PlatformIcon";
 import { GuideButton, WelcomeGuide } from "./WelcomeGuide";
 
 async function EarningsChip() {
@@ -38,9 +40,25 @@ async function Me() {
   );
 }
 
+function DiscordButton() {
+  return (
+    <a
+      href={site.discordUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="grid h-10 w-10 place-items-center rounded-full border border-line-2 text-mute transition-colors hover:border-[#5865f2]/60 hover:text-[#8891f7]"
+      aria-label="Join the Viralytics Discord"
+      title="Join the Viralytics Discord"
+    >
+      <PlatformIcon name="discord" className="h-[18px] w-[18px]" />
+    </a>
+  );
+}
+
 export function AppTopbar() {
   return (
     <>
+      <DiscordButton />
       <GuideButton />
       <Suspense fallback={<span className="h-10 w-28 animate-pulse rounded-full bg-panel" />}>
         <EarningsChip />

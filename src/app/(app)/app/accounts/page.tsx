@@ -23,6 +23,7 @@ export default async function AccountsPage() {
       profileUrl: a.profileUrl,
       status: a.status,
       code: a.verificationCode,
+      verifiedAt: a.verifiedAt?.toISOString() ?? null,
       followers: a.followers,
       niche: a.niche,
       audience: a.audience,

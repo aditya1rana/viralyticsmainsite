@@ -36,7 +36,13 @@ const MENUS: Record<"app" | "admin", NavGroup[]> = {
         { href: "/app/profile", label: "Profile", icon: UserRound },
       ],
     },
-    { title: "Help", items: [{ href: "/app/guide", label: "Clipper guide", icon: BookOpen }] },
+    {
+      title: "Help",
+      items: [
+        { href: "/app/guide", label: "Clipper guide", icon: BookOpen },
+        { href: "/app/support", label: "Live support", icon: LifeBuoy },
+      ],
+    },
   ],
   admin: [
     {
