@@ -53,8 +53,11 @@ const nextConfig: NextConfig = {
       ...["/admin", "/admin/:path*", "/client", "/client/:path*", "/app", "/app/:path*", "/login"].map((source) => ({ source, headers: noIndex })),
     ];
   },
-  // Campaign photos are served from Vercel Blob.
+  // Campaign photos are served from Vercel Blob. One format and a month-long cache keep resized
+  // copies within the free plan's image allowance: each photo is resized once per size, not daily.
   images: {
+    formats: ["image/webp"],
+    minimumCacheTTL: 2_678_400,
     remotePatterns: [{ protocol: "https", hostname: "*.public.blob.vercel-storage.com", pathname: "/campaigns/**" }],
   },
   experimental: {

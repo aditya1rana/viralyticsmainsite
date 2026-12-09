@@ -5,7 +5,7 @@ import { ChevronRight, ExternalLink } from "lucide-react";
 import { requireViewer } from "@/lib/server/auth";
 import { getPublicCampaign, type CampaignDetail } from "@/lib/server/campaigns";
 import { campaignStats, hasJoined, submitTargets, type MyCampaignStats } from "@/lib/server/clipper";
-import { SubmitClipForm } from "@/components/app/CampaignForms";
+import { DeclineNote, SubmitClipForm } from "@/components/app/CampaignForms";
 import { BudgetCard } from "@/components/campaign/Parts";
 import { Tabs } from "@/components/admin/Filters";
 import { Meter } from "@/components/earn/Meter";
@@ -198,6 +198,9 @@ function Accounts({ c, m }: { c: CampaignDetail; m: MyCampaignStats }) {
         </ul>
       ) : (
         <p className="mt-2 text-[0.9375rem] text-mute">No accounts in this campaign yet.</p>
+      )}
+      {c.requireAccounts && m.declineNote && (
+        <DeclineNote note={m.declineNote} />
       )}
       {c.requireAccounts && m.accounts.some((a) => a.status === "APPROVED") && (
         <p className="mt-3 text-[0.85rem] text-dim">Only clips posted from an approved account count here.</p>

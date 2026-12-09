@@ -75,6 +75,8 @@ export async function joinState(campaignId: string, userId: string) {
     applicationMode: c.applicationMode === "MANUAL" ? ("MANUAL" as const) : ("AUTO" as const),
     maxAccounts: accountCap(c.maxAccountsPerCreator),
     applicationStatus: application?.status ?? null,
+    // The reason staff gave when declining an account here; only shown while one is declined.
+    declineNote: application?.accounts.some((a) => a.status === "REJECTED") ? application.reviewNote : null,
     accounts: accounts.map((a) => ({
       id: a.id,
       platform: a.platform as PlatformKey,
@@ -579,6 +581,7 @@ async function loadCampaignStats(userId: string, campaignId: string) {
       where: { campaignId_userId: { campaignId, userId } },
       select: {
         status: true,
+        reviewNote: true,
         accounts: {
           orderBy: { createdAt: "asc" },
           select: { status: true, account: { select: { id: true, platform: true, handle: true, followers: true, status: true } } },
@@ -606,6 +609,7 @@ async function loadCampaignStats(userId: string, campaignId: string) {
     paid: payouts.filter((p) => p.status === "COMPLETED").reduce((n, p) => n + Number(p._sum.amount ?? 0), 0),
     clips,
     application: application?.status ?? null,
+    declineNote: application?.accounts.some((a) => a.status === "REJECTED") ? application.reviewNote : null,
     accounts: (application?.accounts ?? []).map((a) => ({
       id: a.account.id,
       platform: a.account.platform as PlatformKey,

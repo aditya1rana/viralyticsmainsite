@@ -305,7 +305,7 @@ export async function ActionPanel({ c, here }: { c: CampaignDetail; here: string
           <div className="border-t border-line pt-6">
             <h3 className="font-medium text-bone">Your accounts in this campaign</h3>
             <div className="mt-2">
-              <JoinCampaignForm campaignId={c.id} accounts={state.accounts} manual={state.applicationMode === "MANUAL"} maxAccounts={state.maxAccounts} />
+              <JoinCampaignForm campaignId={c.id} accounts={state.accounts} manual={state.applicationMode === "MANUAL"} maxAccounts={state.maxAccounts} declineNote={state.declineNote} />
             </div>
           </div>
         )}
@@ -331,7 +331,7 @@ export async function ActionPanel({ c, here }: { c: CampaignDetail; here: string
       <h3 className="font-medium text-bone">{waiting ? "Waiting for the team" : "Join with your accounts"}</h3>
       {waiting && <p className="mb-3 mt-1 text-[0.9375rem] text-mute">The team is checking your accounts. Once one is approved, you can submit clips.</p>}
       <div className="mt-2">
-        <JoinCampaignForm campaignId={c.id} accounts={state.accounts} manual={state.applicationMode === "MANUAL"} maxAccounts={state.maxAccounts} />
+        <JoinCampaignForm campaignId={c.id} accounts={state.accounts} manual={state.applicationMode === "MANUAL"} maxAccounts={state.maxAccounts} declineNote={state.declineNote} />
       </div>
     </div>
   );

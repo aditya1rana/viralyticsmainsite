@@ -5,6 +5,7 @@ import { Check, ExternalLink, Eye, Heart, Pencil, X } from "lucide-react";
 import { clipViewsAction, reviewClipsAction } from "@/app/actions/admin";
 import { Avatar, PlatformGlyph, StatusPill } from "@/components/earn/bits";
 import { Result, Submit } from "@/components/app/ui";
+import { RejectWithReason } from "./RejectWithReason";
 import { compact, money } from "@/lib/format";
 import type { PlatformKey } from "@/lib/platforms";
 
@@ -96,22 +97,33 @@ function Views({ c }: { c: ClipRow }) {
   );
 }
 
-/** Approve or reject this one clip without selecting it. */
+/** Approve or reject this one clip without selecting it. Rejecting asks for a reason the clipper sees. */
 function QuickReview({ c }: { c: ClipRow }) {
   const [state, action] = useActionState(reviewClipsAction, null);
   return (
-    <form action={action}>
-      <input type="hidden" name="id" value={c.id} />
-      <div className="grid grid-cols-2 gap-2">
-        <Submit name="decision" value="APPROVED" variant="primary" className="!h-9 !text-[0.875rem]" disabled={c.status === "APPROVED"}>
+    <div className="grid grid-cols-2 gap-2">
+      <form action={action}>
+        <input type="hidden" name="id" value={c.id} />
+        <Submit name="decision" value="APPROVED" variant="primary" className="!h-9 w-full !text-[0.875rem]" disabled={c.status === "APPROVED"}>
           <Check className="h-4 w-4" aria-hidden /> Approve
         </Submit>
-        <Submit name="decision" value="REJECTED" variant="danger" className="!h-9 !text-[0.875rem]" disabled={c.status === "REJECTED"}>
-          <X className="h-4 w-4" aria-hidden /> Reject
-        </Submit>
-      </div>
-      {state && !state.ok && <p className="label mt-1.5 text-[#ff9a80]">{state.error}</p>}
-    </form>
+      </form>
+      {c.status === "REJECTED" ? (
+        <span className="inline-flex h-9 items-center justify-center rounded-full border border-line text-[0.875rem] text-dim">Rejected</span>
+      ) : (
+        <RejectWithReason
+          action={reviewClipsAction}
+          fields={{ id: c.id, decision: "REJECTED" }}
+          wide
+          label={
+            <>
+              <X className="h-4 w-4" aria-hidden /> Reject
+            </>
+          }
+        />
+      )}
+      {state && !state.ok && <p className="label col-span-full text-[#ff9a80]">{state.error}</p>}
+    </div>
   );
 }
 
@@ -205,7 +217,7 @@ export function ClipGrid({ rows, showCampaign = true }: { rows: ClipRow[]; showC
           {selected.size ? `${selected.size} selected` : "Select all on this page"}
         </label>
         <span className="flex-1" />
-        <input name="note" placeholder="Note for the clipper (optional)" className="field !h-9 !w-56 !text-[0.8125rem]" disabled={!selected.size} />
+        <input name="note" placeholder="Reason for the clipper (optional)" className="field !h-9 !w-56 !text-[0.8125rem]" disabled={!selected.size} />
         <Submit name="decision" value="APPROVED" variant="primary" className="!h-9 !text-[0.875rem]" disabled={!selected.size}>
           Approve
         </Submit>

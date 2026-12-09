@@ -186,6 +186,28 @@ export function accountsApplied(campaignId: string, userId: string, accountIds: 
   });
 }
 
+/** Tells a clipper one of their accounts wasn't accepted in a campaign, with the reason staff gave. */
+export function accountDeclined(userId: string, campaignId: string, campaignName: string, platform: string, handle: string, note: string) {
+  later(async () => {
+    await sendDm(userId, {
+      embeds: [
+        {
+          title: "An account wasn't accepted",
+          url: app(`/app/campaigns/${campaignId}`),
+          color: COLORS.bad,
+          description: [
+            `@${handle} (${platformInfo[platform as PlatformKey]?.label ?? platform}) wasn't accepted in ${campaignName}.`,
+            note ? `\nReason: ${note}` : "",
+          ]
+            .filter(Boolean)
+            .join("\n"),
+          footer: { text: "You can see this on the campaign's page on viralytics.online" },
+        },
+      ],
+    });
+  });
+}
+
 /** Tells each clipper how their clips were reviewed: one DM per person, however many clips. */
 export function clipsReviewed(ids: string[], status: "APPROVED" | "REJECTED" | string, note: string | null | undefined) {
   if (status !== "APPROVED" && status !== "REJECTED") return;

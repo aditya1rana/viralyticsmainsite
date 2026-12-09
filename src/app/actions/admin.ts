@@ -22,6 +22,7 @@ import {
   setSubmissionViews,
 } from "@/lib/server/admin";
 import { revokeLogin } from "@/lib/server/logins";
+import { accountDeclined } from "@/lib/server/notify";
 import { setInquiryHandled } from "@/lib/server/inquiries";
 
 // Every action re-checks the admin list itself; the page being hidden is not the protection.
@@ -123,9 +124,12 @@ export async function clipViewsAction(_: unknown, form: FormData): Promise<Actio
 export async function reviewApplicationAction(_: unknown, form: FormData): Promise<ActionResult> {
   return attempt(async () => {
     const admin = await requireAdmin();
-    const app = await reviewApplicationAccount(String(form.get("id")), form.get("decision") === "APPROVED", admin.id);
-    updateTag(`campaign:${app.campaignId}`);
-    return { ok: true };
+    const approve = form.get("decision") === "APPROVED";
+    const note = String(form.get("note") ?? "").trim().slice(0, 500);
+    const row = await reviewApplicationAccount(String(form.get("id")), approve, admin.id, note);
+    updateTag(`campaign:${row.application.campaignId}`);
+    if (!approve) accountDeclined(row.application.userId, row.application.campaignId, row.application.campaign.name, row.account.platform, row.account.handle, note);
+    return { ok: true, message: approve ? "Approved." : "Declined." };
   });
 }
 

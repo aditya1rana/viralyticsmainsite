@@ -163,6 +163,9 @@ export async function recordBeacon(body: Record<string, unknown>, headers: Heade
         screen: matching(body.screen, /^\d{2,5}x\d{2,5}$/),
         language: matching(body.lang, /^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8}){0,3}$/),
         timezone: typeof body.tz === "string" && body.tz.length <= 60 ? matching(body.tz, /^[A-Za-z_]+(\/[A-Za-z0-9_+-]+){0,2}$/) : null,
+        // The tracker sends a page once, as it's left, with its time on screen and scroll.
+        seconds: int(body.seconds, 6 * 3600),
+        scroll: int(body.scroll, 100),
         userId,
       },
     });

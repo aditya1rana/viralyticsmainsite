@@ -4,6 +4,7 @@ import { adminApplications } from "@/lib/server/admin";
 import { reviewApplicationAction } from "@/app/actions/admin";
 import { PageTitle, Empty } from "@/components/app/Shell";
 import { ActionButton } from "@/components/admin/ActionButton";
+import { RejectWithReason } from "@/components/admin/RejectWithReason";
 import { Tabs } from "@/components/admin/Filters";
 import { Avatar, PlatformGlyph } from "@/components/earn/bits";
 import { audienceLabel, nicheLabel, type PlatformKey } from "@/lib/platforms";
@@ -70,14 +71,17 @@ export default async function Applications({ searchParams }: PageProps<"/admin/a
                           <ActionButton action={reviewApplicationAction} fields={{ id: r.id, decision: "APPROVED" }} variant="primary">
                             Approve
                           </ActionButton>
-                          <ActionButton action={reviewApplicationAction} fields={{ id: r.id, decision: "REJECTED" }} variant="danger">
-                            Decline
-                          </ActionButton>
+                          <RejectWithReason action={reviewApplicationAction} fields={{ id: r.id, decision: "REJECTED" }} label="Decline" placeholder="Why this account isn't accepted. The clipper sees this" />
                         </span>
+                      ) : status === "APPROVED" ? (
+                        <RejectWithReason action={reviewApplicationAction} fields={{ id: r.id, decision: "REJECTED" }} label="Revoke" placeholder="Why this account is removed. The clipper sees this" />
                       ) : (
-                        <ActionButton action={reviewApplicationAction} fields={{ id: r.id, decision: status === "APPROVED" ? "REJECTED" : "APPROVED" }}>
-                          {status === "APPROVED" ? "Revoke" : "Approve"}
-                        </ActionButton>
+                        <span className="inline-flex flex-col items-end gap-1">
+                          <ActionButton action={reviewApplicationAction} fields={{ id: r.id, decision: "APPROVED" }}>
+                            Approve
+                          </ActionButton>
+                          {r.application.reviewNote && <span className="label max-w-[16rem] whitespace-normal text-dim">Reason given: {r.application.reviewNote}</span>}
+                        </span>
                       )}
                     </td>
                   </tr>

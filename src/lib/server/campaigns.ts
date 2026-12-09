@@ -17,6 +17,12 @@ export const CAMPAIGNS_TAG = "campaigns";
 export const CLIPPER_CAMPAIGNS_SINCE = new Date("2026-12-06T00:00:00Z");
 export const clipperCampaign = { createdAt: { gte: CLIPPER_CAMPAIGNS_SINCE } } satisfies Prisma.CampaignWhereInput;
 
+/**
+ * How long public campaign data is reused: rebuilt at most every 15 minutes. Staff edits show at once
+ * (they clear the cache by tag); only view and budget numbers can lag, by up to 15 minutes.
+ */
+const PUBLIC_DATA = { stale: 300, revalidate: 900, expire: 86_400 };
+
 export type CampaignStats = {
   approvedViews: number;
   approvedClips: number;
@@ -195,7 +201,7 @@ export async function statsFor(campaigns: Campaign[]) {
 export async function getLiveCampaigns(): Promise<CampaignCard[]> {
   "use cache";
   cacheTag(CAMPAIGNS_TAG);
-  cacheLife("minutes");
+  cacheLife(PUBLIC_DATA);
   const rows = await db.campaign.findMany({
     where: { guildId: guildId(), status: "ACTIVE", ...clipperCampaign },
     orderBy: [{ createdAt: "desc" }],
@@ -249,7 +255,7 @@ function withoutContent(c: Campaign): { campaign: Campaign; content: ContentLink
 export async function getPublicCampaign(id: string): Promise<(CampaignDetail & { hasContent: boolean }) | null> {
   "use cache";
   cacheTag(CAMPAIGNS_TAG, `campaign:${id}`);
-  cacheLife("minutes");
+  cacheLife(PUBLIC_DATA);
   const c = await db.campaign.findFirst({ where: { id, guildId: guildId(), status: { not: "DRAFT" }, ...clipperCampaign } });
   if (!c) return null;
   const [stats, images] = await Promise.all([statsFor([c]), campaignImages()]);
@@ -261,7 +267,7 @@ export async function getPublicCampaign(id: string): Promise<(CampaignDetail & {
 export async function getCampaignContent(id: string): Promise<ContentLink[]> {
   "use cache";
   cacheTag(CAMPAIGNS_TAG, `campaign:${id}`);
-  cacheLife("minutes");
+  cacheLife(PUBLIC_DATA);
   const c = await db.campaign.findFirst({ where: { id, guildId: guildId(), status: { not: "DRAFT" }, ...clipperCampaign } });
   return c ? withoutContent(c).content : [];
 }
@@ -272,7 +278,7 @@ export type LeaderRow = { userId: string; name: string; avatarUrl: string | null
 export async function getLeaderboard(opts: { campaignId?: string; days?: number; take?: number } = {}) {
   "use cache";
   cacheTag(CAMPAIGNS_TAG, opts.campaignId ? `campaign:${opts.campaignId}` : "leaderboard");
-  cacheLife("minutes");
+  cacheLife(PUBLIC_DATA);
   const since = opts.days ? new Date(Date.now() - opts.days * 86_400_000) : new Date(0);
   const rows = await db.$queryRaw<{ userId: string; username: string; globalName: string | null; avatarUrl: string | null; views: bigint }[]>`
     SELECT s."userId", u.username, u."globalName", u."avatarUrl",

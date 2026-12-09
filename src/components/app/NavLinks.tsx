@@ -105,7 +105,7 @@ type Waiting = { applications: number; clips: number };
 const WAITING: Record<string, keyof Waiting> = { "/admin/applications": "applications", "/admin/clips": "clips" };
 
 /**
- * What's waiting for staff, checked when the admin menu loads, on every page change, every 30 seconds
+ * What's waiting for staff, checked when the admin menu loads, on every page change, every 2 minutes
  * while the tab is open and whenever the admin comes back to it.
  */
 function useWaiting(on: boolean, pathname: string) {
@@ -123,7 +123,7 @@ function useWaiting(on: boolean, pathname: string) {
         .catch(() => {});
     };
     load();
-    const timer = setInterval(load, 30_000);
+    const timer = setInterval(load, 120_000);
     document.addEventListener("visibilitychange", load);
     return () => {
       stopped = true;

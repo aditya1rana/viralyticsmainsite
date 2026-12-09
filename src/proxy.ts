@@ -75,5 +75,7 @@ async function route(req: NextRequest) {
   return NextResponse.next();
 }
 
-// Every page and route, plus robots.txt and the sitemap; other static files and build assets skip the proxy.
-export const config = { matcher: ["/((?!_next/static|_next/image|.*\\.[a-zA-Z0-9]+$).*)", "/robots.txt", "/sitemap.xml", "/llms.txt"] };
+// Every page, sign-in route, robots.txt and the sitemap. Build assets, other static files and the API
+// routes the proxy has nothing to do for (the tracker, admin counts, health) skip it, so each of
+// those requests is one invocation instead of two.
+export const config = { matcher: ["/((?!_next/static|_next/image|api/(?!auth/)|.*\\.[a-zA-Z0-9]+$).*)", "/robots.txt", "/sitemap.xml", "/llms.txt"] };

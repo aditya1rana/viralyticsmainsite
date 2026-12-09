@@ -217,6 +217,16 @@ export function JoinOpenForm({ campaignId }: { campaignId: string }) {
   );
 }
 
+/** The reason the team gave for declining an account in this campaign. */
+export function DeclineNote({ note }: { note: string }) {
+  return (
+    <div className="mt-3 rounded-xl border border-blood/40 bg-blood/[0.08] px-3.5 py-3">
+      <p className="text-[0.85rem] font-medium text-[#ff9a80]">Why an account was declined</p>
+      <p className="mt-1 whitespace-pre-line text-[0.9rem] text-bone">{note}</p>
+    </div>
+  );
+}
+
 type JoinAccount = { id: string; platform: PlatformKey; handle: string; followers: number | null; reason: string | null; linked: string | null };
 
 export function JoinCampaignForm({
@@ -224,11 +234,14 @@ export function JoinCampaignForm({
   accounts,
   manual,
   maxAccounts,
+  declineNote,
 }: {
   campaignId: string;
   accounts: JoinAccount[];
   manual: boolean;
   maxAccounts: number | null;
+  /** Why staff declined an account here, shown under the list. */
+  declineNote?: string | null;
 }) {
   const [state, action] = useActionState(joinCampaignAction, null);
   const open = accounts.filter((a) => !a.reason && (!a.linked || a.linked === "REJECTED"));
@@ -283,6 +296,7 @@ export function JoinCampaignForm({
           );
         })}
       </ul>
+      {declineNote && <DeclineNote note={declineNote} />}
       {open.length > 0 && maxAccounts != null && (
         <p className="label mt-3 text-dim" aria-live="polite">
           {inAlready + chosen} of {cap} accounts used{full ? ". That's the limit for this campaign." : ""}

@@ -30,10 +30,10 @@ async function probe(url: string, init?: RequestInit): Promise<{ ok: boolean; st
 const stateFor = (ok: boolean, ms: number | null): ServiceCheck["state"] =>
   !ok ? "down" : ms !== null && ms > 3000 ? "degraded" : "operational";
 
-/** Real, server-side checks of the services visitors depend on. Re-run every few minutes. */
+/** Real, server-side checks of the services visitors depend on. Re-run about once an hour. */
 export async function getStatusReport(): Promise<StatusReport> {
   "use cache";
-  cacheLife("minutes");
+  cacheLife("hours");
 
   const [cal, discord, form] = await Promise.all([
     probe(site.bookingUrl, { headers: { "user-agent": "ViralyticsStatus/1.0" } }),

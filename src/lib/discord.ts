@@ -5,12 +5,12 @@ export type DiscordStats = { members: number; online: number; name: string } | n
 
 /**
  * Live member/online counts from the public Discord invite.
- * Cached for minutes; returns null when Discord is unreachable so callers
+ * Cached for an hour; returns null when Discord is unreachable so callers
  * can fall back to the static "1,000+" figure instead of inventing one.
  */
 export async function getDiscordStats(): Promise<DiscordStats> {
   "use cache";
-  cacheLife("minutes");
+  cacheLife("hours");
   try {
     const res = await fetch(
       `https://discord.com/api/v10/invites/${site.discordInviteCode}?with_counts=true`,

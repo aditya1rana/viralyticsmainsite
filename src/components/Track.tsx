@@ -5,9 +5,9 @@ import { useEffect } from "react";
 
 /**
  * Counts page views for the admin's visitor stats. Nothing is stored in the browser: the server works
- * out a visitor from the request. The first view of a page load carries where the visitor came from;
- * each page reports how long it was in view and how far down it was scrolled when the visitor leaves
- * it, and clicks on links out of the site are counted.
+ * out a visitor from the request. Each page is reported once, when the visitor leaves it, with how
+ * long it was on screen and how far down it was scrolled; the first page of a load also carries where
+ * the visitor came from. Clicks on links out of the site are counted.
  */
 
 const randomId = () =>
@@ -53,7 +53,7 @@ export function Track() {
     const entry = !entrySent;
     entrySent = true;
     const params = new URLSearchParams(location.search);
-    send({
+    const view = {
       t: "view",
       id,
       visit: visit(),
@@ -66,11 +66,13 @@ export function Track() {
       lang: navigator.language,
       tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
       screen: `${screen.width}x${screen.height}`,
-    });
+    };
 
-    // Time counts only while the page is on screen; scroll is the furthest point of the page seen.
-    let inView = 0;
-    let shownAt: number | null = document.visibilityState === "visible" ? performance.now() : null;
+    // One message per page, sent when the page is left (hidden, closed or navigated away from), with
+    // the time it was on screen and the furthest point scrolled. One request per view keeps the
+    // site inside the hosting plan's free requests.
+    let sent = false;
+    const shownAt = performance.now();
     let seen = 0;
     const measure = () => {
       const height = document.documentElement.scrollHeight;
@@ -78,17 +80,12 @@ export function Track() {
       if (pct > seen) seen = pct;
     };
     const report = () => {
-      const ms = inView + (shownAt === null ? 0 : performance.now() - shownAt);
-      send({ t: "leave", id, seconds: Math.round(ms / 1000), scroll: seen });
+      if (sent) return;
+      sent = true;
+      send({ ...view, seconds: Math.round((performance.now() - shownAt) / 1000), scroll: seen });
     };
     const onVisibility = () => {
-      if (document.visibilityState === "hidden") {
-        if (shownAt !== null) inView += performance.now() - shownAt;
-        shownAt = null;
-        report();
-      } else {
-        shownAt = performance.now();
-      }
+      if (document.visibilityState === "hidden") report();
     };
     measure();
     addEventListener("scroll", measure, { passive: true });
