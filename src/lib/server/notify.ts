@@ -1,9 +1,10 @@
 import "server-only";
 import { after } from "next/server";
 import { db } from "./db";
-import { COLORS, dmAdmins, logChannels, postToChannel, sendDm, type Embed } from "./discord";
+import { COLORS, dmAdmins, logChannels, postToChannel, sendDm, type DiscordMessage, type Embed } from "./discord";
 import { site } from "@/lib/site";
-import { money } from "@/lib/format";
+import { compact, money } from "@/lib/format";
+import { platformInfo, type PlatformKey } from "@/lib/platforms";
 
 /**
  * Discord notifications for things that happen on the website. Each one runs after the response is
@@ -20,8 +21,12 @@ const later = (task: () => Promise<unknown>) =>
 
 const app = (path: string) => `${site.earnUrl}${path}`;
 
-/** A clip submitted on the website goes to the campaign's log channel, or the bot's submission log. */
-/** Posts new clips to the campaign's log channel: one message per paste, however many links. */
+/** Posts a staff update in its channel, or DMs the admins when no channel is set or the post fails. */
+async function tellStaff(channelId: string | null | undefined, message: DiscordMessage) {
+  if (!(await postToChannel(channelId, message))) await dmAdmins(message);
+}
+
+/** Posts new clips to the campaign's log channel, or the bot's submission log: one message per paste. */
 export function clipsSubmitted(submissionIds: string[]) {
   later(async () => {
     const rows = await db.submission.findMany({
@@ -54,7 +59,40 @@ export function clipsSubmitted(submissionIds: string[]) {
           : { color: COLORS.signal, description: list },
       );
     }
-    await postToChannel(channel, { embeds });
+    await tellStaff(channel, { embeds });
+  });
+}
+
+/**
+ * Accounts a clipper put forward for a campaign that needs staff approval. Goes where the bot posts
+ * applications from Discord: the application review channel, else the campaign's or the campaign log.
+ */
+export function accountsApplied(campaignId: string, userId: string, accountIds: string[]) {
+  if (!accountIds.length) return;
+  later(async () => {
+    const [campaign, user, accounts, channels] = await Promise.all([
+      db.campaign.findUnique({ where: { id: campaignId }, select: { name: true, logChannelId: true } }),
+      db.user.findUnique({ where: { id: userId }, select: { username: true, globalName: true } }),
+      db.socialAccount.findMany({ where: { id: { in: accountIds } }, select: { platform: true, handle: true, followers: true } }),
+      logChannels(),
+    ]);
+    if (!campaign) return;
+    const who = `<@${userId}>${user ? ` (${user.globalName || user.username})` : ""}`;
+    const list = accounts
+      .map((a) => `• ${platformInfo[a.platform as PlatformKey]?.label ?? a.platform}: @${a.handle}${a.followers != null ? `, ${compact(a.followers)} followers` : ""}`)
+      .join("\n");
+    await tellStaff(channels?.applicationReviewChannelId || campaign.logChannelId || channels?.campaignLogChannelId, {
+      embeds: [
+        {
+          title: accounts.length > 1 ? `${accounts.length} accounts to approve` : "New account to approve",
+          url: app("/admin/applications"),
+          color: COLORS.signal,
+          description: `${who} applied to join with ${accounts.length > 1 ? "these accounts" : "this account"}:\n${list}`,
+          fields: [{ name: "Campaign", value: campaign.name, inline: true }],
+          footer: { text: "Approve or decline them in the admin dashboard" },
+        },
+      ],
+    });
   });
 }
 

@@ -69,6 +69,6 @@ export async function dmAdmins(message: DiscordMessage) {
 export async function logChannels() {
   return db.guildConfig.findUnique({
     where: { guildId: guildId() },
-    select: { submissionLogChannelId: true, campaignLogChannelId: true, staffActionLogChannelId: true },
+    select: { submissionLogChannelId: true, campaignLogChannelId: true, staffActionLogChannelId: true, applicationReviewChannelId: true },
   });
 }

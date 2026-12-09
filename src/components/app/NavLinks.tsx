@@ -2,6 +2,7 @@
 
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import {
   House, Compass, Trophy, Megaphone, Clapperboard, Wallet, BadgeCheck, UserRound, BookOpen,
@@ -97,10 +98,46 @@ function Pending() {
   ) : null;
 }
 
+type Waiting = { applications: number; clips: number };
+
+/** Admin menu items that show how much is waiting for staff. */
+const WAITING: Record<string, keyof Waiting> = { "/admin/applications": "applications", "/admin/clips": "clips" };
+
+/**
+ * What's waiting for staff, checked when the admin menu loads, on every page change, every 30 seconds
+ * while the tab is open and whenever the admin comes back to it.
+ */
+function useWaiting(on: boolean, pathname: string) {
+  const [waiting, setWaiting] = useState<Waiting | null>(null);
+  useEffect(() => {
+    if (!on) return;
+    let stopped = false;
+    const load = () => {
+      if (document.visibilityState !== "visible") return;
+      fetch("/api/admin/pending", { cache: "no-store" })
+        .then((r) => (r.ok ? (r.json() as Promise<Waiting>) : null))
+        .then((w) => {
+          if (!stopped && w) setWaiting(w);
+        })
+        .catch(() => {});
+    };
+    load();
+    const timer = setInterval(load, 30_000);
+    document.addEventListener("visibilitychange", load);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", load);
+    };
+  }, [on, pathname]);
+  return waiting;
+}
+
 export function NavLinks({ menu }: { menu: "app" | "admin" }) {
   const groups = MENUS[menu];
   const pathname = usePathname();
   const active = (i: NavItem) => (i.exact ? pathname === i.href : pathname === i.href || pathname.startsWith(i.href + "/"));
+  const waiting = useWaiting(menu === "admin", pathname);
   return (
     <nav aria-label="Dashboard" className="flex gap-1 overflow-x-auto px-3 pb-3 [scrollbar-width:none] lg:flex-col lg:gap-5 lg:overflow-visible lg:pb-0 lg:pt-3">
       {groups.map((g) => (
@@ -109,6 +146,7 @@ export function NavLinks({ menu }: { menu: "app" | "admin" }) {
           {g.items.map((i) => {
             const on = active(i);
             const Icon = i.icon;
+            const count = waiting && WAITING[i.href] ? waiting[WAITING[i.href]] : 0;
             return (
               <Link
                 key={i.href}
@@ -119,6 +157,11 @@ export function NavLinks({ menu }: { menu: "app" | "admin" }) {
                 {on && <motion.span layoutId={`nav-${menu}`} className="absolute inset-0 rounded-xl bg-bone/[0.07]" transition={{ type: "spring", stiffness: 420, damping: 36 }} />}
                 <Icon className={`relative h-[17px] w-[17px] ${on ? "text-signal" : ""}`} strokeWidth={1.8} aria-hidden />
                 <span className="relative whitespace-nowrap">{i.label}</span>
+                {count > 0 && (
+                  <span className="relative ml-auto rounded-full bg-signal px-2 py-0.5 text-[0.75rem] font-medium leading-none tabular-nums text-ink" aria-label={`${count} waiting`}>
+                    {count > 99 ? "99+" : count}
+                  </span>
+                )}
                 <Pending />
               </Link>
             );

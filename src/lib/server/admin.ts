@@ -14,6 +14,16 @@ import { PLATFORMS, platformInfo, type PlatformKey } from "@/lib/platforms";
 
 export const PAGE = 50;
 
+/** Applications and clips waiting for staff, for the admin menu's badges. */
+export async function pendingCounts() {
+  const gid = guildId();
+  const [applications, clips] = await Promise.all([
+    db.campaignApplicationAccount.count({ where: { status: "PENDING", application: { guildId: gid } } }),
+    db.submission.count({ where: { guildId: gid, status: { in: ["PENDING", "FLAGGED"] } } }),
+  ]);
+  return { applications, clips };
+}
+
 export async function adminOverview() {
   const gid = guildId();
   const since = new Date(Date.now() - 7 * 86_400_000);

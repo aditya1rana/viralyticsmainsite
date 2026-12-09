@@ -6,7 +6,7 @@ import { db } from "./db";
 import { guildId } from "./env";
 import { UserError } from "./result";
 import { botApi } from "./discord";
-import { clipsSubmitted, payoutRequested } from "./notify";
+import { accountsApplied, clipsSubmitted, payoutRequested } from "./notify";
 import { parseVideoUrl, videoMeta, type ParsedVideoUrl, type VideoMeta } from "./urls";
 import { findInstagramReelOwner, instagramShortcode } from "./profileLookup";
 import { CLIPPER_CAMPAIGNS_SINCE, clipperCampaign, statsFor, toCard, type CampaignCard } from "./campaigns";
@@ -137,6 +137,7 @@ export async function joinCampaign(campaignId: string, userId: string, accountId
     await tx.campaignApplication.update({ where: { id: app.id }, data: { status: overall } });
   });
   if (auto) await grantCampaignRole(userId, c.roleId);
+  else accountsApplied(campaignId, userId, toAdd);
   return { autoApproved: auto, added: toAdd.length };
 }
 
