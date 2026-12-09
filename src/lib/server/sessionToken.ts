@@ -2,6 +2,7 @@ import "server-only";
 import { createHmac } from "node:crypto";
 import { jwtVerify } from "jose";
 import { isAdminId } from "./env";
+import { isAccountId } from "@/lib/identity";
 
 /** Name of the signed sign-in cookie. */
 export const SESSION_COOKIE = "vx_session";
@@ -31,7 +32,7 @@ export async function readSessionToken(token: string | undefined): Promise<Sessi
   if (!token) return null;
   try {
     const { payload } = await jwtVerify(token, sessionSecret(), { algorithms: ["HS256"] });
-    if (typeof payload.sub !== "string" || !/^\d{5,25}$/.test(payload.sub) || typeof payload.iat !== "number") return null;
+    if (typeof payload.sub !== "string" || !isAccountId(payload.sub) || typeof payload.iat !== "number") return null;
     const signedInAt = typeof payload.auth_time === "number" ? payload.auth_time : payload.iat;
     return { userId: payload.sub, issuedAt: payload.iat, signedInAt, loginId: typeof payload.jti === "string" ? payload.jti : null };
   } catch {

@@ -254,14 +254,14 @@ export async function ActionPanel({ c, here }: { c: CampaignDetail; here: string
   if (!viewer) {
     return (
       <>
-        <p className="text-[0.9375rem] text-mute">Sign in with Discord to join this campaign and submit clips.</p>
+        <p className="text-[0.9375rem] text-mute">Sign in with Discord or Google to join this campaign and submit clips.</p>
         <div className="mt-4">
           <SignInButton next={here} label="Sign in to join" />
         </div>
       </>
     );
   }
-  if (!viewer.isMember) {
+  if (!viewer.canClip) {
     return (
       <>
         <p className="text-[0.9375rem] text-mute">Campaigns run through the Viralytics Discord. Join the server, then come back and sign in again.</p>

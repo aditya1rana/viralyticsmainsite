@@ -6,6 +6,7 @@ import { Tabs, qs } from "@/components/admin/Filters";
 import { Avatar, Pill, PlatformGlyph, StatusPill } from "@/components/earn/bits";
 import { ago, compact, count, money, shortDate, whole } from "@/lib/format";
 import { countryName } from "@/lib/countries";
+import { accountLabel, isGoogleId } from "@/lib/identity";
 
 // Per-user page: it renders on request, so it opts out of instant-navigation checks.
 export const instant = false;
@@ -37,7 +38,7 @@ function Clipper({ c }: { c: WebsiteClipper }) {
               {name}
             </Link>
             <span className="text-[0.85rem] text-dim">@{c.username}</span>
-            {c.joined == null ? <Pill>Not in the server</Pill> : c.hasLeft ? <Pill tone="bad">Left the server</Pill> : <Pill tone="live">In the server</Pill>}
+            {isGoogleId(c.id) ? <Pill>Google sign-in</Pill> : c.joined == null ? <Pill>Not in the server</Pill> : c.hasLeft ? <Pill tone="bad">Left the server</Pill> : <Pill tone="live">In the server</Pill>}
             {c.signedIn && (
               <Pill tone="live" dot>
                 Signed in now
@@ -48,7 +49,7 @@ function Clipper({ c }: { c: WebsiteClipper }) {
             On the site since {shortDate(c.first)}, last signed in {ago(c.last)}, {count(c.logins, "sign-in", "sign-ins")}. {device(c)}
             {c.country ? `, ${countryName(c.country)}` : ""}.
           </p>
-          <p className="mt-0.5 text-[0.8rem] text-dim">Discord id {c.id}</p>
+          <p className="mt-0.5 text-[0.8rem] text-dim">{accountLabel(c.id)}</p>
         </div>
         <Link href={`/admin/users/${c.id}`} className="inline-flex h-9 shrink-0 items-center rounded-full border border-line-2 px-4 text-[0.875rem] text-bone hover:border-bone/40">
           Full record
@@ -133,7 +134,7 @@ export default async function WebsiteClippers({ searchParams }: PageProps<"/admi
     <>
       <PageTitle
         title="Website clippers"
-        sub="Everyone who has signed in to the site with Discord: when and from what, every account they've connected, the campaigns they're in, and their clips and earnings."
+        sub="Everyone who has signed in to the site with Discord or Google: when and from what, every account they've connected, the campaigns they're in, and their clips and earnings."
       />
       <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-6">
         <Stat label="Clippers on the site" value={whole(o.people)} hint={`${whole(o.newWeek)} new in 7 days`} />

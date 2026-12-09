@@ -5,6 +5,7 @@ import { COLORS, dmAdmins, logChannels, postToChannel, sendDm, type DiscordMessa
 import { site } from "@/lib/site";
 import { compact, money } from "@/lib/format";
 import { platformInfo, type PlatformKey } from "@/lib/platforms";
+import { isGoogleId } from "@/lib/identity";
 
 /**
  * Discord notifications for things that happen on the website. Each one runs after the response is
@@ -27,6 +28,12 @@ async function tellStaff(channelId: string | null | undefined, message: DiscordM
 }
 
 /** Posts new clips to the campaign's log channel, or the bot's submission log: one message per paste. */
+/** How staff posts name a clipper: a Discord tag, or the name and "Google account" for those without Discord. */
+function clipperTag(id: string, name: string | null | undefined) {
+  if (isGoogleId(id)) return `${name || "A clipper"} (Google account, no Discord)`;
+  return `<@${id}>${name ? ` (${name})` : ""}`;
+}
+
 export function clipsSubmitted(submissionIds: string[]) {
   later(async () => {
     const rows = await db.submission.findMany({
@@ -37,7 +44,7 @@ export function clipsSubmitted(submissionIds: string[]) {
     const first = rows[0];
     if (!first) return;
     const channel = first.campaign.logChannelId || (await logChannels())?.submissionLogChannelId;
-    const who = `<@${first.user.id}> (${first.user.globalName || first.user.username})`;
+    const who = clipperTag(first.user.id, first.user.globalName || first.user.username);
     // Discord allows 10 embeds a message; 25 links each covers a full paste of 100.
     const PER_EMBED = 25;
     const embeds: Embed[] = [];
@@ -64,6 +71,36 @@ export function clipsSubmitted(submissionIds: string[]) {
 }
 
 /**
+ * A clipper moved a verified account to a new username. Staff see it because the account keeps its
+ * campaign approvals: if the new name is really a different page, they can step in.
+ */
+export function accountRenamed(userId: string, accountId: string, platform: PlatformKey, from: string, to: string, followers: number | null) {
+  later(async () => {
+    const [user, channels, campaigns] = await Promise.all([
+      db.user.findUnique({ where: { id: userId }, select: { username: true, globalName: true } }),
+      logChannels(),
+      db.campaignApplicationAccount.count({ where: { accountId, status: "APPROVED" } }),
+    ]);
+    const who = clipperTag(userId, user && (user.globalName || user.username));
+    await tellStaff(channels?.staffActionLogChannelId || channels?.campaignLogChannelId, {
+      embeds: [
+        {
+          title: "Account username changed",
+          url: app(`/admin/users/${userId}`),
+          color: COLORS.signal,
+          description: `${who} changed their ${platformInfo[platform]?.label ?? platform} account from @${from} to @${to}. The new username was proved with the bio code.`,
+          fields: [
+            { name: "Followers now", value: followers != null ? compact(followers) : "Hidden", inline: true },
+            { name: "Approved in", value: campaigns === 1 ? "1 campaign" : `${campaigns} campaigns`, inline: true },
+          ],
+          footer: { text: "It keeps its campaign approvals and clips" },
+        },
+      ],
+    });
+  });
+}
+
+/**
  * Accounts a clipper put forward for a campaign that needs staff approval. Goes where the bot posts
  * applications from Discord: the application review channel, else the campaign's or the campaign log.
  */
@@ -77,7 +114,7 @@ export function accountsApplied(campaignId: string, userId: string, accountIds: 
       logChannels(),
     ]);
     if (!campaign) return;
-    const who = `<@${userId}>${user ? ` (${user.globalName || user.username})` : ""}`;
+    const who = clipperTag(userId, user && (user.globalName || user.username));
     const list = accounts
       .map((a) => `• ${platformInfo[a.platform as PlatformKey]?.label ?? a.platform}: @${a.handle}${a.followers != null ? `, ${compact(a.followers)} followers` : ""}`)
       .join("\n");

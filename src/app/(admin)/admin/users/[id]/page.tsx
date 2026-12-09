@@ -10,6 +10,7 @@ import { DailyColumns } from "@/components/charts/Charts";
 import { Avatar, Pill, PlatformGlyph, StatusPill } from "@/components/earn/bits";
 import { ago, compact, money, shortDate, whole } from "@/lib/format";
 import { audienceLabel, nicheLabel, type PlatformKey } from "@/lib/platforms";
+import { accountLabel } from "@/lib/identity";
 
 // Per-user page: it renders on request, so it opts out of instant-navigation checks.
 export const instant = false;
@@ -48,7 +49,7 @@ export default async function UserPage({ params }: PageProps<"/admin/users/[id]"
       <div className="mb-8 flex flex-wrap items-center gap-4">
         <Avatar src={user.avatarUrl} name={name} size={64} />
         <div className="min-w-0 flex-1">
-          <PageTitle title={name} sub={`@${user.username}, Discord id ${user.id}`} />
+          <PageTitle title={name} sub={`@${user.username}, ${accountLabel(user.id)}`} />
         </div>
         <Link href={`/admin/clips?user=${user.id}`} className="inline-flex h-11 items-center rounded-full border border-line-2 px-5 text-[0.9375rem] text-bone hover:border-bone/40">
           Review their clips

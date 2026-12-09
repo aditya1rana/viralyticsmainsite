@@ -166,7 +166,7 @@ async function confirmOwner(
     const account = accounts.find((a) => a.handle.toLowerCase() === found.owner);
     if (!account) {
       throw new UserError(
-        `This reel isn't on ${scope} (${handleList(accounts)}). Only clips posted from your own connected accounts are accepted. If you just posted it from one of them, check the account is public and try again.`,
+        `This reel isn't on ${scope} (${handleList(accounts)}). Only clips posted from your own connected accounts are accepted. If you just posted it from one of them, check the account is public and try again. If you changed that account's username, update it on your Accounts page first.`,
       );
     }
     return account;
@@ -178,7 +178,7 @@ async function confirmOwner(
   const account = accounts.find(
     (a) => a.handle.toLowerCase() === owner || (a.platform === "YOUTUBE_SHORTS" && Boolean(meta.ownerName) && a.displayName?.trim().toLowerCase() === meta.ownerName!.trim().toLowerCase()),
   );
-  if (!account) throw new UserError(`This video is from @${owner}, which isn't ${scope} (${handleList(accounts)}). Only clips posted from your own connected accounts are accepted.`);
+  if (!account) throw new UserError(`This video is from @${owner}, which isn't ${scope} (${handleList(accounts)}). Only clips posted from your own connected accounts are accepted. If you changed that account's username, update it on your Accounts page first.`);
   return account;
 }
 

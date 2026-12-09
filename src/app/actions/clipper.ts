@@ -3,7 +3,8 @@
 import { updateTag } from "next/cache";
 import { requireViewer } from "@/lib/server/auth";
 import { attempt, UserError, type ActionResult } from "@/lib/server/result";
-import { disconnectAccount, refreshAccount, setAccountDetails, startConnection, verifyAccount } from "@/lib/server/accounts";
+import { disconnectAccount, refreshAccount, renameAccount, setAccountDetails, startConnection, verifyAccount } from "@/lib/server/accounts";
+import { accountRenamed } from "@/lib/server/notify";
 import { joinCampaign, requestPayout, submitClips } from "@/lib/server/clipper";
 import { MAX_CLIPS_PER_PASTE, splitLinks, type SubmitClipsData } from "@/lib/clips";
 import { money } from "@/lib/format";
@@ -12,7 +13,7 @@ import { CAMPAIGNS_TAG } from "@/lib/server/campaigns";
 
 const member = async () => {
   const viewer = await requireViewer();
-  if (!viewer.isMember) throw new UserError("Join the Viralytics Discord first, then sign in again.");
+  if (!viewer.canClip) throw new UserError("Join the Viralytics Discord first, then sign in again.");
   return viewer;
 };
 
@@ -43,6 +44,17 @@ export async function refreshAccountAction(_: unknown, form: FormData): Promise<
     const viewer = await requireViewer();
     await refreshAccount(String(form.get("accountId") ?? ""), viewer.id);
     return { ok: true, message: "Follower count updated." };
+  });
+}
+
+export async function renameAccountAction(_: unknown, form: FormData): Promise<ActionResult> {
+  return attempt(async () => {
+    const viewer = await requireViewer();
+    const accountId = String(form.get("accountId") ?? "");
+    const outcome = await renameAccount(accountId, viewer.id, String(form.get("handle") ?? ""));
+    if (!outcome.renamed) return { ok: false, error: outcome.reason };
+    accountRenamed(viewer.id, accountId, outcome.platform, outcome.from, outcome.to, outcome.followers);
+    return { ok: true, message: `Updated to @${outcome.to}. Clips from @${outcome.to} can be submitted now, and you can take the code out of your bio.` };
   });
 }
 

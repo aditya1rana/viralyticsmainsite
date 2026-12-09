@@ -6,6 +6,7 @@ import { guildId } from "./env";
 import { readSession } from "./session";
 import { loginEnded } from "./logins";
 import { adminAccess, adminSignInPath, type AdminAccess } from "./sessionToken";
+import { providerOf, type Provider } from "@/lib/identity";
 
 export type Viewer = {
   id: string;
@@ -16,8 +17,13 @@ export type Viewer = {
   isAdmin: boolean;
   /** "stale" when this is the admin's account but the sign-in is older than the admin window. */
   adminAccess: AdminAccess;
-  /** In the Viralytics Discord (the bot has a current Member row for them). */
-  isMember: boolean;
+  /** How they signed in. Google accounts have no Discord. */
+  provider: Provider;
+  /**
+   * Can join campaigns and submit clips: Discord accounts while they're in the server, Google
+   * accounts always, since they have no Discord to be in.
+   */
+  canClip: boolean;
 };
 
 /** The signed-in user for this request, or null. Read once per request. */
@@ -39,7 +45,8 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
     avatarUrl: user.avatarUrl,
     isAdmin: access === "admin",
     adminAccess: access,
-    isMember: Boolean(member && !member.hasLeft),
+    provider: providerOf(user.id),
+    canClip: providerOf(user.id) === "google" || Boolean(member && !member.hasLeft),
   };
 });
 

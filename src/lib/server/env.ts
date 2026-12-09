@@ -25,4 +25,10 @@ export const discordOAuth = () => ({
   clientSecret: read("DISCORD_CLIENT_SECRET"),
 });
 
+/** Google sign-in, for clippers without Discord. Unset means the Google button is hidden. */
+export const googleOAuth = () => ({
+  clientId: read("GOOGLE_CLIENT_ID"),
+  clientSecret: read("GOOGLE_CLIENT_SECRET"),
+});
+
 export const isDevLogin = () => process.env.NODE_ENV === "development" && read("DEV_LOGIN") === "1";

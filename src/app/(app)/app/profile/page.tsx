@@ -134,7 +134,7 @@ export default async function Profile() {
 
       <div className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-[22px] border border-line px-5 py-4 sm:px-6">
         <p className="text-[0.9375rem] text-mute">
-          Signed in as <span className="text-bone">@{viewer.username}</span> with Discord.
+          Signed in as <span className="text-bone">@{viewer.username}</span> with {viewer.provider === "google" ? "Google" : "Discord"}.
         </p>
         <form action="/api/auth/logout" method="post">
           <button type="submit" className="inline-flex h-10 items-center gap-2 rounded-full border border-line-2 px-4 text-[0.9rem] text-bone transition-colors hover:border-[#ff9a80]/60 hover:text-[#ff9a80]">

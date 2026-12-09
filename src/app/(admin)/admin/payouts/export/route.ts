@@ -19,7 +19,7 @@ export async function GET(req: Request) {
     orderBy: { createdAt: "desc" },
     include: { user: { select: { id: true, username: true, globalName: true } }, campaign: { select: { name: true } } },
   });
-  const head = ["Created (UTC)", "Clipper", "Username", "Discord id", "Amount", "Currency", "Status", "Pay to", "Transaction", "Campaign", "Note", "Paid (UTC)"];
+  const head = ["Created (UTC)", "Clipper", "Username", "Account id", "Amount", "Currency", "Status", "Pay to", "Transaction", "Campaign", "Note", "Paid (UTC)"];
   const lines = rows.map((p) =>
     [
       p.createdAt.toISOString().replace("T", " ").slice(0, 16),

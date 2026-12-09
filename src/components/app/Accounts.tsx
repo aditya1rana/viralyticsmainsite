@@ -8,6 +8,7 @@ import {
   connectAccountAction,
   disconnectAccountAction,
   refreshAccountAction,
+  renameAccountAction,
   verifyAccountAction,
 } from "@/app/actions/clipper";
 import { PlatformGlyph, StatusPill } from "@/components/earn/bits";
@@ -279,6 +280,54 @@ function SmallAction({ action, accountId, children, confirm, danger }: { action:
   );
 }
 
+/**
+ * For a username changed on the platform: the clipper puts this account's code in the new
+ * username's bio and enters the new name. The account keeps its campaigns and clips.
+ */
+function ChangeUsername({ a }: { a: AccountView }) {
+  const [open, setOpen] = useState(false);
+  const [state, action] = useActionState(renameAccountAction, null);
+  const short = platformInfo[a.platform].short;
+  if (!open) {
+    return (
+      <button type="button" onClick={() => setOpen(true)} className="label inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-mute transition-colors hover:bg-bone/5 hover:text-bone">
+        <Pencil className="h-3.5 w-3.5" aria-hidden /> Changed username?
+      </button>
+    );
+  }
+  return (
+    <form action={action} className="mt-3 w-full space-y-3 rounded-2xl border border-line bg-ink/40 p-4">
+      <input type="hidden" name="accountId" value={a.id} />
+      <div>
+        <p className="font-medium text-bone">Changed your {short} username?</p>
+        <p className="mt-1 text-[0.9rem] text-mute">
+          Clips are matched to your account by username, so clips from the new name won&apos;t go in until you update it here. The account keeps its campaigns and clips.
+        </p>
+      </div>
+      <p className="text-[0.9rem] text-bone">1. Put this code in your {short} bio again:</p>
+      <CopyCode code={a.code} />
+      <label className="block">
+        <span className="text-[0.9rem] text-bone">2. Your new username or profile link</span>
+        <input
+          name="handle"
+          required
+          autoComplete="off"
+          spellCheck={false}
+          placeholder={connectInfo[a.platform].example}
+          className="field mt-2"
+        />
+      </label>
+      <div className="flex flex-wrap items-center gap-2">
+        <Submit pendingText="Reading your bio">Check and update</Submit>
+        <button type="button" onClick={() => setOpen(false)} className="h-11 rounded-full px-4 text-[0.9375rem] text-mute hover:text-bone">
+          Cancel
+        </button>
+      </div>
+      <Result state={state} />
+    </form>
+  );
+}
+
 export function AccountCard({ a }: { a: AccountView }) {
   const verified = a.status === "VERIFIED";
   return (
@@ -314,7 +363,8 @@ export function AccountCard({ a }: { a: AccountView }) {
           <div className="mt-3">
             <AboutPage a={a} />
           </div>
-          <div className="mt-3 flex justify-end">
+          <div className="mt-3 flex flex-wrap items-start justify-between gap-2">
+            <ChangeUsername key={a.handle} a={a} />
             <SmallAction action={disconnectAccountAction} accountId={a.id} confirm={`Disconnect @${a.handle}? It will leave any campaigns it's in.`} danger>
               Disconnect
             </SmallAction>

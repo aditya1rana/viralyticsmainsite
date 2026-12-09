@@ -45,7 +45,7 @@ export default async function ClipsPage({ searchParams }: PageProps<"/app/clips"
 
   return (
     <>
-      {!viewer.isMember && <MemberNotice next="/app/clips" />}
+      {!viewer.canClip && <MemberNotice next="/app/clips" />}
       <PageTitle title="My clips" sub="Every clip you've sent, with its views, review status and what it's earned." />
       <div className="grid grid-cols-1 gap-8 xl:grid-cols-12">
         <div className="min-w-0 xl:col-span-8 2xl:col-span-9">
@@ -124,7 +124,7 @@ export default async function ClipsPage({ searchParams }: PageProps<"/app/clips"
         <div className="xl:col-span-4 2xl:col-span-3">
           <div className="xl:sticky xl:top-[88px]">
             <Panel title="Submit a clip">
-              {!viewer.isMember ? (
+              {!viewer.canClip ? (
                 <p className="text-mute">Join the Discord server first.</p>
               ) : live.length ? (
                 <SubmitClipForm targets={live} />

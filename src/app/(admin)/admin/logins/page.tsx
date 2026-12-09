@@ -36,7 +36,7 @@ const STATE: Record<CookieState, { tone: "live" | "quiet" | "bad"; label: string
 };
 
 const COOKIES = [
-  { name: "vx_session", job: "Keeps someone signed in. Holds their Discord id and this sign-in's id, signed so it can't be edited.", lasts: `${SESSION_MAX_AGE / 86_400} days after their last visit`, where: "The whole site" },
+  { name: "vx_session", job: "Keeps someone signed in. Holds their account id (their Discord id, or their Google account) and this sign-in's id, signed so it can't be edited.", lasts: `${SESSION_MAX_AGE / 86_400} days after their last visit`, where: "The whole site" },
   { name: "vx_oauth", job: "Checks that the Discord sign-in finishing is the one this browser started.", lasts: "10 minutes", where: "Sign-in only" },
 ];
 
@@ -55,7 +55,7 @@ export default async function Logins({ searchParams }: PageProps<"/admin/logins"
 
   return (
     <>
-      <PageTitle title="Website logins" sub="Everyone who has signed in to the site with Discord, when and from what, and whether their sign-in cookie still works." />
+      <PageTitle title="Website logins" sub="Everyone who has signed in to the site with Discord or Google, when and from what, and whether their sign-in cookie still works." />
 
       {!o || !perDay ? (
         <Panel title="Login history isn't switched on yet">
@@ -259,7 +259,7 @@ async function Log({ q, page, state, user }: { q?: string; page: number; state?:
                     </span>
                     {s === "active" && (
                       <div className="mt-2">
-                        <ActionButton action={revokeLoginAction} fields={{ id: r.id }} confirm="Sign this browser out? They'll need to sign in with Discord again there.">
+                        <ActionButton action={revokeLoginAction} fields={{ id: r.id }} confirm="Sign this browser out? They'll need to sign in again there.">
                           Sign out this device
                         </ActionButton>
                       </div>

@@ -64,7 +64,7 @@ export default function PrivacyPage() {
           <strong>Campaign materials:</strong> content, links and brand information you provide for a campaign.
         </li>
         <li>
-          <strong>Clippers:</strong> your Discord profile, the social accounts and published links you submit, and
+          <strong>Clippers:</strong> your Discord profile, or your Google name, picture and email if you sign in with Google, the social accounts and published links you submit, and
           information needed to process payouts under a campaign&apos;s terms.
         </li>
       </ul>
@@ -92,7 +92,7 @@ export default function PrivacyPage() {
         found us. Our hosting provider, Vercel, also gives us page statistics without cookies.
       </p>
       <p>
-        When you sign in with Discord, we record when you signed in and out, the site address, your browser, device type
+        When you sign in with Discord or Google, we record when you signed in and out, the site address, your browser, device type
         and system, and the country your connection comes from. We use this to keep accounts secure and to see how the
         site is used. We don&apos;t store your IP address with it.
       </p>
@@ -126,7 +126,7 @@ export default function PrivacyPage() {
           <strong>Cal.com</strong>, which hosts our booking page.
         </li>
         <li>
-          <strong>Google</strong>, which provides our email inbox.
+          <strong>Google</strong>, which provides our email inbox and Google sign-in.
         </li>
         <li>
           <strong>Discord</strong>, which hosts our clipper community and delivers notifications, such as clip reviews

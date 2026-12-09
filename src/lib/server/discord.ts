@@ -1,6 +1,7 @@
 import "server-only";
 import { db } from "./db";
 import { adminIds, guildId } from "./env";
+import { isGoogleId } from "@/lib/identity";
 
 const API = "https://discord.com/api/v10";
 
@@ -48,6 +49,8 @@ export async function botApi(path: string, init: { method: string; body?: unknow
 
 /** Sends a direct message from the bot. People who block DMs from server members just don't get it. */
 export async function sendDm(userId: string, message: DiscordMessage) {
+  // Google accounts have no Discord to message.
+  if (isGoogleId(userId)) return false;
   const channel = await botApi("/users/@me/channels", { method: "POST", body: { recipient_id: userId } });
   if (!channel?.ok) return false;
   const { id } = (await channel.json()) as { id: string };

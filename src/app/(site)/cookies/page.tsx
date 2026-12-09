@@ -32,7 +32,7 @@ export default function CookiesPage() {
         <Link href="/privacy#collect">privacy policy</Link> explains what we record about visits.
       </p>
       <p>
-        If you sign in with Discord, we set two cookies that are strictly necessary for that: <code>vx_session</code>{" "}
+        If you sign in with Discord or Google, we set two cookies that are strictly necessary for that: <code>vx_session</code>{" "}
         keeps you signed in until 30 days after your last visit, or until you sign out, and <code>vx_oauth</code> lasts 10 minutes while a
         sign-in finishes, to check it was started from your browser. Neither is used for tracking. Brand clients who
         sign in to their reports get <code>vx_client</code>, which keeps them signed in until 7 days after their last visit.

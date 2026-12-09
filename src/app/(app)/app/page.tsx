@@ -26,7 +26,7 @@ export default async function AppHome() {
 
   return (
     <>
-      {!viewer.isMember && <MemberNotice />}
+      {!viewer.canClip && <MemberNotice />}
       <h1 className="display mb-6 text-[clamp(1.7rem,3vw,2.3rem)] text-bone">Welcome back, {viewer.name.split(" ")[0]}</h1>
 
       {/* Profile and earnings share a row at equal height; the stats get a full row of their own, so neither column leaves a gap. */}

@@ -12,6 +12,7 @@ import { parseAmount } from "@/lib/format";
 import { videoMeta } from "./urls";
 import { parseVideoUrl } from "@/lib/videoUrl";
 import { PLATFORMS, platformInfo, type PlatformKey } from "@/lib/platforms";
+import { isAccountId } from "@/lib/identity";
 
 export const PAGE = 50;
 
@@ -421,7 +422,7 @@ export async function adminAddClip(campaignId: string, f: FormData, adminId: str
 
   const who = (text(f, "clipper") ?? "").replace(/^@/, "");
   if (!who) throw new UserError("Enter the clipper's Discord user id or username.");
-  const user = /^\d{17,20}$/.test(who)
+  const user = isAccountId(who)
     ? await db.user.findUnique({ where: { id: who }, select: { id: true } })
     : await db.user.findFirst({ where: { username: { equals: who, mode: "insensitive" } }, select: { id: true } });
   if (!user) throw new UserError("No one with that Discord id or username has used the bot or the site yet.");
@@ -651,7 +652,7 @@ export async function adminPayouts(status?: string) {
 export async function createPayout(form: FormData, adminId: string) {
   const userId = String(form.get("userId") ?? "").trim();
   const amount = Number(String(form.get("amount") ?? "").replace(/[$,]/g, ""));
-  if (!/^\d{5,25}$/.test(userId)) throw new UserError("Enter the clipper's Discord user id.");
+  if (!isAccountId(userId)) throw new UserError("Enter the clipper's account id: their Discord id, or the google- id on their page.");
   if (!Number.isFinite(amount) || amount <= 0) throw new UserError("Enter an amount above zero.");
   const user = await db.user.findUnique({ where: { id: userId }, select: { id: true } });
   if (!user) throw new UserError("No clipper with that Discord id has used Viralytics yet.");

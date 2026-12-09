@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { LogoMark } from "@/components/brand/Logo";
-import { SignInButton } from "@/components/earn/ViewerChip";
+import { DiscordSignIn, GoogleSignIn } from "@/components/earn/ViewerChip";
 import { getViewer } from "@/lib/server/auth";
-import { isDevLogin } from "@/lib/server/env";
+import { googleOAuth, isDevLogin } from "@/lib/server/env";
 import { safeNext } from "@/lib/server/session";
 import { site } from "@/lib/site";
 
@@ -15,7 +15,10 @@ const ERRORS: Record<string, string> = {
   state: "That sign-in link expired. Start again below.",
   token: "Discord didn't accept the sign-in. Try again in a moment.",
   profile: "We couldn't read your Discord profile. Try again in a moment.",
-  config: "Discord sign-in isn't set up on this site yet. Tell the Viralytics team.",
+  config: "That sign-in isn't set up on this site yet. Tell the Viralytics team.",
+  "google-denied": "Google sign-in was cancelled. Try again when you're ready.",
+  "google-token": "Google didn't accept the sign-in. Try again in a moment.",
+  "google-profile": "We couldn't read your Google account, or its email isn't verified. Try again or use another account.",
 };
 
 async function Panel({ searchParams }: { searchParams: Promise<{ next?: string; error?: string }> }) {
@@ -30,7 +33,10 @@ async function Panel({ searchParams }: { searchParams: Promise<{ next?: string; 
           {error}
         </p>
       )}
-      <SignInButton size="lg" next={next} label="Continue with Discord" />
+      <div className="flex flex-col items-stretch gap-3">
+        <DiscordSignIn size="lg" next={next} />
+        {googleOAuth().clientId && <GoogleSignIn size="lg" next={next} />}
+      </div>
       {isDevLogin() && (
         <div className="mt-6 flex flex-wrap justify-center gap-2 text-[0.85rem]">
           <span className="w-full text-dim">Local preview</span>
@@ -53,7 +59,8 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
         <LogoMark className="mx-auto h-10 w-auto" />
         <h1 className="display mt-8 text-[clamp(2.2rem,6vw,3.2rem)]">Sign in to Viralytics</h1>
         <p className="mx-auto mt-4 max-w-sm text-mute">
-          Use the Discord account you&apos;re in the Viralytics server with. We only read your name, avatar and whether you&apos;re in the server.
+          Sign in with Discord or Google. With Discord we read your name, avatar and whether you&apos;re in the Viralytics server; with Google, your
+          name, picture and email.
         </p>
         <div className="mt-9">
           <Suspense fallback={<div className="mx-auto h-13 w-64 rounded-full bg-panel" />}>

@@ -191,6 +191,56 @@ export async function refreshAccount(accountId: string, userId: string) {
   });
 }
 
+export type RenameOutcome = { renamed: true; platform: ConnectableKey; from: string; to: string; followers: number | null } | { renamed: false; reason: string };
+
+/**
+ * A verified account whose username changed on the platform. The new username is proved the same
+ * way a new one is, with the account's code in its bio, and the account keeps its campaign approvals
+ * and clips, so clips posted under the new name match it again.
+ */
+export async function renameAccount(accountId: string, userId: string, input: string): Promise<RenameOutcome> {
+  const account = await owned(accountId, userId);
+  if (account.status !== "VERIFIED") throw new UserError("Only connected accounts can change username. Finish connecting this one first.");
+  const { handle, profileUrl } = parseHandle(account.platform as ConnectableKey, input);
+  if (handle === account.handle) throw new UserError(`@${handle} is already this account's username.`);
+
+  const taken = await db.socialAccount.findUnique({ where: { guildId_platform_handle: { guildId: account.guildId, platform: account.platform, handle } } });
+  if (taken?.status === "VERIFIED") {
+    throw new UserError(
+      taken.userId === userId
+        ? `@${handle} is already connected as its own account on your profile. Disconnect it first, then try again.`
+        : `Another member has already connected @${handle}. If it's yours, open a support ticket in Discord.`,
+    );
+  }
+  if (account.lastCheckedAt) {
+    const wait = Math.ceil(VERIFY_COOLDOWN_SECONDS - (Date.now() - account.lastCheckedAt.getTime()) / 1000);
+    if (wait > 0) throw new UserError(`Wait ${wait}s before checking again.`);
+  }
+  takePaidLookup(userId, account.platform);
+
+  await db.socialAccount.update({ where: { id: account.id }, data: { lastCheckedAt: new Date() } });
+  const profile = await lookupProfile(account.platform as ConnectableKey, handle);
+  if (profile.error) throw new UserError(`We couldn't check @${handle} right now. Try again in a few minutes.`);
+  if (!profile.found) throw new UserError(`We couldn't find @${handle}. Check the spelling and make sure the account is public.`);
+  const code = account.verificationCode.toUpperCase().replace(/\s+/g, "");
+  if (!profile.bio.toUpperCase().replace(/\s+/g, "").includes(code)) {
+    return { renamed: false, reason: `The code isn't in @${handle}'s bio yet. Bios can take a minute to update after you save.` };
+  }
+
+  // A pending or disconnected claim on the new username, by anyone, gives way: the bio code proves this member holds it.
+  await db.$transaction(async (tx) => {
+    if (taken) {
+      await tx.campaignApplicationAccount.deleteMany({ where: { accountId: taken.id } });
+      await tx.socialAccount.delete({ where: { id: taken.id } });
+    }
+    await tx.socialAccount.update({
+      where: { id: account.id },
+      data: { handle, profileUrl, followers: profile.followers, displayName: profile.displayName ?? account.displayName },
+    });
+  });
+  return { renamed: true, platform: account.platform as ConnectableKey, from: account.handle, to: handle, followers: profile.followers };
+}
+
 export async function setAccountDetails(accountId: string, userId: string, niche: string | null, audience: string | null) {
   await owned(accountId, userId);
   await db.socialAccount.update({ where: { id: accountId }, data: { niche, audience } });
