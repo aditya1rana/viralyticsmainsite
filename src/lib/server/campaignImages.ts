@@ -59,7 +59,13 @@ export async function setCampaignImage(campaignId: string, file: File) {
   if (file.size > PHOTO_MAX_BYTES) throw new UserError("That image is over 4 MB. Use a smaller one.");
   const folder = `${PREFIX}${campaignId}/`;
   const old = await storedFor(folder);
-  const saved = await put(`${folder}${Date.now()}.${ext}`, file, { access: "public", contentType: file.type, addRandomSuffix: true });
+  const saved = await put(`${folder}${Date.now()}.${ext}`, file, { access: "public", contentType: file.type, addRandomSuffix: true }).catch((err: unknown) => {
+    // Photos are shown straight from Blob URLs, so the store must be public; a private store refuses public files.
+    if (err instanceof Error && /private store/i.test(err.message)) {
+      throw new UserError("The Blob store connected to this site is private, so it can't hold campaign photos. In Vercel, create a Blob store with public access and connect it instead.");
+    }
+    throw err;
+  });
   if (old.length) await del(old.map((b) => b.url)).catch((err) => console.warn("[campaign images] cleanup", err));
   return saved.url;
 }

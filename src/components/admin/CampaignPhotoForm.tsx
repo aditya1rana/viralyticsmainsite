@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { ImagePlus } from "lucide-react";
 import { campaignPhotoAction } from "@/app/actions/admin";
 import { CampaignArt } from "@/components/campaign/Art";
@@ -63,6 +63,15 @@ export function CampaignPhotoForm({ id, name, imageUrl, enabled }: { id: string;
     setPreview(URL.createObjectURL(file));
   }
 
+  // Sent by hand rather than through <form action>, so React doesn't clear the chosen file when a save
+  // fails (a retry would then send nothing) and the page doesn't jump while it re-renders.
+  function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const data = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter);
+    setSent(preview);
+    startTransition(() => action(data));
+  }
+
   return (
     <section className="mb-8 rounded-[18px] border border-line bg-panel p-5 sm:p-6">
       <div className="grid gap-6 md:grid-cols-[minmax(0,320px)_minmax(0,1fr)] md:items-center">
@@ -76,10 +85,10 @@ export function CampaignPhotoForm({ id, name, imageUrl, enabled }: { id: string;
           </p>
           {!enabled ? (
             <p className="mt-4 rounded-xl border border-dashed border-line-2 px-4 py-3 text-[0.9rem] text-mute">
-              Photo uploads need a Vercel Blob store. In Vercel, open this project, then Storage, create a Blob store and connect it. That adds BLOB_READ_WRITE_TOKEN.
+              Photo uploads need a Vercel Blob store with public access. In Vercel, open this project, then Storage, create a public Blob store and connect it. That adds BLOB_READ_WRITE_TOKEN.
             </p>
           ) : (
-            <form action={action} onSubmit={() => setSent(preview)} className="mt-4">
+            <form onSubmit={submit} className="mt-4">
               <input type="hidden" name="id" value={id} />
               <div className="flex flex-wrap items-center gap-2">
                 <label className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-full border border-line-2 px-5 text-[0.9375rem] text-bone transition-colors hover:border-bone/40 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-signal">
@@ -87,11 +96,11 @@ export function CampaignPhotoForm({ id, name, imageUrl, enabled }: { id: string;
                   {imageUrl || (preview && !done) ? "Choose another" : "Choose a photo"}
                   <input ref={input} type="file" name="photo" accept="image/jpeg,image/png,image/webp,image/avif" onChange={pick} className="sr-only" />
                 </label>
-                <Submit pendingText="Saving" disabled={!preview || done}>
+                <Submit pendingText="Saving" pending={pending} disabled={!preview || done}>
                   Save photo
                 </Submit>
                 {imageUrl && (
-                  <Submit variant="danger" name="remove" value="1" pendingText="Removing">
+                  <Submit variant="danger" name="remove" value="1" pendingText="Removing" pending={pending}>
                     Remove
                   </Submit>
                 )}
