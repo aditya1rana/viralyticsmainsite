@@ -177,8 +177,8 @@ export function CampaignForm({ initial = {} }: { initial?: CampaignFormValues })
         </Field>
       </Group>
 
-      <Group title="Brief details" sub="Shown on the campaign page. One rule per line.">
-        <Field label="How to post" wide>
+      <Group title="Brief details" sub="Shown on the campaign page. One rule per line. Links in the brief, content guidelines and rules (content folders, examples) only show to clippers in the campaign.">
+        <Field label="How to post" hint="Account setup and posting steps. Links here, such as a logo for the profile picture, are shown to everyone." wide>
           <textarea name="instructions" rows={3} defaultValue={initial.instructions ?? ""} className="field" />
         </Field>
         <Field label="Content guidelines" wide>

@@ -3,14 +3,31 @@ import { Check, CircleCheck, ExternalLink, FolderOpen, Lock } from "lucide-react
 import { Meter } from "@/components/earn/Meter";
 import { SignInButton } from "@/components/earn/ViewerChip";
 import { JoinCampaignForm, JoinOpenForm } from "@/components/app/CampaignForms";
-import { getCampaignContent, type CampaignDetail, type ContentLink } from "@/lib/server/campaigns";
+import { getCampaignContent, LINK_RE, type CampaignDetail, type ContentLink } from "@/lib/server/campaigns";
 import { getViewer } from "@/lib/server/auth";
 import { hasJoined, joinState } from "@/lib/server/clipper";
 import { audienceLabel, nicheLabel, platformInfo } from "@/lib/platforms";
 import { compact, money, shortDate, whole } from "@/lib/format";
 import { site } from "@/lib/site";
 
-export const Prose = ({ text }: { text: string }) => <div className="space-y-3 whitespace-pre-line">{text}</div>;
+const LINKS = new RegExp(LINK_RE.source, "g");
+
+/** Campaign text as written, with any web address in it made a link. */
+export function Prose({ text }: { text: string }) {
+  const parts: React.ReactNode[] = [];
+  let at = 0;
+  for (const m of text.matchAll(LINKS)) {
+    parts.push(text.slice(at, m.index));
+    parts.push(
+      <a key={m.index} href={m[0]} target="_blank" rel="noopener noreferrer nofollow" className="break-all text-signal underline underline-offset-2 hover:text-ember">
+        {m[0]}
+      </a>,
+    );
+    at = m.index + m[0].length;
+  }
+  parts.push(text.slice(at));
+  return <div className="space-y-3 whitespace-pre-line">{parts}</div>;
+}
 
 export function RulesList({ text }: { text: string }) {
   return (

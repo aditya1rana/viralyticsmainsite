@@ -207,10 +207,10 @@ export async function getLiveCampaigns(): Promise<CampaignCard[]> {
 
 export type ContentLink = { label: string; url: string };
 
-const LINK_RE = /https?:\/\/[^\s<>"]+[^\s<>".,;:!?)\]]/;
+export const LINK_RE = /https?:\/\/[^\s<>"]+[^\s<>".,;:!?)\]]/;
 
 /**
- * Campaign text with its links taken out. Any line holding a web address (content folders, example
+ * Campaign text with its links taken out. A line holding a web address (content folders, example
  * clips) is campaign content, which only clippers in the campaign get; the rest of the text is public.
  */
 function splitContent(text: string | null): { text: string | null; links: ContentLink[] } {
@@ -229,7 +229,9 @@ function splitContent(text: string | null): { text: string | null; links: Conten
   return { text: kept.join("\n").trim() || null, links };
 }
 
-const CONTENT_FIELDS = ["description", "instructions", "rules", "guidelines"] as const;
+// "How to post" isn't here: it's the account setup, needed before the team approves an account, so
+// its links (a logo to use as the profile picture) are for everyone.
+const CONTENT_FIELDS = ["description", "rules", "guidelines"] as const;
 
 /** A campaign row split into its public text and its content links. */
 function withoutContent(c: Campaign): { campaign: Campaign; content: ContentLink[] } {
