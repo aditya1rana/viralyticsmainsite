@@ -51,8 +51,8 @@ async function grantCampaignRole(userId: string, roleId: string | null) {
   await botApi(`/guilds/${guildId()}/members/${userId}/roles/${roleId}`, { method: "PUT", reason: "Joined campaign on viralytics.online" });
 }
 
-/** Accounts one clipper can put in a campaign: the campaign's own limit, or 10 when it sets none. */
-export const accountCap = (max: number | null) => (max && max > 0 ? max : 10);
+/** Accounts one clipper can put in a campaign: the campaign's own limit, or null for no limit. */
+export const accountCap = (max: number | null) => (max && max > 0 ? max : null);
 
 /** The viewer's accounts split into usable and not usable for a campaign, plus their application. */
 export async function joinState(campaignId: string, userId: string) {
@@ -108,7 +108,7 @@ export async function joinCampaign(campaignId: string, userId: string, accountId
   const alreadyIn = state.accounts.filter((a) => a.linked && a.linked !== "REJECTED").map((a) => a.id);
   const toAdd = chosen.filter((id) => !alreadyIn.includes(id));
   const max = accountCap(c.maxAccountsPerCreator);
-  if (new Set([...alreadyIn, ...toAdd]).size > max) {
+  if (max != null && new Set([...alreadyIn, ...toAdd]).size > max) {
     throw new UserError(`This campaign allows up to ${max} account${max === 1 ? "" : "s"} per clipper.`);
   }
   if (!toAdd.length) throw new UserError("Those accounts are already in this campaign.");

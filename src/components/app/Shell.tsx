@@ -7,16 +7,29 @@ import { NavLinks } from "./NavLinks";
 import { LinkPending } from "@/components/admin/LinkPending";
 import { clipperType } from "@/app/clipperFonts";
 
-async function Who() {
+/** Who's signed in. Clippers open their profile from here (sign out lives there); admins sign out here. */
+async function Who({ menu }: { menu: "app" | "admin" }) {
   const viewer = await getViewer();
   if (!viewer) return null;
-  return (
-    <div className="flex items-center gap-3">
+  const who = (
+    <>
       <Avatar src={viewer.avatarUrl} name={viewer.name} size={34} />
       <div className="min-w-0 flex-1">
         <p className="truncate text-[0.9375rem] text-bone">{viewer.name}</p>
         <p className="label truncate text-dim">@{viewer.username}</p>
       </div>
+    </>
+  );
+  if (menu === "app") {
+    return (
+      <Link href="/app/profile" className="-mx-2 flex items-center gap-3 rounded-xl px-2 py-1 transition-colors hover:bg-bone/5">
+        {who}
+      </Link>
+    );
+  }
+  return (
+    <div className="flex items-center gap-3">
+      {who}
       <form action="/api/auth/logout" method="post">
         <button type="submit" className="label rounded-full px-2.5 py-1.5 text-mute transition-colors hover:bg-bone/5 hover:text-bone">
           Sign out
@@ -48,7 +61,7 @@ export function Shell({ area, menu, children, extra, topbar }: { area: string; m
           </div>
           <div className="shrink-0 border-t border-line px-4 py-3 lg:px-5 lg:py-4">
             <Suspense fallback={<div className="h-9" />}>
-              <Who />
+              <Who menu={menu} />
             </Suspense>
           </div>
         </aside>

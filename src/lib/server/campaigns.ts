@@ -205,14 +205,63 @@ export async function getLiveCampaigns(): Promise<CampaignCard[]> {
   return rows.map((c) => toCard(c, stats.get(c.id)!, images[c.id] ?? null)).sort((a, b) => (b.stats.remaining ?? 0) - (a.stats.remaining ?? 0));
 }
 
-export async function getPublicCampaign(id: string): Promise<CampaignDetail | null> {
+export type ContentLink = { label: string; url: string };
+
+const LINK_RE = /https?:\/\/[^\s<>"]+[^\s<>".,;:!?)\]]/;
+
+/**
+ * Campaign text with its links taken out. Any line holding a web address (content folders, example
+ * clips) is campaign content, which only clippers in the campaign get; the rest of the text is public.
+ */
+function splitContent(text: string | null): { text: string | null; links: ContentLink[] } {
+  if (!text) return { text, links: [] };
+  const kept: string[] = [];
+  const links: ContentLink[] = [];
+  for (const line of text.split("\n")) {
+    const url = line.match(LINK_RE)?.[0];
+    if (!url) {
+      kept.push(line);
+      continue;
+    }
+    const label = line.replace(url, "").replace(/^[-•*\s]+/, "").replace(/[\s:–-]+$/, "").trim();
+    links.push({ label: label || new URL(url).hostname, url });
+  }
+  return { text: kept.join("\n").trim() || null, links };
+}
+
+const CONTENT_FIELDS = ["description", "instructions", "rules", "guidelines"] as const;
+
+/** A campaign row split into its public text and its content links. */
+function withoutContent(c: Campaign): { campaign: Campaign; content: ContentLink[] } {
+  const campaign = { ...c };
+  const content: ContentLink[] = [];
+  for (const f of CONTENT_FIELDS) {
+    const part = splitContent(c[f]);
+    campaign[f] = part.text;
+    content.push(...part.links);
+  }
+  return { campaign, content };
+}
+
+/** A campaign as anyone may see it: every detail except its content links (see getCampaignContent). */
+export async function getPublicCampaign(id: string): Promise<(CampaignDetail & { hasContent: boolean }) | null> {
   "use cache";
   cacheTag(CAMPAIGNS_TAG, `campaign:${id}`);
   cacheLife("minutes");
   const c = await db.campaign.findFirst({ where: { id, guildId: guildId(), status: { not: "DRAFT" }, ...clipperCampaign } });
   if (!c) return null;
   const [stats, images] = await Promise.all([statsFor([c]), campaignImages()]);
-  return toDetail(c, stats.get(c.id)!, images[c.id] ?? null);
+  const { campaign, content } = withoutContent(c);
+  return { ...toDetail(campaign, stats.get(c.id)!, images[c.id] ?? null), hasContent: content.length > 0 };
+}
+
+/** A campaign's content links (folders, examples). Callers must check the viewer has joined first. */
+export async function getCampaignContent(id: string): Promise<ContentLink[]> {
+  "use cache";
+  cacheTag(CAMPAIGNS_TAG, `campaign:${id}`);
+  cacheLife("minutes");
+  const c = await db.campaign.findFirst({ where: { id, guildId: guildId(), status: { not: "DRAFT" }, ...clipperCampaign } });
+  return c ? withoutContent(c).content : [];
 }
 
 export type LeaderRow = { userId: string; name: string; avatarUrl: string | null; views: number };

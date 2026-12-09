@@ -1,35 +1,16 @@
 import Link from "next/link";
-import { Check, CircleCheck } from "lucide-react";
+import { Check, CircleCheck, ExternalLink, FolderOpen, Lock } from "lucide-react";
 import { Meter } from "@/components/earn/Meter";
 import { SignInButton } from "@/components/earn/ViewerChip";
 import { JoinCampaignForm, JoinOpenForm } from "@/components/app/CampaignForms";
-import type { CampaignDetail } from "@/lib/server/campaigns";
+import { getCampaignContent, type CampaignDetail, type ContentLink } from "@/lib/server/campaigns";
 import { getViewer } from "@/lib/server/auth";
 import { hasJoined, joinState } from "@/lib/server/clipper";
 import { audienceLabel, nicheLabel, platformInfo } from "@/lib/platforms";
 import { compact, money, shortDate, whole } from "@/lib/format";
 import { site } from "@/lib/site";
 
-const URL_RE = /(https?:\/\/[^\s<>"]+[^\s<>".,;:!?)\]])/;
-
-/** Campaign text as written, with web addresses (content folders, examples) turned into links. */
-function Linked({ text }: { text: string }) {
-  return text.split(URL_RE).map((part, i) =>
-    i % 2 ? (
-      <a key={i} href={part} target="_blank" rel="noopener noreferrer nofollow" className="break-all text-signal underline-offset-2 hover:underline">
-        {part}
-      </a>
-    ) : (
-      part
-    ),
-  );
-}
-
-export const Prose = ({ text }: { text: string }) => (
-  <div className="space-y-3 whitespace-pre-line">
-    <Linked text={text} />
-  </div>
-);
+export const Prose = ({ text }: { text: string }) => <div className="space-y-3 whitespace-pre-line">{text}</div>;
 
 export function RulesList({ text }: { text: string }) {
   return (
@@ -41,9 +22,7 @@ export function RulesList({ text }: { text: string }) {
         .map((r) => (
           <li key={r} className="flex gap-3">
             <span className="mt-2.5 h-1 w-3 shrink-0 bg-signal" aria-hidden />
-            <span>
-              <Linked text={r} />
-            </span>
+            <span>{r}</span>
           </li>
         ))}
     </ul>
@@ -56,15 +35,13 @@ export function Requirements({ c, single = false }: { c: CampaignDetail; single?
     ["Platforms", c.platforms.length ? c.platforms.map((p) => platformInfo[p].label).join(", ") : "Any"],
     ["Connected accounts", c.requireAccounts ? (c.applicationMode === "MANUAL" ? "Required, reviewed by the team" : "Required, approved instantly") : "Not required"],
   ];
-  if (c.requireAccounts) items.push(["Accounts per clipper", `Up to ${c.maxAccountsPerCreator && c.maxAccountsPerCreator > 0 ? c.maxAccountsPerCreator : 10}`]);
+  if (c.requireAccounts && c.maxAccountsPerCreator && c.maxAccountsPerCreator > 0) items.push(["Accounts per clipper", `Up to ${c.maxAccountsPerCreator}`]);
   if (c.minAccountFollowers) items.push(["Minimum followers", whole(c.minAccountFollowers)]);
   if (c.allowedNiches.length) items.push(["Niches", c.allowedNiches.map(nicheLabel).join(", ")]);
   if (c.allowedAudiences.length) items.push(["Audience", c.allowedAudiences.map(audienceLabel).join(", ")]);
   if (c.minViewsPerVideo) items.push(["Minimum views per clip", whole(c.minViewsPerVideo)]);
-  if (c.maxViewsPerVideo) items.push(["Paid views per clip", `Up to ${whole(c.maxViewsPerVideo)}`]);
   if (c.maxViewsPerCreator) items.push(["Paid views per clipper", `Up to ${whole(c.maxViewsPerCreator)}`]);
   if (c.maxSubmissionsPerUser) items.push(["Clips per clipper", `Up to ${c.maxSubmissionsPerUser}`]);
-  if (c.startsAt) items.push(["Starts", shortDate(c.startsAt)]);
   if (c.endsAt) items.push(["Ends", shortDate(c.endsAt)]);
   return (
     <dl className={`grid gap-x-8 ${single ? "" : "sm:grid-cols-2"}`}>
@@ -91,7 +68,6 @@ export function PayoutTiles({ c }: { c: CampaignDetail }) {
   if (!rate.length) rate.push({ l: "Rate", v: "In the brief" });
   const limits: { l: string; v: string | null; open: string }[] = [
     { l: "Minimum views to be paid", v: c.limits.minViewsForPayout ? compact(c.limits.minViewsForPayout) : null, open: "No minimum views" },
-    { l: "Most paid per clip", v: c.limits.maxPerVideo != null ? m(c.limits.maxPerVideo) : null, open: "No cap per clip" },
     { l: "Most paid per clipper", v: c.limits.maxPerCreator != null ? m(c.limits.maxPerCreator) : null, open: "No cap per clipper" },
     { l: "Clips per clipper", v: c.maxSubmissionsPerUser ? `Up to ${c.maxSubmissionsPerUser}` : null, open: "Unlimited clips" },
   ];
@@ -131,7 +107,9 @@ export function PayoutTiles({ c }: { c: CampaignDetail }) {
  * Everything the team wrote for clippers beyond the pitch: how to set up and post, hashtags, rules and
  * content guidelines. Shown to everyone, so clippers know exactly what they're signing up for.
  */
-export function CampaignDetails({ c, Section }: { c: CampaignDetail; Section: (p: { title: string; children: React.ReactNode }) => React.ReactNode }) {
+type SectionLike = (p: { title: string; children: React.ReactNode }) => React.ReactNode;
+
+export function CampaignDetails({ c, Section }: { c: CampaignDetail; Section: SectionLike }) {
   return (
     <>
       {c.instructions && (
@@ -164,20 +142,69 @@ export function CampaignDetails({ c, Section }: { c: CampaignDetail; Section: (p
   );
 }
 
-/** On the public page: a way into the full campaign for clippers already in it. */
-export async function JoinedLink({ id }: { id: string }) {
-  const viewer = await getViewer();
-  if (!viewer || !(await hasJoined(id, viewer.id))) return null;
+/** Content folders and example links, as a list of buttons. Only ever rendered for clippers in the campaign. */
+export function ContentLinks({ links }: { links: ContentLink[] }) {
   return (
-    <Link href={`/app/campaigns/${id}`} className="mt-2 flex items-center gap-4 rounded-2xl border border-line-2 bg-panel p-5 transition-colors hover:border-bone/30">
-      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-go/10 text-go">
-        <CircleCheck className="h-[18px] w-[18px]" aria-hidden />
+    <ul className="grid gap-2 sm:grid-cols-2">
+      {links.map((l) => (
+        <li key={l.url}>
+          <a
+            href={l.url}
+            target="_blank"
+            rel="noopener noreferrer nofollow"
+            className="flex items-center gap-3 rounded-xl border border-line-2 px-4 py-3 text-bone transition-colors hover:border-signal/60"
+          >
+            <FolderOpen className="h-[18px] w-[18px] shrink-0 text-signal" aria-hidden />
+            <span className="min-w-0 flex-1 truncate">{l.label}</span>
+            <ExternalLink className="h-4 w-4 shrink-0 text-dim" aria-hidden />
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Shown in place of the content to anyone not in the campaign yet. */
+export function ContentLock({ className = "" }: { className?: string }) {
+  return (
+    <div className={`flex items-start gap-4 rounded-2xl border border-dashed border-line-2 bg-ink/40 p-5 ${className}`}>
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-panel-3 text-mute">
+        <Lock className="h-[18px] w-[18px]" strokeWidth={1.8} aria-hidden />
       </span>
-      <span>
-        <span className="block font-medium text-bone">You&apos;re in this campaign</span>
-        <span className="mt-0.5 block text-[0.9375rem] text-mute">Open it in your dashboard to submit clips and see your earnings.</span>
-      </span>
-    </Link>
+      <div>
+        <p className="font-medium text-bone">Content opens once you join</p>
+        <p className="mt-1 text-[0.9375rem] leading-relaxed text-mute">The content folders for this campaign show here as soon as you&apos;re in.</p>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * On the public page, under the brief: the content and a way into the dashboard for clippers in the
+ * campaign, or the lock for everyone else. Reads the session, so callers stream it in on its own.
+ */
+export async function JoinedContent({ id, hasContent, Section }: { id: string; hasContent: boolean; Section: SectionLike }) {
+  const viewer = await getViewer();
+  const joined = viewer ? await hasJoined(id, viewer.id) : false;
+  if (!joined) return hasContent ? <ContentLock className="mt-2" /> : null;
+  const links = hasContent ? await getCampaignContent(id) : [];
+  return (
+    <>
+      {links.length > 0 && (
+        <Section title="Content">
+          <ContentLinks links={links} />
+        </Section>
+      )}
+      <Link href={`/app/campaigns/${id}`} className="mt-2 flex items-center gap-4 rounded-2xl border border-line-2 bg-panel p-5 transition-colors hover:border-bone/30">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-go/10 text-go">
+          <CircleCheck className="h-[18px] w-[18px]" aria-hidden />
+        </span>
+        <span>
+          <span className="block font-medium text-bone">You&apos;re in this campaign</span>
+          <span className="mt-0.5 block text-[0.9375rem] text-mute">Open it in your dashboard to submit clips and see your earnings.</span>
+        </span>
+      </Link>
+    </>
   );
 }
 

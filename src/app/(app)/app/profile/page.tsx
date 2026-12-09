@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LogOut } from "lucide-react";
 import { CLIPPER_CAMPAIGNS_SINCE } from "@/lib/server/campaigns";
 import { requireViewer } from "@/lib/server/auth";
 import { dashboard, myAccounts, myCampaigns } from "@/lib/server/clipper";
@@ -129,6 +130,18 @@ export default async function Profile() {
             </p>
           )}
         </Panel>
+      </div>
+
+      <div className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-[22px] border border-line px-5 py-4 sm:px-6">
+        <p className="text-[0.9375rem] text-mute">
+          Signed in as <span className="text-bone">@{viewer.username}</span> with Discord.
+        </p>
+        <form action="/api/auth/logout" method="post">
+          <button type="submit" className="inline-flex h-10 items-center gap-2 rounded-full border border-line-2 px-4 text-[0.9rem] text-bone transition-colors hover:border-[#ff9a80]/60 hover:text-[#ff9a80]">
+            <LogOut className="h-4 w-4" aria-hidden />
+            Log out
+          </button>
+        </form>
       </div>
     </>
   );

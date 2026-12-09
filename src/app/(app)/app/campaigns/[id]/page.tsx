@@ -4,9 +4,9 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { ChevronRight, CircleCheck } from "lucide-react";
 import { requireViewer } from "@/lib/server/auth";
-import { getPublicCampaign, type CampaignDetail } from "@/lib/server/campaigns";
+import { getCampaignContent, getPublicCampaign, type CampaignDetail } from "@/lib/server/campaigns";
 import { campaignStats, hasJoined } from "@/lib/server/clipper";
-import { ActionPanel, BudgetCard, CampaignDetails, PayoutTiles, Prose, Requirements } from "@/components/campaign/Parts";
+import { ActionPanel, BudgetCard, CampaignDetails, ContentLinks, ContentLock, PayoutTiles, Prose, Requirements } from "@/components/campaign/Parts";
 import { PlatformRow, StatusPill } from "@/components/earn/bits";
 import { CampaignArt } from "@/components/campaign/Art";
 import { rateLine } from "@/components/earn/CampaignCard";
@@ -30,8 +30,9 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-/** The whole brief on one page. Clippers already in the campaign also get the posting checklist. */
-function Brief({ c, joined }: { c: CampaignDetail; joined: boolean }) {
+/** The whole brief on one page. Clippers already in the campaign also get the content and the posting checklist. */
+async function Brief({ c, joined, hasContent }: { c: CampaignDetail; joined: boolean; hasContent: boolean }) {
+  const links = joined && hasContent ? await getCampaignContent(c.id) : [];
   return (
     <>
       {c.description && (
@@ -46,6 +47,12 @@ function Brief({ c, joined }: { c: CampaignDetail; joined: boolean }) {
         <Requirements c={c} />
       </Section>
       <CampaignDetails c={c} Section={Section} />
+      {links.length > 0 && (
+        <Section title="Content">
+          <ContentLinks links={links} />
+        </Section>
+      )}
+      {!joined && hasContent && <ContentLock className="mt-8" />}
       {joined && (
         <Section title="Before you post">
           <BeforeYouPost />
@@ -136,7 +143,7 @@ export default async function AppCampaign({ params }: PageProps<"/app/campaigns/
             </div>
 
             <div className="mt-7">
-              <Brief c={c} joined={joined} />
+              <Brief c={c} joined={joined} hasContent={c.hasContent} />
             </div>
           </div>
         </div>

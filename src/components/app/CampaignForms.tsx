@@ -127,7 +127,7 @@ export function JoinCampaignForm({
   const [state, action] = useActionState(joinCampaignAction, null);
   const open = accounts.filter((a) => !a.reason && (!a.linked || a.linked === "REJECTED"));
   const inAlready = accounts.filter((a) => a.linked === "APPROVED" || a.linked === "PENDING").length;
-  const cap = maxAccounts ?? 10;
+  const cap = maxAccounts ?? Infinity;
   const [picked, setPicked] = useState<Set<string>>(() => new Set(open.length === 1 && inAlready < cap ? [open[0].id] : []));
   // After a join the page refreshes and picked accounts become linked; count only ones still open.
   const chosen = open.filter((a) => picked.has(a.id)).length;
@@ -143,7 +143,7 @@ export function JoinCampaignForm({
     <form action={action}>
       <input type="hidden" name="campaignId" value={campaignId} />
       <p className="text-[0.9375rem] text-mute">
-        Pick the accounts you&apos;ll post from, up to {cap}. {manual ? "The team reviews each one, usually within a day." : "Eligible accounts are approved straight away."}
+        Pick the accounts you&apos;ll post from{maxAccounts != null ? `, up to ${maxAccounts}` : ""}. {manual ? "The team reviews each one, usually within a day." : "Eligible accounts are approved straight away."}
       </p>
       <ul className="mt-4 space-y-2">
         {accounts.map((a) => {
@@ -177,7 +177,7 @@ export function JoinCampaignForm({
           );
         })}
       </ul>
-      {open.length > 0 && (
+      {open.length > 0 && maxAccounts != null && (
         <p className="label mt-3 text-dim" aria-live="polite">
           {inAlready + chosen} of {cap} accounts used{full ? ". That's the limit for this campaign." : ""}
         </p>
