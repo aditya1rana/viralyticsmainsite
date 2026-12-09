@@ -3,6 +3,7 @@ import { db } from "@/lib/server/db";
 import { googleOAuth } from "@/lib/server/env";
 import { safeNext, startSession } from "@/lib/server/session";
 import { redirectUri } from "@/lib/server/oauth";
+import { reportError } from "@/lib/server/notify";
 import { GOOGLE_PREFIX } from "@/lib/identity";
 
 type GoogleProfile = { sub?: string; name?: string; given_name?: string; picture?: string; email?: string; email_verified?: boolean };
@@ -14,6 +15,13 @@ function handleFrom(p: GoogleProfile) {
   const fromEmail = (p.email ?? "").split("@")[0].toLowerCase().replace(/[^a-z0-9._]/g, "");
   const fromName = (p.name ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "");
   return (fromEmail || fromName || "clipper").slice(0, 32);
+}
+
+/** Sign-in broke on Google's side or ours: the member gets the plain message, the admins get why. */
+async function broke(req: NextRequest, code: string, why: string, res?: Response) {
+  const body = res ? ` (HTTP ${res.status}: ${(await res.text().catch(() => "")).slice(0, 200)})` : "";
+  await reportError("Signing in with Google", new Error(`${why}${body}`), null);
+  return fail(req, code);
 }
 
 export async function GET(req: NextRequest) {
@@ -41,15 +49,16 @@ export async function GET(req: NextRequest) {
     }),
     cache: "no-store",
   });
-  if (!tokenRes.ok) return fail(req, "token");
+  if (!tokenRes.ok) return broke(req, "token", "Google refused the sign-in code", tokenRes);
   const { access_token: accessToken } = (await tokenRes.json()) as { access_token?: string };
-  if (!accessToken) return fail(req, "token");
+  if (!accessToken) return broke(req, "token", "Google sent no access token");
 
   const meRes = await fetch("https://openidconnect.googleapis.com/v1/userinfo", { headers: { Authorization: `Bearer ${accessToken}` }, cache: "no-store" });
-  if (!meRes.ok) return fail(req, "profile");
+  if (!meRes.ok) return broke(req, "profile", "Couldn't read the Google profile", meRes);
   const me = (await meRes.json()) as GoogleProfile;
   // Google's account id is the stable key; an email can change hands or be renamed.
-  if (!me.sub || !/^\d{5,30}$/.test(me.sub) || me.email_verified === false) return fail(req, "profile");
+  if (me.email_verified === false) return fail(req, "email");
+  if (!me.sub || !/^\d{5,30}$/.test(me.sub)) return broke(req, "profile", `Google sent an account id we don't recognise: ${String(me.sub).slice(0, 40)}`);
 
   const id = `${GOOGLE_PREFIX}${me.sub}`;
   const globalName = me.name?.trim() || me.given_name?.trim() || null;

@@ -1,5 +1,5 @@
 import type { adminSubmissions } from "@/lib/server/admin";
-import type { ClipRow } from "./ClipsTable";
+import type { ClipRow } from "./ClipGrid";
 import type { PlatformKey } from "@/lib/platforms";
 import { ago } from "@/lib/format";
 
@@ -12,6 +12,7 @@ export function toClipRows(rows: Submission[]): ClipRow[] {
     shortId: s.shortId,
     platform: s.platform as PlatformKey,
     url: s.originalUrl,
+    thumbnailUrl: s.thumbnailUrl,
     status: s.status,
     views: s.viewsCount,
     likes: s.likesCount,

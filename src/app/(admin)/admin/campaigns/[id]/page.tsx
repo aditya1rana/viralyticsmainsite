@@ -9,7 +9,7 @@ import { campaignStatusAction, reviewApplicationAction } from "@/app/actions/adm
 import { PageTitle, Panel, Stat } from "@/components/app/Shell";
 import { ActionButton } from "@/components/admin/ActionButton";
 import { AddClipForm, CampaignQuickEdit } from "@/components/admin/CampaignQuickEdit";
-import { ClipsTable } from "@/components/admin/ClipsTable";
+import { ClipGrid } from "@/components/admin/ClipGrid";
 import { toClipRows } from "@/components/admin/clipRows";
 import { Bars, DailyColumns } from "@/components/charts/Charts";
 import { Meter } from "@/components/earn/Meter";
@@ -166,7 +166,7 @@ export default async function AdminCampaign({ params }: PageProps<"/admin/campai
               All clips, with filters
             </Link>
           </div>
-          <ClipsTable rows={toClipRows(clips.rows)} showCampaign={false} />
+          <ClipGrid rows={toClipRows(clips.rows)} showCampaign={false} />
           <Panel title="Add a clip" className="mt-4">
             <p className="mb-4 text-[0.9rem] text-mute">For a video posted outside the site or one the bot missed. Limits for clippers don&apos;t apply here, but the same video can&apos;t be added twice.</p>
             <AddClipForm campaignId={c.id} />

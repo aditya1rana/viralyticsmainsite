@@ -4,9 +4,9 @@ import { nanoid } from "nanoid";
 import type { Campaign, Prisma, SocialAccount } from "@prisma/client";
 import { db } from "./db";
 import { guildId } from "./env";
-import { UserError } from "./result";
+import { SORRY, SystemError, UserError } from "./result";
 import { botApi } from "./discord";
-import { accountsApplied, clipsSubmitted, payoutRequested } from "./notify";
+import { accountsApplied, clipsSubmitted, payoutRequested, reportError } from "./notify";
 import { videoMeta, type VideoMeta } from "./urls";
 import { parseVideoUrl, type ParsedVideoUrl } from "@/lib/videoUrl";
 import { findInstagramReelOwner, instagramShortcode } from "./profileLookup";
@@ -162,6 +162,7 @@ async function confirmOwner(
     const shortcode = instagramShortcode(parsed.normalizedUrl);
     if (!shortcode) throw new UserError("That link doesn't point to one reel. Open the reel, tap Share, copy the link and paste it here.");
     const found = await findInstagramReelOwner(parsed.url, shortcode, accounts.map((a) => a.handle.toLowerCase()));
+    if (!found.ok && found.failed) throw new SystemError(`Instagram owner check for ${parsed.url} failed (${found.failed})`);
     if (!found.ok) throw new UserError(`We couldn't check who posted this reel, so it wasn't submitted. ${found.error}`);
     const account = accounts.find((a) => a.handle.toLowerCase() === found.owner);
     if (!account) {
@@ -307,8 +308,8 @@ export async function submitClips(userId: string, campaignId: string, links: str
       if (e instanceof UserError) return { url, ok: false, error: e.message };
       // Someone submitted the same video a moment ago.
       if ((e as { code?: string })?.code === "P2002") return { url, ok: false, error: "This video was already submitted." };
-      console.error("Clip submission failed", url, e);
-      return { url, ok: false, error: "Something went wrong checking this link. Try it again in a minute." };
+      await reportError("Submitting a clip", e, userId);
+      return { url, ok: false, error: SORRY };
     }
   }
 

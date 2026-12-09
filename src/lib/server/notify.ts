@@ -1,6 +1,9 @@
 import "server-only";
 import { after } from "next/server";
+import { headers } from "next/headers";
+import { getViewer } from "./auth";
 import { db } from "./db";
+import { SystemError } from "./result";
 import { COLORS, dmAdmins, logChannels, postToChannel, sendDm, type DiscordMessage, type Embed } from "./discord";
 import { site } from "@/lib/site";
 import { compact, money } from "@/lib/format";
@@ -25,6 +28,56 @@ const app = (path: string) => `${site.earnUrl}${path}`;
 /** Posts a staff update in its channel, or DMs the admins when no channel is set or the post fails. */
 async function tellStaff(channelId: string | null | undefined, message: DiscordMessage) {
   if (!(await postToChannel(channelId, message))) await dmAdmins(message);
+}
+
+/** The same error is sent to the admins once per this long (per server instance), so an outage is one DM, not hundreds. */
+const ERROR_QUIET_MS = 10 * 60_000;
+const lastReported = new Map<string, number>();
+
+/**
+ * Tells the admins in Discord that a member hit an error on our side, with the details the member
+ * never sees: who, where, the page and the error. `userId` undefined means "whoever is signed in";
+ * null means nobody is (sign-in itself failed).
+ */
+export async function reportError(where: string, err: unknown, userId?: string | null) {
+  console.error(`[error] ${where}:`, err);
+  const message = err instanceof Error ? err.message : String(err);
+  const key = `${where}|${message}`;
+  const now = Date.now();
+  if (now - (lastReported.get(key) ?? 0) < ERROR_QUIET_MS) return;
+  lastReported.set(key, now);
+  if (lastReported.size > 500) lastReported.clear();
+
+  let who = userId ?? null;
+  let page: string | null = null;
+  try {
+    if (userId === undefined) who = (await getViewer())?.id ?? null;
+    page = (await headers()).get("referer");
+  } catch {
+    /* outside a request, or the lookup itself failed: report without them */
+  }
+  // A thrown bug's first stack lines say where it broke; a SystemError's message already does.
+  const stack = err instanceof Error && !(err instanceof SystemError) ? err.stack?.split("\n").slice(1, 4).join("\n") : undefined;
+  const detail = [message, stack].filter(Boolean).join("\n").slice(0, 900);
+
+  later(async () => {
+    const user = who ? await db.user.findUnique({ where: { id: who }, select: { username: true, globalName: true } }) : null;
+    const fields: NonNullable<Embed["fields"]> = [{ name: "Error", value: "```\n" + detail + "\n```" }];
+    if (page) fields.push({ name: "Page", value: page.slice(0, 300) });
+    await dmAdmins({
+      embeds: [
+        {
+          title: "A member hit an error",
+          url: who ? app(`/admin/users/${who}`) : undefined,
+          color: COLORS.bad,
+          description: `${who ? clipperTag(who, user && (user.globalName || user.username)) : "Someone not signed in"} hit an error: ${where}. They were told it's on our side and will be fixed.`,
+          fields,
+          footer: { text: "The same error is sent once every 10 minutes" },
+          timestamp: new Date().toISOString(),
+        },
+      ],
+    });
+  });
 }
 
 /** Posts new clips to the campaign's log channel, or the bot's submission log: one message per paste. */

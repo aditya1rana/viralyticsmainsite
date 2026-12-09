@@ -2,7 +2,7 @@ import "server-only";
 import crypto from "node:crypto";
 import { db } from "./db";
 import { guildId } from "./env";
-import { UserError } from "./result";
+import { SystemError, UserError } from "./result";
 import { lookupProfile } from "./profileLookup";
 import type { ConnectableKey } from "@/lib/platforms";
 
@@ -155,7 +155,7 @@ export async function verifyAccount(accountId: string, userId: string): Promise<
 
   await db.socialAccount.update({ where: { id: account.id }, data: { lastCheckedAt: new Date(), checkAttempts: { increment: 1 } } });
   const profile = await lookupProfile(account.platform as ConnectableKey, account.handle);
-  if (profile.error) throw new UserError(`We couldn't check @${account.handle} right now. Try again in a few minutes.`);
+  if (profile.error) throw new SystemError(`Connecting ${account.platform} @${account.handle}: the bio check failed (${profile.error})`);
   if (!profile.found) {
     throw new UserError(`We couldn't find @${account.handle}. Check the spelling and make sure the account is public.`);
   }
@@ -184,7 +184,8 @@ export async function refreshAccount(accountId: string, userId: string) {
   takePaidLookup(userId, account.platform);
   await db.socialAccount.update({ where: { id: account.id }, data: { lastCheckedAt: new Date() } });
   const profile = await lookupProfile(account.platform as ConnectableKey, account.handle);
-  if (profile.error || !profile.found) throw new UserError(`We couldn't check @${account.handle} right now. Try again in a few minutes.`);
+  if (profile.error) throw new SystemError(`Refreshing ${account.platform} @${account.handle}: the profile check failed (${profile.error})`);
+  if (!profile.found) throw new UserError(`We couldn't find @${account.handle}. If you changed its username, use Changed username? below.`);
   await db.socialAccount.update({
     where: { id: account.id },
     data: { followers: profile.followers, displayName: profile.displayName ?? account.displayName },
@@ -220,7 +221,7 @@ export async function renameAccount(accountId: string, userId: string, input: st
 
   await db.socialAccount.update({ where: { id: account.id }, data: { lastCheckedAt: new Date() } });
   const profile = await lookupProfile(account.platform as ConnectableKey, handle);
-  if (profile.error) throw new UserError(`We couldn't check @${handle} right now. Try again in a few minutes.`);
+  if (profile.error) throw new SystemError(`Changing ${account.platform} @${account.handle} to @${handle}: the bio check failed (${profile.error})`);
   if (!profile.found) throw new UserError(`We couldn't find @${handle}. Check the spelling and make sure the account is public.`);
   const code = account.verificationCode.toUpperCase().replace(/\s+/g, "");
   if (!profile.bio.toUpperCase().replace(/\s+/g, "").includes(code)) {

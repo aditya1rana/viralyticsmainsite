@@ -74,11 +74,20 @@ export async function adminOverview() {
 
 // ── Campaigns ──────────────────────────────────────────────────────────────────────────────────────
 
+/** Every campaign with its stats and `toReview`: clips still pending or flagged in it. */
 export async function adminCampaigns() {
-  const rows = await db.campaign.findMany({ where: { guildId: guildId() }, orderBy: [{ status: "asc" }, { createdAt: "desc" }] });
-  const [stats, images] = await Promise.all([statsFor(rows), campaignImages()]);
-  return rows.map((c) => toDetail(c, stats.get(c.id)!, images[c.id] ?? null));
+  const gid = guildId();
+  const rows = await db.campaign.findMany({ where: { guildId: gid }, orderBy: [{ status: "asc" }, { createdAt: "desc" }] });
+  const [stats, images, waiting] = await Promise.all([
+    statsFor(rows),
+    campaignImages(),
+    db.submission.groupBy({ by: ["campaignId"], where: { guildId: gid, status: { in: ["PENDING", "FLAGGED"] } }, _count: { _all: true } }),
+  ]);
+  const toReview = new Map(waiting.map((w) => [w.campaignId, w._count._all]));
+  return rows.map((c) => ({ ...toDetail(c, stats.get(c.id)!, images[c.id] ?? null), toReview: toReview.get(c.id) ?? 0 }));
 }
+
+export type AdminCampaignRow = Awaited<ReturnType<typeof adminCampaigns>>[number];
 
 export async function adminCampaign(id: string) {
   const c = await db.campaign.findFirst({ where: { id, guildId: guildId() } });
@@ -333,14 +342,38 @@ export async function setCampaignStatus(id: string, status: "ACTIVE" | "PAUSED" 
 
 // ── Submissions ────────────────────────────────────────────────────────────────────────────────────
 
-export type SubmissionFilter = { status?: string; campaign?: string; platform?: string; q?: string; page?: number; user?: string };
+/**
+ * `status` is a clip status, or ELIGIBLE / BELOW: live clips (approved or pending) at or under the
+ * campaign's minimum views per video, `minViews`, the way the bot dashboard splits them.
+ */
+export type SubmissionFilter = { status?: string; campaign?: string; platform?: string; q?: string; page?: number; user?: string; minViews?: number };
+
+const LIVE: SubmissionStatus[] = ["APPROVED", "PENDING"];
+
+function statusWhere(status: string | undefined, minViews = 0): Prisma.SubmissionWhereInput {
+  if (status === "ELIGIBLE") return { status: { in: LIVE }, viewsCount: { gte: minViews } };
+  if (status === "BELOW") return { status: { in: LIVE }, viewsCount: { lt: minViews } };
+  return { status: status && status !== "ALL" ? (status as SubmissionStatus) : { not: "DELETED" } };
+}
+
+/** How many of a campaign's clips fall under each filter chip on its clips page. */
+export async function campaignClipCounts(campaignId: string, minViews: number) {
+  const where = { guildId: guildId(), campaignId };
+  const [byStatus, eligible] = await Promise.all([
+    db.submission.groupBy({ by: ["status"], where: { ...where, status: { not: "DELETED" } }, _count: { _all: true } }),
+    db.submission.count({ where: { ...where, ...statusWhere("ELIGIBLE", minViews) } }),
+  ]);
+  const n = (s: string) => byStatus.find((r) => r.status === s)?._count._all ?? 0;
+  const all = byStatus.reduce((sum, r) => sum + r._count._all, 0);
+  return { ALL: all, PENDING: n("PENDING"), APPROVED: n("APPROVED"), REJECTED: n("REJECTED"), FLAGGED: n("FLAGGED"), ELIGIBLE: eligible, BELOW: n("PENDING") + n("APPROVED") - eligible };
+}
 
 export async function adminSubmissions(f: SubmissionFilter) {
   const page = Math.max(1, f.page ?? 1);
   const q = f.q?.trim();
   const where: Prisma.SubmissionWhereInput = {
     guildId: guildId(),
-    status: f.status && f.status !== "ALL" ? (f.status as SubmissionStatus) : { not: "DELETED" },
+    ...statusWhere(f.status, f.minViews),
     ...(f.campaign ? { campaignId: f.campaign } : {}),
     ...(f.user ? { userId: f.user } : {}),
     ...(f.platform && (PLATFORMS as readonly string[]).includes(f.platform) ? { platform: f.platform as PlatformKey } : {}),

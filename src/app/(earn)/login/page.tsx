@@ -13,12 +13,13 @@ export const metadata: Metadata = { title: "Sign in", robots: { index: false } }
 const ERRORS: Record<string, string> = {
   denied: "Discord sign-in was cancelled. Try again when you're ready.",
   state: "That sign-in link expired. Start again below.",
-  token: "Discord didn't accept the sign-in. Try again in a moment.",
-  profile: "We couldn't read your Discord profile. Try again in a moment.",
+  token: "Sign-in didn't work because of a problem on our side. We've been told and will fix it soon.",
+  profile: "Sign-in didn't work because of a problem on our side. We've been told and will fix it soon.",
   config: "That sign-in isn't set up on this site yet. Tell the Viralytics team.",
   "google-denied": "Google sign-in was cancelled. Try again when you're ready.",
-  "google-token": "Google didn't accept the sign-in. Try again in a moment.",
-  "google-profile": "We couldn't read your Google account, or its email isn't verified. Try again or use another account.",
+  "google-token": "Sign-in didn't work because of a problem on our side. We've been told and will fix it soon.",
+  "google-profile": "Sign-in didn't work because of a problem on our side. We've been told and will fix it soon.",
+  "google-email": "That Google account's email isn't verified. Verify it with Google or use another account.",
 };
 
 async function Panel({ searchParams }: { searchParams: Promise<{ next?: string; error?: string }> }) {

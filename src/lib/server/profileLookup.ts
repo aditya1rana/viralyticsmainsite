@@ -180,7 +180,8 @@ export async function lookupProfile(platform: ConnectablePlatform, handle: strin
 /** The shortcode in an Instagram post or reel link (instagram.com/reel/<code>, /p/<code>, /tv/<code>). */
 export const instagramShortcode = (link: string) => link.match(/\/(?:reel|reels|p|tv)\/([A-Za-z0-9_-]+)/)?.[1] ?? null;
 
-export type ReelOwner = { ok: true; owner: string | null } | { ok: false; error: string };
+/** `failed` is set when Instagram or Apify didn't answer (our side), as opposed to the reel not saying who posted it. */
+export type ReelOwner = { ok: true; owner: string | null } | { ok: false; error: string; failed?: string };
 
 /**
  * Which of `handles` (lowercase, no @) posted this reel, or null for none of them, read through Apify.
@@ -195,7 +196,7 @@ export async function findInstagramReelOwner(url: string, shortcode: string, han
       return { ok: true, owner: handles.includes(owner) ? owner : null };
     } catch (err: any) {
       console.warn(`[clips] Instagram owner check failed for ${shortcode}: ${err?.name === "AbortError" ? "timed out" : err?.message || err}`);
-      return { ok: false, error: "Instagram didn't answer. Try again in a minute." };
+      return { ok: false, error: "Instagram didn't answer.", failed: err?.name === "AbortError" ? "timed out" : String(err?.message || err) };
     }
   });
 }
