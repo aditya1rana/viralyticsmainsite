@@ -4,6 +4,7 @@ import { LogoMark } from "@/components/brand/Logo";
 import { getViewer } from "@/lib/server/auth";
 import { Avatar } from "@/components/earn/bits";
 import { NavLinks } from "./NavLinks";
+import { MobileNav } from "./MobileNav";
 import { LinkPending } from "@/components/admin/LinkPending";
 import { clipperType } from "@/app/clipperFonts";
 
@@ -45,8 +46,9 @@ export function Shell({ area, menu, children, extra, topbar }: { area: string; m
     // Full-width wrapper so the clipper palette (.vx-app) reaches the window edges, not just the centred column.
     <div className={`${clipperType} flex flex-1 flex-col ${menu === "app" ? "vx-app" : ""}`}>
       <div className="mx-auto flex w-full max-w-[1480px] flex-1 flex-col lg:flex-row">
-        <aside className="border-b border-line lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-[260px] lg:shrink-0 lg:flex-col lg:border-b-0 lg:border-r">
-          <div className="flex h-[64px] shrink-0 items-center justify-between gap-3 px-4 lg:px-5">
+        {/* The sidebar is for wide screens; phones and tablets open the same menu from the top bar. */}
+        <aside className="hidden border-line lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-[260px] lg:shrink-0 lg:flex-col lg:border-r">
+          <div className="flex h-[64px] shrink-0 items-center justify-between gap-3 px-5">
             <Link href="/earn" className="flex items-center gap-2.5" aria-label="Viralytics Earn">
               <LogoMark className="h-[22px] w-auto" />
               <span className="display text-[0.98rem] tracking-[-0.02em] text-bone">VIRALYTICS</span>
@@ -54,23 +56,31 @@ export function Shell({ area, menu, children, extra, topbar }: { area: string; m
             <span className="label rounded-md border border-line-2 px-1.5 py-0.5 text-mute">{area}</span>
           </div>
           {/* Only the menu scrolls when it's taller than the window; the logo and account stay put. */}
-          <div className="lg:flex lg:min-h-0 lg:flex-1 lg:flex-col lg:overflow-y-auto lg:overscroll-contain lg:pb-3 [scrollbar-color:var(--color-line-2)_transparent] [scrollbar-width:thin]">
+          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain pb-3 [scrollbar-color:var(--color-line-2)_transparent] [scrollbar-width:thin]">
             <NavLinks menu={menu} />
-            <div className="hidden flex-1 lg:block" />
-            {extra && <div className="hidden px-5 pt-4 lg:block">{extra}</div>}
+            <div className="flex-1" />
+            {extra && <div className="px-5 pt-4">{extra}</div>}
           </div>
-          <div className="shrink-0 border-t border-line px-4 py-3 lg:px-5 lg:py-4">
+          <div className="shrink-0 border-t border-line px-5 py-4">
             <Suspense fallback={<div className="h-9" />}>
               <Who menu={menu} />
             </Suspense>
           </div>
         </aside>
         <div className="flex min-w-0 flex-1 flex-col">
-          {topbar && (
-            <div className="sticky top-0 z-30 flex h-[64px] items-center justify-end gap-2 border-b border-line bg-ink/80 px-4 backdrop-blur-xl sm:px-6 lg:px-10">
-              {topbar}
-            </div>
-          )}
+          {/* On phones this bar also holds the menu button; the admin area has it on phones only. */}
+          <div className={`sticky top-0 z-30 h-[64px] items-center justify-end gap-2 border-b border-line bg-ink/80 px-4 backdrop-blur-xl sm:px-6 lg:px-10 ${topbar ? "flex" : "flex lg:hidden"}`}>
+            <MobileNav
+              menu={menu}
+              area={area}
+              who={
+                <Suspense fallback={<div className="h-9" />}>
+                  <Who menu={menu} />
+                </Suspense>
+              }
+            />
+            {topbar}
+          </div>
           <main id="main" className="min-w-0 flex-1 px-4 pb-20 pt-6 sm:px-6 lg:px-10 lg:pt-9">
             {children}
           </main>
@@ -115,7 +125,7 @@ export function Stat({ label, value, hint }: { label: string; value: string; hin
       <p className="display mt-3 whitespace-nowrap text-[clamp(1.25rem,13cqi,2.2rem)] leading-none tabular-nums text-bone" title={value}>
         {value}
       </p>
-      {hint && <p className="label mt-2 truncate text-dim">{hint}</p>}
+      {hint && <p className="label mt-2 leading-snug text-dim">{hint}</p>}
     </div>
   );
 }

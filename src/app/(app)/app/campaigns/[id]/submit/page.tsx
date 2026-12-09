@@ -4,7 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { ChevronRight, ExternalLink } from "lucide-react";
 import { requireViewer } from "@/lib/server/auth";
 import { getPublicCampaign, type CampaignDetail } from "@/lib/server/campaigns";
-import { campaignStats, hasJoined, type MyCampaignStats } from "@/lib/server/clipper";
+import { campaignStats, hasJoined, submitTargets, type MyCampaignStats } from "@/lib/server/clipper";
 import { SubmitClipForm } from "@/components/app/CampaignForms";
 import { BudgetCard } from "@/components/campaign/Parts";
 import { Tabs } from "@/components/admin/Filters";
@@ -234,7 +234,7 @@ export default async function SubmitPage({ params, searchParams }: PageProps<"/a
   const [c, joined] = await Promise.all([getPublicCampaign(id), hasJoined(id, viewer.id)]);
   if (!c) notFound();
   if (!joined) redirect(`/app/campaigns/${id}`);
-  const m = await campaignStats(viewer.id, id);
+  const [m, targets] = await Promise.all([campaignStats(viewer.id, id), submitTargets(viewer.id, id)]);
   if (!m) notFound();
   const filter: Filter = FILTERS.some(([k]) => k === sp.status) ? (sp.status as Filter) : "ALL";
   const live = c.status === "ACTIVE";
@@ -274,6 +274,8 @@ export default async function SubmitPage({ params, searchParams }: PageProps<"/a
             <h2 className="font-medium text-bone">Submit a clip</h2>
             {!live ? (
               <p className="mt-2 text-[0.9375rem] text-mute">{c.status === "PAUSED" ? "This campaign is paused. You can submit again once it's live." : "This campaign has ended and isn't taking clips."}</p>
+            ) : !targets.length ? (
+              <p className="mt-2 text-[0.9375rem] text-mute">This campaign isn&apos;t taking clips right now.</p>
             ) : full ? (
               <p className="mt-2 text-[0.9375rem] text-mute">You&apos;ve sent {c.maxSubmissionsPerUser} clips, the most this campaign takes from one clipper.</p>
             ) : (
@@ -282,7 +284,7 @@ export default async function SubmitPage({ params, searchParams }: PageProps<"/a
                   Post it on {c.requireAccounts ? "one of your approved accounts" : "your page"} first, then paste the video link.
                   {c.maxSubmissionsPerUser ? ` ${c.maxSubmissionsPerUser - m.total} of ${c.maxSubmissionsPerUser} clips left.` : ""}
                 </p>
-                <SubmitClipForm campaignId={c.id} />
+                <SubmitClipForm targets={targets} fixed />
               </>
             )}
           </div>

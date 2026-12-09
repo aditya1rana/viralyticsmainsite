@@ -133,16 +133,17 @@ function useWaiting(on: boolean, pathname: string) {
   return waiting;
 }
 
-export function NavLinks({ menu }: { menu: "app" | "admin" }) {
+/** The dashboard menu. `vertical` is the phone menu panel; otherwise it's the desktop sidebar. */
+export function NavLinks({ menu, vertical = false }: { menu: "app" | "admin"; vertical?: boolean }) {
   const groups = MENUS[menu];
   const pathname = usePathname();
   const active = (i: NavItem) => (i.exact ? pathname === i.href : pathname === i.href || pathname.startsWith(i.href + "/"));
   const waiting = useWaiting(menu === "admin", pathname);
   return (
-    <nav aria-label="Dashboard" className="flex gap-1 overflow-x-auto px-3 pb-3 [scrollbar-width:none] lg:flex-col lg:gap-5 lg:overflow-visible lg:pb-0 lg:pt-3">
+    <nav aria-label="Dashboard" className="flex flex-col gap-5 px-3 pt-3">
       {groups.map((g) => (
-        <div key={g.title} className="flex gap-1 lg:flex-col">
-          <p className="hidden px-3 pb-1 text-[0.8rem] text-dim lg:block">{g.title}</p>
+        <div key={g.title} className="flex flex-col gap-1">
+          <p className="px-3 pb-1 text-[0.8rem] text-dim">{g.title}</p>
           {g.items.map((i) => {
             const on = active(i);
             const Icon = i.icon;
@@ -154,7 +155,7 @@ export function NavLinks({ menu }: { menu: "app" | "admin" }) {
                 aria-current={on ? "page" : undefined}
                 className={`relative flex h-10 shrink-0 items-center gap-3 rounded-xl px-3 text-[0.9375rem] transition-colors ${on ? "text-bone" : "text-mute hover:text-bone"}`}
               >
-                {on && <motion.span layoutId={`nav-${menu}`} className="absolute inset-0 rounded-xl bg-bone/[0.07]" transition={{ type: "spring", stiffness: 420, damping: 36 }} />}
+                {on && <motion.span layoutId={`nav-${menu}${vertical ? "-panel" : ""}`} className="absolute inset-0 rounded-xl bg-bone/[0.07]" transition={{ type: "spring", stiffness: 420, damping: 36 }} />}
                 <Icon className={`relative h-[17px] w-[17px] ${on ? "text-signal" : ""}`} strokeWidth={1.8} aria-hidden />
                 <span className="relative whitespace-nowrap">{i.label}</span>
                 {count > 0 && (

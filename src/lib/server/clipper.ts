@@ -7,7 +7,8 @@ import { guildId } from "./env";
 import { UserError } from "./result";
 import { botApi } from "./discord";
 import { accountsApplied, clipsSubmitted, payoutRequested } from "./notify";
-import { parseVideoUrl, videoMeta, type ParsedVideoUrl, type VideoMeta } from "./urls";
+import { videoMeta, type VideoMeta } from "./urls";
+import { parseVideoUrl, type ParsedVideoUrl } from "@/lib/videoUrl";
 import { findInstagramReelOwner, instagramShortcode } from "./profileLookup";
 import { CLIPPER_CAMPAIGNS_SINCE, clipperCampaign, statsFor, toCard, type CampaignCard } from "./campaigns";
 import { campaignImages } from "./campaignImages";
@@ -633,25 +634,72 @@ async function isJoined(campaignId: string, userId: string) {
 export const hasJoined = cache(isJoined);
 
 /** Live campaigns the viewer has joined, for the submit form on My clips. */
-export async function submittableCampaigns(userId: string) {
+/** A live campaign the clipper can send clips to, with what the submit form shows for it. */
+export type SubmitTarget = {
+  id: string;
+  name: string;
+  brandName: string | null;
+  /** Empty means every platform. */
+  platforms: PlatformKey[];
+  requireAccounts: boolean;
+  cpm: number;
+  payPerApproved: number;
+  currency: string;
+  minViews: number;
+  /** The clipper's verified accounts that count here: approved ones when the campaign approves accounts. */
+  accounts: { id: string; platform: PlatformKey; handle: string }[];
+};
+
+/**
+ * Live campaigns the clipper can submit to (joined, or with clips in already), newest first, or just
+ * the one asked for. Each carries the accounts clips are accepted from, by the same rule submitClips uses.
+ */
+export async function submitTargets(userId: string, campaignId?: string): Promise<SubmitTarget[]> {
   const now = new Date();
-  return db.campaign.findMany({
-    where: {
-      guildId: guildId(),
-      status: "ACTIVE",
-      ...clipperCampaign,
-      AND: [
-        { OR: [{ startsAt: null }, { startsAt: { lte: now } }] },
-        { OR: [{ endsAt: null }, { endsAt: { gt: now } }] },
-        {
-          OR: [
-            { applications: { some: { userId, OR: [{ status: "APPROVED" }, { accounts: { some: { status: "APPROVED" } } }] } } },
-            { submissions: { some: { userId, status: { not: "DELETED" } } } },
-          ],
-        },
-      ],
-    },
-    select: { id: true, name: true, brandName: true, platforms: true, requireAccounts: true },
-    orderBy: { createdAt: "desc" },
+  const gid = guildId();
+  const [campaigns, verified] = await Promise.all([
+    db.campaign.findMany({
+      where: {
+        guildId: gid,
+        status: "ACTIVE",
+        ...clipperCampaign,
+        ...(campaignId ? { id: campaignId } : {}),
+        AND: [
+          { OR: [{ startsAt: null }, { startsAt: { lte: now } }] },
+          { OR: [{ endsAt: null }, { endsAt: { gt: now } }] },
+          {
+            OR: [
+              { applications: { some: { userId, OR: [{ status: "APPROVED" }, { accounts: { some: { status: "APPROVED" } } }] } } },
+              { submissions: { some: { userId, status: { not: "DELETED" } } } },
+            ],
+          },
+        ],
+      },
+      select: {
+        id: true, name: true, brandName: true, platforms: true, requireAccounts: true, cpmRate: true, payPerApproved: true, currency: true, minViewsPerVideo: true,
+        applications: { where: { userId }, select: { accounts: { where: { status: "APPROVED" }, select: { accountId: true } } } },
+      },
+      orderBy: { createdAt: "desc" },
+    }),
+    db.socialAccount.findMany({ where: { guildId: gid, userId, status: "VERIFIED" }, select: { id: true, platform: true, handle: true }, orderBy: { followers: { sort: "desc", nulls: "last" } } }),
+  ]);
+  return campaigns.map((c) => {
+    const platforms = c.platforms as PlatformKey[];
+    const approved = new Set(c.applications.flatMap((a) => a.accounts.map((x) => x.accountId)));
+    const accounts = verified
+      .filter((a) => (!c.requireAccounts || approved.has(a.id)) && (!platforms.length || platforms.includes(a.platform as PlatformKey)))
+      .map((a) => ({ id: a.id, platform: a.platform as PlatformKey, handle: a.handle }));
+    return {
+      id: c.id,
+      name: c.name,
+      brandName: c.brandName,
+      platforms,
+      requireAccounts: c.requireAccounts,
+      cpm: Number(c.cpmRate ?? 0),
+      payPerApproved: Number(c.payPerApproved ?? 0),
+      currency: c.currency,
+      minViews: c.minViewsPerVideo ?? 0,
+      accounts,
+    };
   });
 }

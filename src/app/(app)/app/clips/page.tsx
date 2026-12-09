@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { requireViewer } from "@/lib/server/auth";
-import { mySubmissions, submittableCampaigns } from "@/lib/server/clipper";
+import { mySubmissions, submitTargets } from "@/lib/server/clipper";
 import { PageTitle, Panel, Pager } from "@/components/app/Shell";
 import { SubmitClipForm } from "@/components/app/CampaignForms";
 import { MemberNotice } from "@/components/app/MemberNotice";
@@ -37,7 +37,7 @@ export default async function ClipsPage({ searchParams }: PageProps<"/app/clips"
   const viewer = await requireViewer("/app/clips");
   const sp = (await searchParams) as { status?: string; page?: string };
   const status = TABS.some(([k]) => k === sp.status) ? sp.status! : "ALL";
-  const [data, live] = await Promise.all([mySubmissions(viewer.id, { status, page: Number(sp.page) || 1 }), submittableCampaigns(viewer.id)]);
+  const [data, live] = await Promise.all([mySubmissions(viewer.id, { status, page: Number(sp.page) || 1 }), submitTargets(viewer.id)]);
   const href = (p: number, s = status) => {
     const q = new URLSearchParams({ ...(s !== "ALL" ? { status: s } : {}), ...(p > 1 ? { page: String(p) } : {}) }).toString();
     return q ? `/app/clips?${q}` : "/app/clips";
@@ -127,7 +127,7 @@ export default async function ClipsPage({ searchParams }: PageProps<"/app/clips"
               {!viewer.isMember ? (
                 <p className="text-mute">Join the Discord server first.</p>
               ) : live.length ? (
-                <SubmitClipForm campaigns={live.map((c) => ({ id: c.id, name: c.name }))} />
+                <SubmitClipForm targets={live} />
               ) : (
                 <p className="text-mute">
                   You can submit to live campaigns you&apos;ve joined.{" "}

@@ -9,7 +9,8 @@ import { campaignImages } from "./campaignImages";
 import { clipsPerDay } from "./analytics";
 import { nanoid } from "nanoid";
 import { parseAmount } from "@/lib/format";
-import { parseVideoUrl, videoMeta } from "./urls";
+import { videoMeta } from "./urls";
+import { parseVideoUrl } from "@/lib/videoUrl";
 import { PLATFORMS, platformInfo, type PlatformKey } from "@/lib/platforms";
 
 export const PAGE = 50;
