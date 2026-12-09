@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import {
   House, Compass, Trophy, Megaphone, Clapperboard, Wallet, BadgeCheck, UserRound, BookOpen,
-  LayoutGrid, Users, Inbox, Briefcase, UsersRound, LifeBuoy, ScrollText, Tag, Server, Settings2, LogIn, Activity, Mail, type LucideIcon,
+  LayoutGrid, Users, Inbox, Briefcase, UsersRound, LifeBuoy, ScrollText, Tag, Server, Settings2, LogIn, Activity, Mail, Globe, type LucideIcon,
 } from "lucide-react";
 
 type NavItem = { href: string; label: string; icon: LucideIcon; exact?: boolean };
@@ -61,6 +61,7 @@ const MENUS: Record<"app" | "admin", NavGroup[]> = {
       title: "People",
       items: [
         { href: "/admin/users", label: "Clippers", icon: Users },
+        { href: "/admin/website-clippers", label: "Website clippers", icon: Globe },
         { href: "/admin/accounts", label: "Connected accounts", icon: BadgeCheck },
         { href: "/admin/clients", label: "Clients", icon: Briefcase },
       ],
