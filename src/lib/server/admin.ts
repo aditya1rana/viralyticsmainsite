@@ -189,7 +189,7 @@ const snowflake = (f: FormData, k: string, name: string) => {
 const date = (f: FormData, k: string) => {
   const v = text(f, k);
   if (!v) return null;
-  // datetime-local has no zone; the form labels these times as UTC.
+  // The campaign form sends UTC ISO times; a value with no zone is read as UTC.
   const d = new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(v) ? v : `${v}Z`);
   if (Number.isNaN(d.getTime())) throw new UserError(`${label(k)} isn't a valid date.`);
   return d;

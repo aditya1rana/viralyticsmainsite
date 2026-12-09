@@ -13,8 +13,6 @@ export const instant = false;
 
 export const metadata = { title: "Edit campaign" };
 
-const local = (d: Date | null) => (d ? d.toISOString().slice(0, 16) : null);
-
 export default async function EditCampaign({ params, searchParams }: PageProps<"/admin/campaigns/[id]/edit">) {
   await requireAdmin();
   const { id } = await params;
@@ -76,8 +74,8 @@ export default async function EditCampaign({ params, searchParams }: PageProps<"
           minViewsPerCampaign: c.minViewsPerCampaign,
           maxViewsPerCampaign: c.maxViewsPerCampaign,
           discord: c.discord,
-          startsAt: local(c.startsAt),
-          endsAt: local(c.endsAt),
+          startsAt: c.startsAt?.toISOString() ?? null,
+          endsAt: c.endsAt?.toISOString() ?? null,
         }}
       />
     </>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { saveCampaignAction } from "@/app/actions/admin";
 import { Result, Submit, useKeptForm } from "@/components/app/ui";
 import { PlatformGlyph } from "@/components/earn/bits";
@@ -51,6 +51,31 @@ const DISCORD_FIELDS = [
   ["categoryId", "Channel category"],
   ["budgetVoiceChannelId", "Budget voice channel"],
 ] as const;
+
+const noop = () => () => {};
+
+/** An ISO time as a datetime-local value in this browser's time zone. */
+function toLocalInput(iso: string) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+}
+
+/**
+ * A date and time in the admin's own time zone. The visible field shows and takes local time; the
+ * hidden one sends the same moment to the server in UTC, so 5:30 pm typed in India is 5:30 pm there.
+ */
+function LocalDateTime({ name, initial }: { name: string; initial?: string | null }) {
+  const [iso, setIso] = useState(initial ?? "");
+  // The server doesn't know the admin's time zone, so the field fills in once the browser takes over.
+  const shown = useSyncExternalStore(noop, () => (iso ? toLocalInput(iso) : ""), () => "");
+  return (
+    <>
+      <input type="datetime-local" value={shown} onChange={(e) => setIso(e.target.value ? new Date(e.target.value).toISOString() : "")} className="field" />
+      <input type="hidden" name={name} value={iso} />
+    </>
+  );
+}
 
 function Field({ label, hint, children, wide }: { label: string; hint?: string; children: React.ReactNode; wide?: boolean }) {
   return (
@@ -227,11 +252,11 @@ export function CampaignForm({ initial = {} }: { initial?: CampaignFormValues })
         <Field label="Total clips">
           <input name="maxTotalSubmissions" inputMode="numeric" defaultValue={v(initial.maxTotalSubmissions)} placeholder="No limit" className="field" />
         </Field>
-        <Field label="Starts (UTC)">
-          <input name="startsAt" type="datetime-local" defaultValue={initial.startsAt ?? ""} className="field" />
+        <Field label="Starts" hint="Your local time. Leave empty to start as soon as it's live.">
+          <LocalDateTime name="startsAt" initial={initial.startsAt} />
         </Field>
-        <Field label="Ends (UTC)">
-          <input name="endsAt" type="datetime-local" defaultValue={initial.endsAt ?? ""} className="field" />
+        <Field label="Ends" hint="Your local time. Leave empty for no end date.">
+          <LocalDateTime name="endsAt" initial={initial.endsAt} />
         </Field>
         <Field label="Staff notes" hint="Never shown to clippers." wide>
           <textarea name="internalNotes" rows={2} defaultValue={initial.internalNotes ?? ""} className="field" />
