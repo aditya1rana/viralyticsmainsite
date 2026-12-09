@@ -60,11 +60,15 @@ export const metadata: Metadata = {
     description: site.description,
   },
   alternates: { canonical: "/" },
-  // Proves ownership to Google Search Console and Bing Webmaster Tools: paste each tool's HTML-tag
-  // code into these settings in Vercel.
+  // Proves ownership to Google Search Console and Bing Webmaster Tools (paste each tool's HTML-tag
+  // code into these settings in Vercel), and to ChatGPT for the site's business profile. Every page
+  // inherits these, including the viralytics.online homepage.
   verification: {
     google: process.env.GOOGLE_SITE_VERIFICATION || undefined,
-    other: process.env.BING_SITE_VERIFICATION ? { "msvalidate.01": process.env.BING_SITE_VERIFICATION } : undefined,
+    other: {
+      "business-profile-verification": "OaFJSD7LfrJvK62CCr4cwQxDQHTGLve5AsGkoRGVGzs",
+      ...(process.env.BING_SITE_VERIFICATION ? { "msvalidate.01": process.env.BING_SITE_VERIFICATION } : {}),
+    },
   },
 };
 
