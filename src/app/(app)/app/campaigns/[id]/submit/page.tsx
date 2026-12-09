@@ -262,7 +262,7 @@ export default async function SubmitPage({ params, searchParams }: PageProps<"/a
             <StatusPill status={c.status} />
           </p>
         </div>
-        <Link href={`/app/campaigns/${c.id}?tab=rules`} className="inline-flex h-11 items-center rounded-full border border-line-2 px-5 text-[0.9375rem] text-bone hover:border-bone/40">
+        <Link href={`/app/campaigns/${c.id}`} className="inline-flex h-11 items-center rounded-full border border-line-2 px-5 text-[0.9375rem] text-bone hover:border-bone/40">
           Campaign rules
         </Link>
       </div>

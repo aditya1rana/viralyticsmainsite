@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Check, CircleCheck, Lock } from "lucide-react";
+import { Check, CircleCheck } from "lucide-react";
 import { Meter } from "@/components/earn/Meter";
 import { SignInButton } from "@/components/earn/ViewerChip";
 import { JoinCampaignForm, JoinOpenForm } from "@/components/app/CampaignForms";
@@ -10,7 +10,26 @@ import { audienceLabel, nicheLabel, platformInfo } from "@/lib/platforms";
 import { compact, money, shortDate, whole } from "@/lib/format";
 import { site } from "@/lib/site";
 
-export const Prose = ({ text }: { text: string }) => <div className="space-y-3 whitespace-pre-line">{text}</div>;
+const URL_RE = /(https?:\/\/[^\s<>"]+[^\s<>".,;:!?)\]])/;
+
+/** Campaign text as written, with web addresses (content folders, examples) turned into links. */
+function Linked({ text }: { text: string }) {
+  return text.split(URL_RE).map((part, i) =>
+    i % 2 ? (
+      <a key={i} href={part} target="_blank" rel="noopener noreferrer nofollow" className="break-all text-signal underline-offset-2 hover:underline">
+        {part}
+      </a>
+    ) : (
+      part
+    ),
+  );
+}
+
+export const Prose = ({ text }: { text: string }) => (
+  <div className="space-y-3 whitespace-pre-line">
+    <Linked text={text} />
+  </div>
+);
 
 export function RulesList({ text }: { text: string }) {
   return (
@@ -22,7 +41,9 @@ export function RulesList({ text }: { text: string }) {
         .map((r) => (
           <li key={r} className="flex gap-3">
             <span className="mt-2.5 h-1 w-3 shrink-0 bg-signal" aria-hidden />
-            <span>{r}</span>
+            <span>
+              <Linked text={r} />
+            </span>
           </li>
         ))}
     </ul>
@@ -106,27 +127,47 @@ export function PayoutTiles({ c }: { c: CampaignDetail }) {
   );
 }
 
-/** Top clippers in one campaign by approved views. Only shown to clippers who joined it. */
-export function LockedNote({ className = "" }: { className?: string }) {
+/**
+ * Everything the team wrote for clippers beyond the pitch: how to set up and post, hashtags, rules and
+ * content guidelines. Shown to everyone, so clippers know exactly what they're signing up for.
+ */
+export function CampaignDetails({ c, Section }: { c: CampaignDetail; Section: (p: { title: string; children: React.ReactNode }) => React.ReactNode }) {
   return (
-    <div className={`flex items-start gap-4 rounded-2xl border border-dashed border-line-2 bg-ink/40 p-5 ${className}`}>
-      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-panel-3 text-mute">
-        <Lock className="h-[18px] w-[18px]" strokeWidth={1.8} aria-hidden />
-      </span>
-      <div>
-        <p className="font-medium text-bone">Join to see the rest</p>
-        <p className="mt-1 text-[0.9375rem] leading-relaxed text-mute">
-          Posting instructions, rules and hashtags open up once you&apos;re in. Your clips, views and earnings here are only ever shown to you.
-        </p>
-      </div>
-    </div>
+    <>
+      {c.instructions && (
+        <Section title="How to post">
+          <Prose text={c.instructions} />
+        </Section>
+      )}
+      {c.hashtags.length > 0 && (
+        <Section title="Hashtags">
+          <p className="flex flex-wrap gap-2">
+            {c.hashtags.map((h) => (
+              <span key={h} className="rounded-full border border-line-2 px-3 py-1 text-[0.9rem] text-bone">
+                {h}
+              </span>
+            ))}
+          </p>
+        </Section>
+      )}
+      {c.rules && (
+        <Section title="Rules">
+          <RulesList text={c.rules} />
+        </Section>
+      )}
+      {c.guidelines && (
+        <Section title="Content guidelines">
+          <Prose text={c.guidelines} />
+        </Section>
+      )}
+    </>
   );
 }
 
-/** On the public page: the lock for visitors, or a way into the full campaign for clippers already in it. */
-export async function PublicLock({ id }: { id: string }) {
+/** On the public page: a way into the full campaign for clippers already in it. */
+export async function JoinedLink({ id }: { id: string }) {
   const viewer = await getViewer();
-  if (!viewer || !(await hasJoined(id, viewer.id))) return <LockedNote className="mt-2" />;
+  if (!viewer || !(await hasJoined(id, viewer.id))) return null;
   return (
     <Link href={`/app/campaigns/${id}`} className="mt-2 flex items-center gap-4 rounded-2xl border border-line-2 bg-panel p-5 transition-colors hover:border-bone/30">
       <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-go/10 text-go">
@@ -134,7 +175,7 @@ export async function PublicLock({ id }: { id: string }) {
       </span>
       <span>
         <span className="block font-medium text-bone">You&apos;re in this campaign</span>
-        <span className="mt-0.5 block text-[0.9375rem] text-mute">Open it in your dashboard for the posting instructions and rules.</span>
+        <span className="mt-0.5 block text-[0.9375rem] text-mute">Open it in your dashboard to submit clips and see your earnings.</span>
       </span>
     </Link>
   );
@@ -235,7 +276,7 @@ export async function ActionPanel({ c, here }: { c: CampaignDetail; here: string
     return (
       <div>
         <h3 className="font-medium text-bone">Join this campaign</h3>
-        <p className="mb-4 mt-1 text-[0.9375rem] text-mute">No accounts needed. Join to unlock the rules, then submit clips from any of your pages.</p>
+        <p className="mb-4 mt-1 text-[0.9375rem] text-mute">No accounts needed. Join, then submit clips from any of your pages.</p>
         <JoinOpenForm campaignId={c.id} />
       </div>
     );
@@ -244,7 +285,7 @@ export async function ActionPanel({ c, here }: { c: CampaignDetail; here: string
   return (
     <div>
       <h3 className="font-medium text-bone">{waiting ? "Waiting for the team" : "Join with your accounts"}</h3>
-      {waiting && <p className="mb-3 mt-1 text-[0.9375rem] text-mute">The team is checking your accounts. Once one is approved, the rules and clip submission open up.</p>}
+      {waiting && <p className="mb-3 mt-1 text-[0.9375rem] text-mute">The team is checking your accounts. Once one is approved, you can submit clips.</p>}
       <div className="mt-2">
         <JoinCampaignForm campaignId={c.id} accounts={state.accounts} manual={state.applicationMode === "MANUAL"} maxAccounts={state.maxAccounts} />
       </div>

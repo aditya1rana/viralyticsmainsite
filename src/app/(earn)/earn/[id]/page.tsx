@@ -8,7 +8,7 @@ import { Meter } from "@/components/earn/Meter";
 import { BrandTile, PlatformRow, StatusPill } from "@/components/earn/bits";
 import { rateLine } from "@/components/earn/CampaignCard";
 import { CampaignArt } from "@/components/campaign/Art";
-import { ActionPanel, LockedNote, PayoutTiles, Prose, PublicLock, Requirements } from "@/components/campaign/Parts";
+import { ActionPanel, CampaignDetails, JoinedLink, PayoutTiles, Prose, Requirements } from "@/components/campaign/Parts";
 import { getPublicCampaign } from "@/lib/server/campaigns";
 import { compact, money, shortDate } from "@/lib/format";
 export async function generateMetadata({ params }: PageProps<"/earn/[id]">): Promise<Metadata> {
@@ -37,7 +37,7 @@ async function CampaignView({ params }: { params: Promise<{ id: string }> }) {
   const c = await getPublicCampaign(id);
   if (!c) notFound();
   const rate = rateLine(c);
-  // Public view: the pitch, the pay and the budget. Campaign-wide clip and clipper counts stay private.
+  // Public view: the full brief, pay and rules. Campaign-wide clip and clipper counts stay private.
   const stats = [
     { v: rate.big, l: rate.small },
     { v: c.budget ? money(c.stats.remaining ?? 0, c.currency) : "No cap", l: c.budget ? `left of ${money(c.budget, c.currency)}` : "budget" },
@@ -87,8 +87,9 @@ async function CampaignView({ params }: { params: Promise<{ id: string }> }) {
           <Block title="Who can join">
             <Requirements c={c} />
           </Block>
-          <Suspense fallback={<LockedNote className="mt-2" />}>
-            <PublicLock id={c.id} />
+          <CampaignDetails c={c} Section={Block} />
+          <Suspense fallback={null}>
+            <JoinedLink id={c.id} />
           </Suspense>
         </div>
 

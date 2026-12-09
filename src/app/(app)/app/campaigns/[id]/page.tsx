@@ -6,7 +6,7 @@ import { ChevronRight, CircleCheck } from "lucide-react";
 import { requireViewer } from "@/lib/server/auth";
 import { getPublicCampaign, type CampaignDetail } from "@/lib/server/campaigns";
 import { campaignStats, hasJoined } from "@/lib/server/clipper";
-import { ActionPanel, BudgetCard, LockedNote, PayoutTiles, Prose, Requirements, RulesList } from "@/components/campaign/Parts";
+import { ActionPanel, BudgetCard, CampaignDetails, PayoutTiles, Prose, Requirements } from "@/components/campaign/Parts";
 import { PlatformRow, StatusPill } from "@/components/earn/bits";
 import { CampaignArt } from "@/components/campaign/Art";
 import { rateLine } from "@/components/earn/CampaignCard";
@@ -21,12 +21,6 @@ export async function generateMetadata({ params }: PageProps<"/app/campaigns/[id
   return { title: c?.name ?? "Campaign" };
 }
 
-const TABS = [
-  ["overview", "Overview"],
-  ["rules", "Rules"],
-] as const;
-type Tab = (typeof TABS)[number][0];
-
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="mt-8 first:mt-0">
@@ -36,8 +30,8 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-/** What anyone signed in sees before joining: the pitch, the pay and who can join. */
-function Preview({ c }: { c: CampaignDetail }) {
+/** The whole brief on one page. Clippers already in the campaign also get the posting checklist. */
+function Brief({ c, joined }: { c: CampaignDetail; joined: boolean }) {
   return (
     <>
       {c.description && (
@@ -51,39 +45,10 @@ function Preview({ c }: { c: CampaignDetail }) {
       <Section title="Who can join">
         <Requirements c={c} />
       </Section>
-      <LockedNote className="mt-8" />
-    </>
-  );
-}
-
-function Overview({ c }: { c: CampaignDetail }) {
-  return (
-    <>
-      {c.description && (
-        <Section title="The brief">
-          <Prose text={c.description} />
-        </Section>
-      )}
-      <Section title="Payouts">
-        <PayoutTiles c={c} />
-      </Section>
-      {c.instructions && (
-        <Section title="How to post">
-          <Prose text={c.instructions} />
-        </Section>
-      )}
-      <Section title="Before you post">
-        <BeforeYouPost />
-      </Section>
-      {c.hashtags.length > 0 && (
-        <Section title="Hashtags">
-          <p className="flex flex-wrap gap-2">
-            {c.hashtags.map((h) => (
-              <span key={h} className="rounded-full border border-line-2 px-3 py-1 text-[0.9rem] text-bone">
-                {h}
-              </span>
-            ))}
-          </p>
+      <CampaignDetails c={c} Section={Section} />
+      {joined && (
+        <Section title="Before you post">
+          <BeforeYouPost />
         </Section>
       )}
     </>
@@ -109,26 +74,6 @@ function BeforeYouPost() {
   );
 }
 
-function Rules({ c }: { c: CampaignDetail }) {
-  return (
-    <>
-      {c.rules ? (
-        <Section title="Rules">
-          <RulesList text={c.rules} />
-        </Section>
-      ) : null}
-      {c.guidelines && (
-        <Section title="Content guidelines">
-          <Prose text={c.guidelines} />
-        </Section>
-      )}
-      <Section title="Who can join and limits">
-        <Requirements c={c} />
-      </Section>
-    </>
-  );
-}
-
 /** The viewer's own totals in this campaign, under the budget. */
 async function MyNumbers({ c, userId }: { c: CampaignDetail; userId: string }) {
   const m = await campaignStats(userId, c.id);
@@ -150,13 +95,11 @@ async function MyNumbers({ c, userId }: { c: CampaignDetail; userId: string }) {
   );
 }
 
-export default async function AppCampaign({ params, searchParams }: PageProps<"/app/campaigns/[id]">) {
+export default async function AppCampaign({ params }: PageProps<"/app/campaigns/[id]">) {
   const { id } = await params;
   const viewer = await requireViewer(`/app/campaigns/${id}`);
-  const sp = (await searchParams) as { tab?: string };
   const [c, joined] = await Promise.all([getPublicCampaign(id), hasJoined(id, viewer.id)]);
   if (!c) notFound();
-  const tab: Tab = joined && TABS.some(([k]) => k === sp.tab) ? (sp.tab as Tab) : "overview";
   const rate = rateLine(c);
   const here = `/app/campaigns/${c.id}`;
   const live = c.status === "ACTIVE";
@@ -192,32 +135,9 @@ export default async function AppCampaign({ params, searchParams }: PageProps<"/
               )}
             </div>
 
-            {joined ? (
-              <>
-                <div role="tablist" aria-label="Campaign sections" className="mt-6 flex gap-1 border-b border-line">
-                  {TABS.map(([k, label]) => (
-                    <Link
-                      key={k}
-                      href={k === "overview" ? here : `${here}?tab=${k}`}
-                      scroll={false}
-                      role="tab"
-                      aria-selected={tab === k}
-                      className={`-mb-px flex h-11 items-center border-b-2 px-4 text-[0.9375rem] transition-colors ${tab === k ? "border-signal text-bone" : "border-transparent text-mute hover:text-bone"}`}
-                    >
-                      {label}
-                    </Link>
-                  ))}
-                </div>
-                <div className="mt-7">
-                  {tab === "overview" && <Overview c={c} />}
-                  {tab === "rules" && <Rules c={c} />}
-                </div>
-              </>
-            ) : (
-              <div className="mt-7">
-                <Preview c={c} />
-              </div>
-            )}
+            <div className="mt-7">
+              <Brief c={c} joined={joined} />
+            </div>
           </div>
         </div>
 
