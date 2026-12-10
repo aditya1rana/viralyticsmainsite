@@ -14,6 +14,7 @@ import { CampaignArt } from "@/components/campaign/Art";
 import { StatusPill } from "@/components/earn/bits";
 import { PLATFORMS, platformInfo } from "@/lib/platforms";
 import { compact, whole } from "@/lib/format";
+import { SyncViewsButtons } from "@/components/admin/ViewSync";
 
 // Per-user page: it renders on request, so it opts out of instant-navigation checks.
 export const instant = false;
@@ -130,6 +131,7 @@ async function CampaignClips({ id, sp }: { id: string; sp: Query }) {
         <Link href={`/admin/campaigns/${c.id}`} className="inline-flex h-10 items-center rounded-full border border-line-2 px-4 text-[0.9rem] text-bone hover:border-bone/40">
           Campaign overview
         </Link>
+        <SyncViewsButtons campaignId={c.id} />
       </header>
 
       <nav aria-label="Videos" className="mb-4 flex gap-1 overflow-x-auto border-b border-line">

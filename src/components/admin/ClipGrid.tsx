@@ -6,6 +6,7 @@ import { clipViewsAction, reviewClipsAction } from "@/app/actions/admin";
 import { Avatar, PlatformGlyph, StatusPill } from "@/components/earn/bits";
 import { Result, Submit } from "@/components/app/ui";
 import { RejectWithReason } from "./RejectWithReason";
+import { SyncClipButton } from "./ViewSync";
 import { compact, money } from "@/lib/format";
 import type { PlatformKey } from "@/lib/platforms";
 
@@ -63,6 +64,7 @@ function Views({ c }: { c: ClipRow }) {
           <span className="inline-flex items-center gap-1" title="Likes">
             <Heart className="h-3.5 w-3.5" aria-hidden /> {compact(c.likes)}
           </span>
+          <SyncClipButton campaignId={c.campaign.id} id={c.id} />
           <button type="button" onClick={() => setEditing(true)} className="grid h-7 w-7 place-items-center rounded-full text-dim hover:bg-bone/5 hover:text-bone" title="Edit views and likes">
             <Pencil className="h-3.5 w-3.5" aria-hidden />
             <span className="sr-only">Edit views and likes</span>

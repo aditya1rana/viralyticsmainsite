@@ -10,6 +10,7 @@ import { PageTitle, Panel, Stat } from "@/components/app/Shell";
 import { ActionButton } from "@/components/admin/ActionButton";
 import { AddClipForm, CampaignQuickEdit } from "@/components/admin/CampaignQuickEdit";
 import { ClipGrid } from "@/components/admin/ClipGrid";
+import { SyncViewsButtons } from "@/components/admin/ViewSync";
 import { toClipRows } from "@/components/admin/clipRows";
 import { Bars, DailyColumns } from "@/components/charts/Charts";
 import { Meter } from "@/components/earn/Meter";
@@ -158,13 +159,16 @@ export default async function AdminCampaign({ params }: PageProps<"/admin/campai
             <div>
               <h2 className="font-medium text-bone">Clips in this campaign</h2>
               <p className="mt-1 text-[0.875rem] text-mute">
-                Click a view count to correct it. Tick clips to approve, reject or flag them together.
+                Sync views reads the latest numbers from each platform; the pencil on a clip corrects one by hand. Tick clips to approve, reject or flag them together.
                 {clips.total > clips.rows.length ? ` Showing the newest ${clips.rows.length} of ${whole(clips.total)}.` : ""}
               </p>
             </div>
-            <Link href={`/admin/clips?campaign=${c.id}`} className="text-[0.875rem] text-mute hover:text-bone">
-              All clips, with filters
-            </Link>
+            <div className="flex flex-wrap items-center gap-4">
+              <Link href={`/admin/clips?campaign=${c.id}`} className="text-[0.875rem] text-mute hover:text-bone">
+                All clips, with filters
+              </Link>
+              <SyncViewsButtons campaignId={c.id} />
+            </div>
           </div>
           <ClipGrid rows={toClipRows(clips.rows)} showCampaign={false} />
           <Panel title="Add a clip" className="mt-4">

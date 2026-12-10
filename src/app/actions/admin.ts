@@ -4,7 +4,8 @@ import { redirect } from "next/navigation";
 import { updateTag } from "next/cache";
 import type { SubmissionStatus } from "@prisma/client";
 import { requireAdmin } from "@/lib/server/auth";
-import { attempt, UserError, type ActionResult } from "@/lib/server/result";
+import { attempt, SORRY, UserError, type ActionResult } from "@/lib/server/result";
+import { checkViewSyncRun, startViewSync, type RunCheck, type SyncMode, type SyncRun, type SyncStart } from "@/lib/server/viewSync";
 import { CAMPAIGNS_TAG } from "@/lib/server/campaigns";
 import { CAMPAIGN_IMAGES_TAG, removeCampaignImage, setCampaignImage } from "@/lib/server/campaignImages";
 import { db } from "@/lib/server/db";
@@ -22,7 +23,7 @@ import {
   setSubmissionViews,
 } from "@/lib/server/admin";
 import { revokeLogin } from "@/lib/server/logins";
-import { accountDeclined } from "@/lib/server/notify";
+import { accountDeclined, reportError } from "@/lib/server/notify";
 import { setInquiryHandled } from "@/lib/server/inquiries";
 
 // Every action re-checks the admin list itself; the page being hidden is not the protection.
@@ -119,6 +120,43 @@ export async function clipViewsAction(_: unknown, form: FormData): Promise<Actio
     updateTag(CAMPAIGNS_TAG);
     return { ok: true, message: "Views saved." };
   });
+}
+
+/**
+ * Starts refreshing views for a campaign (smart or full), or for chosen clips in it. YouTube is
+ * saved before this returns; Instagram and TikTok come back as runs for checkViewSyncAction.
+ */
+export async function startViewSyncAction(campaignId: string, mode: SyncMode, ids?: string[]): Promise<ActionResult<SyncStart>> {
+  await requireAdmin();
+  return syncStep(async () => {
+    const out = await startViewSync(String(campaignId), mode === "full" ? "full" : "smart", Array.isArray(ids) ? ids.map(String) : undefined);
+    if (out.updated) updateTag(CAMPAIGNS_TAG);
+    return out;
+  });
+}
+
+/** Whether one Instagram or TikTok run has finished; saves its views when it has. */
+export async function checkViewSyncAction(campaignId: string, run: SyncRun): Promise<ActionResult<RunCheck>> {
+  await requireAdmin();
+  return syncStep(async () => {
+    const platform = run?.platform === "TIKTOK" ? "TIKTOK" : "INSTAGRAM_REELS";
+    const ids = Array.isArray(run?.ids) ? run.ids.map(String) : [];
+    const out = await checkViewSyncRun(String(campaignId), { platform, runId: String(run?.runId ?? ""), ids });
+    if (out.state === "done" && out.updated) updateTag(CAMPAIGNS_TAG);
+    return out;
+  });
+}
+
+// Like attempt(), without re-rendering the page on every progress check: the page refreshes itself
+// once the views are in. Admins see the reason for expected problems (Apify credit, a missing key).
+async function syncStep<T>(fn: () => Promise<T>): Promise<ActionResult<T>> {
+  try {
+    return { ok: true, data: await fn() };
+  } catch (err) {
+    if (err instanceof UserError) return { ok: false, error: err.message };
+    await reportError("Refreshing clip views", err);
+    return { ok: false, error: SORRY };
+  }
 }
 
 export async function reviewApplicationAction(_: unknown, form: FormData): Promise<ActionResult> {
