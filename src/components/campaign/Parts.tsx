@@ -46,16 +46,21 @@ export function RulesList({ text }: { text: string }) {
   );
 }
 
+// A list for a value cell: each item's own words stay together, so a narrow screen breaks between
+// "TikTok," and "YouTube Shorts" rather than inside "YouTube Shorts".
+const NBSP = String.fromCharCode(160);
+const list = (items: string[]) => items.map((x) => x.replaceAll(" ", NBSP)).join(", ");
+
 /** Every eligibility and limit rule, as label/value rows. */
 export function Requirements({ c, single = false }: { c: CampaignDetail; single?: boolean }) {
   const items: [string, string][] = [
-    ["Platforms", c.platforms.length ? c.platforms.map((p) => platformInfo[p].label).join(", ") : "Any"],
+    ["Platforms", c.platforms.length ? list(c.platforms.map((p) => platformInfo[p].label)) : "Any"],
     ["Connected accounts", c.requireAccounts ? (c.applicationMode === "MANUAL" ? "Required, reviewed by the team" : "Required, approved instantly") : "Not required"],
   ];
   if (c.requireAccounts && c.maxAccountsPerCreator && c.maxAccountsPerCreator > 0) items.push(["Accounts per clipper", `Up to ${c.maxAccountsPerCreator}`]);
   if (c.minAccountFollowers) items.push(["Minimum followers", whole(c.minAccountFollowers)]);
-  if (c.allowedNiches.length) items.push(["Niches", c.allowedNiches.map(nicheLabel).join(", ")]);
-  if (c.allowedAudiences.length) items.push(["Audience", c.allowedAudiences.map(audienceLabel).join(", ")]);
+  if (c.allowedNiches.length) items.push(["Niches", list(c.allowedNiches.map(nicheLabel))]);
+  if (c.allowedAudiences.length) items.push(["Audience", list(c.allowedAudiences.map(audienceLabel))]);
   if (c.minViewsPerVideo) items.push(["Minimum views per clip", whole(c.minViewsPerVideo)]);
   if (c.maxViewsPerCreator) items.push(["Paid views per clipper", `Up to ${whole(c.maxViewsPerCreator)}`]);
   if (c.maxSubmissionsPerUser) items.push(["Clips per clipper", `Up to ${c.maxSubmissionsPerUser}`]);
@@ -64,8 +69,8 @@ export function Requirements({ c, single = false }: { c: CampaignDetail; single?
     <dl className={`grid gap-x-8 ${single ? "" : "sm:grid-cols-2"}`}>
       {items.map(([k, v]) => (
         <div key={k} className="flex justify-between gap-4 border-b border-line py-3 text-[0.9375rem]">
-          <dt className="text-mute">{k}</dt>
-          <dd className="text-right text-bone">{v}</dd>
+          <dt className="shrink-0 text-mute">{k}</dt>
+          <dd className="min-w-0 text-right text-bone [text-wrap:balance]">{v}</dd>
         </div>
       ))}
     </dl>
@@ -90,19 +95,23 @@ export function PayoutTiles({ c }: { c: CampaignDetail }) {
   ];
   const set = limits.filter((x) => x.v != null);
   const open = limits.filter((x) => x.v == null);
+  // Two columns on phones: with an odd number of tiles the first (the rate) takes the whole row, so
+  // no tile is left alone next to an empty gap.
+  const spanFirst = (rate.length + set.length) % 2 === 1;
+  const tile = "flex flex-col justify-between gap-3 rounded-2xl border p-4";
   return (
     <>
       <dl className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-        {rate.map((t) => (
-          <div key={t.l} className={`rounded-2xl border border-signal/25 bg-signal/[0.06] p-4 ${rate.length === 1 ? "col-span-2 sm:col-span-1" : ""}`}>
-            <dt className="text-[0.85rem] text-mute">{t.l}</dt>
-            <dd className="display mt-1.5 text-[1.45rem] leading-none text-signal">{t.v}</dd>
+        {rate.map((t, i) => (
+          <div key={t.l} className={`${tile} border-signal/25 bg-signal/[0.06] ${spanFirst && i === 0 ? "col-span-2 sm:col-span-1" : ""}`}>
+            <dt className="text-[0.85rem] leading-snug text-mute">{t.l}</dt>
+            <dd className="display text-[1.45rem] leading-none text-signal">{t.v}</dd>
           </div>
         ))}
         {set.map((t) => (
-          <div key={t.l} className="rounded-2xl border border-line bg-panel-2/60 p-4">
-            <dt className="text-[0.85rem] text-mute">{t.l}</dt>
-            <dd className="display mt-1.5 text-[1.3rem] leading-none text-bone">{t.v}</dd>
+          <div key={t.l} className={`${tile} border-line bg-panel-2/60`}>
+            <dt className="text-[0.85rem] leading-snug text-mute">{t.l}</dt>
+            <dd className="display text-[1.45rem] leading-none text-bone">{t.v}</dd>
           </div>
         ))}
       </dl>
