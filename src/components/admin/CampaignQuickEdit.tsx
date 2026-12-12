@@ -1,6 +1,6 @@
 "use client";
 
-import { addClipAction, quickSaveCampaignAction } from "@/app/actions/admin";
+import { quickSaveCampaignAction } from "@/app/actions/admin";
 import { Result, Submit, useKeptForm } from "@/components/app/ui";
 import { PayCapField } from "./PayCapField";
 
@@ -21,7 +21,7 @@ export type QuickValues = {
 
 const num = (n: number | null) => (n == null || n === 0 ? "" : String(n));
 
-function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+export function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
     <label className="block min-w-0">
       <span className="label mb-1.5 block truncate text-mute">{label}</span>
@@ -85,48 +85,6 @@ export function CampaignQuickEdit({ c }: { c: QuickValues }) {
         </div>
         <Submit pendingText="Saving" pending={pending}>
           Save changes
-        </Submit>
-      </div>
-    </form>
-  );
-}
-
-/** Staff add a clip for a clipper: a video posted outside the site, or one the bot missed. */
-export function AddClipForm({ campaignId }: { campaignId: string }) {
-  const { state, pending, form } = useKeptForm(addClipAction, { resetOnSuccess: true });
-  return (
-    <form {...form}>
-      <input type="hidden" name="campaignId" value={campaignId} />
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-6">
-        <div className="col-span-2">
-          <Field label="Video link">
-            <input name="url" type="url" required placeholder="https://www.tiktok.com/@name/video/..." className="field" autoComplete="off" />
-          </Field>
-        </div>
-        <div className="col-span-2 lg:col-span-1">
-          <Field label="Clipper" hint="Discord user id or username">
-            <input name="clipper" required placeholder="712345678901234567" className="field" autoComplete="off" />
-          </Field>
-        </div>
-        <Field label="Status">
-          <select name="status" defaultValue="APPROVED" className="field">
-            <option value="APPROVED">Approved</option>
-            <option value="PENDING">Waiting for review</option>
-          </select>
-        </Field>
-        <Field label="Views" hint="Optional">
-          <input name="views" inputMode="numeric" placeholder="0" className="field" />
-        </Field>
-        <Field label="Likes" hint="Optional">
-          <input name="likes" inputMode="numeric" placeholder="0" className="field" />
-        </Field>
-      </div>
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0 flex-1">
-          <Result state={state} />
-        </div>
-        <Submit pendingText="Adding" pending={pending}>
-          Add clip
         </Submit>
       </div>
     </form>

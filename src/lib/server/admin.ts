@@ -448,53 +448,133 @@ export async function setSubmissionViews(id: string, views: number, likes: numbe
  * Skips the clipper-side limits (live status, clips per clipper, account checks) but never takes the same
  * video twice in one campaign. Approved clips are stamped as reviewed by the admin.
  */
-export async function adminAddClip(campaignId: string, f: FormData, adminId: string) {
+/** A clipper staff can add clips for, with the accounts they joined the campaign with. */
+export type CampaignClipper = { id: string; name: string; username: string; accounts: { platform: PlatformKey; handle: string }[] };
+
+/**
+ * Everyone in a campaign, for the staff "Add clips" picker: clippers who applied or joined (minus
+ * declined ones with no approved account) and anyone who already has clips in it.
+ */
+export async function campaignClippers(campaignId: string): Promise<CampaignClipper[]> {
+  const [apps, posters] = await Promise.all([
+    db.campaignApplication.findMany({
+      where: { campaignId },
+      select: {
+        status: true,
+        user: { select: { id: true, username: true, globalName: true } },
+        accounts: { select: { status: true, account: { select: { platform: true, handle: true } } } },
+      },
+    }),
+    db.submission.findMany({
+      where: { campaignId, status: { not: "DELETED" } },
+      distinct: ["userId"],
+      select: { user: { select: { id: true, username: true, globalName: true } } },
+    }),
+  ]);
+  const out = new Map<string, CampaignClipper>();
+  const add = (u: { id: string; username: string; globalName: string | null }) => {
+    if (!out.has(u.id)) out.set(u.id, { id: u.id, name: u.globalName || u.username, username: u.username, accounts: [] });
+    return out.get(u.id)!;
+  };
+  for (const a of apps) {
+    const approved = a.accounts.filter((x) => x.status === "APPROVED");
+    if (a.status === "REJECTED" && !approved.length) continue;
+    const c = add(a.user);
+    for (const x of approved.length ? approved : a.accounts) c.accounts.push({ platform: x.account.platform as PlatformKey, handle: x.account.handle });
+  }
+  for (const p of posters) add(p.user);
+  return [...out.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+export type AddClipsOutcome = { added: number; problems: { url: string; error: string }[] };
+
+/**
+ * Staff adding clips for a clipper: one link or many, one per line. Skips the clipper-side checks
+ * (owner, limits, joined); a bad or duplicate link is reported and the rest still go in.
+ */
+export async function adminAddClips(campaignId: string, f: FormData, adminId: string): Promise<AddClipsOutcome> {
   const gid = guildId();
   const campaign = await db.campaign.findFirst({ where: { id: campaignId, guildId: gid }, select: { id: true, platforms: true } });
   if (!campaign) throw new UserError("That campaign no longer exists.");
 
-  const who = (text(f, "clipper") ?? "").replace(/^@/, "");
-  if (!who) throw new UserError("Enter the clipper's Discord user id or username.");
+  const who = (text(f, "clipper") === "other" ? text(f, "clipperOther") : text(f, "clipper"))?.replace(/^@/, "") ?? "";
+  if (!who) throw new UserError("Pick the clipper, or enter their Discord user id or username.");
   const user = isAccountId(who)
     ? await db.user.findUnique({ where: { id: who }, select: { id: true } })
     : await db.user.findFirst({ where: { username: { equals: who, mode: "insensitive" } }, select: { id: true } });
   if (!user) throw new UserError("No one with that Discord id or username has used the bot or the site yet.");
 
-  const parsed = parseVideoUrl(text(f, "url") ?? "");
-  if (!parsed.ok) throw new UserError(parsed.error);
-  if (campaign.platforms.length && !campaign.platforms.includes(parsed.platform)) {
-    throw new UserError(`This campaign takes ${campaign.platforms.map((p) => platformInfo[p as PlatformKey].short).join(", ")} clips only. Add the platform in the campaign settings first.`);
-  }
-  const dupe = await db.submission.findUnique({ where: { normalizedUrl_campaignId: { normalizedUrl: parsed.normalizedUrl, campaignId } }, select: { id: true } });
-  if (dupe) throw new UserError("This video is already in this campaign.");
-
+  // One link per line; a line of several links split on spaces or commas. A line with other words
+  // in it stays whole, so it's reported once rather than word by word.
+  const links = [
+    ...new Set(
+      (text(f, "urls") ?? "")
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter(Boolean)
+        .flatMap((l) => {
+          const parts = l.split(/[\s,]+/).filter(Boolean);
+          return parts.every((x) => /[./]/.test(x)) ? parts : [l];
+        }),
+    ),
+  ].slice(0, 50);
+  if (!links.length) throw new UserError("Paste at least one video link.");
   const status = f.get("status") === "APPROVED" ? "APPROVED" : "PENDING";
-  const views = int(f, "views") ?? 0;
-  const likes = int(f, "likes") ?? 0;
-  const meta = await videoMeta(parsed.platform, parsed.url);
-  const now = new Date();
-  return db.$transaction(async (tx) => {
-    const s = await tx.submission.create({
-      data: {
-        shortId: nanoid(10),
-        guildId: gid,
-        userId: user.id,
-        campaignId,
-        platform: parsed.platform,
-        originalUrl: parsed.url,
-        normalizedUrl: parsed.normalizedUrl,
-        notes: "Added by staff",
-        thumbnailUrl: meta.thumbnailUrl,
-        creatorHandle: meta.ownerHandle,
-        viewsCount: views,
-        likesCount: likes,
-        status,
-        ...(status === "APPROVED" ? { reviewedBy: adminId, reviewedAt: now } : {}),
-      },
-    });
-    await tx.member.updateMany({ where: { guildId: gid, userId: user.id }, data: { totalSubmissions: { increment: 1 } } });
-    return s;
-  });
+  // Views and likes only make sense for a single clip; with several, each starts at 0 until synced.
+  const views = links.length === 1 ? (int(f, "views") ?? 0) : 0;
+  const likes = links.length === 1 ? (int(f, "likes") ?? 0) : 0;
+  const accounts = await db.socialAccount.findMany({ where: { guildId: gid, userId: user.id, status: "VERIFIED" }, select: { platform: true, handle: true } });
+
+  const out: AddClipsOutcome = { added: 0, problems: [] };
+  const seen = new Set<string>();
+  for (const url of links) {
+    const parsed = parseVideoUrl(url);
+    if (!parsed.ok) {
+      out.problems.push({ url, error: parsed.error });
+      continue;
+    }
+    if (seen.has(parsed.normalizedUrl)) continue;
+    seen.add(parsed.normalizedUrl);
+    if (campaign.platforms.length && !campaign.platforms.includes(parsed.platform)) {
+      out.problems.push({ url, error: `This campaign takes ${campaign.platforms.map((p) => platformInfo[p as PlatformKey].short).join(", ")} clips only. Add the platform in the campaign settings first.` });
+      continue;
+    }
+    const dupe = await db.submission.findUnique({ where: { normalizedUrl_campaignId: { normalizedUrl: parsed.normalizedUrl, campaignId } }, select: { id: true } });
+    if (dupe) {
+      out.problems.push({ url, error: "Already in this campaign." });
+      continue;
+    }
+    const meta = await videoMeta(parsed.platform, parsed.url);
+    const now = new Date();
+    try {
+      await db.$transaction(async (tx) => {
+        await tx.submission.create({
+          data: {
+            shortId: nanoid(10),
+            guildId: gid,
+            userId: user.id,
+            campaignId,
+            platform: parsed.platform,
+            originalUrl: parsed.url,
+            normalizedUrl: parsed.normalizedUrl,
+            notes: "Added by staff",
+            thumbnailUrl: meta.thumbnailUrl,
+            creatorHandle: meta.ownerHandle ?? accounts.find((a) => a.platform === parsed.platform)?.handle ?? null,
+            viewsCount: views,
+            likesCount: likes,
+            status,
+            ...(status === "APPROVED" ? { reviewedBy: adminId, reviewedAt: now } : {}),
+          },
+        });
+        await tx.member.updateMany({ where: { guildId: gid, userId: user.id }, data: { totalSubmissions: { increment: 1 } } });
+      });
+      out.added++;
+    } catch (e) {
+      if ((e as { code?: string })?.code !== "P2002") throw e;
+      out.problems.push({ url, error: "Already in this campaign." });
+    }
+  }
+  return out;
 }
 
 // ── Clippers, accounts, applications, payouts ──────────────────────────────────────────────────────

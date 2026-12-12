@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { updateTag } from "next/cache";
+import { refresh, updateTag } from "next/cache";
 import type { SubmissionStatus } from "@prisma/client";
 import { requireAdmin } from "@/lib/server/auth";
 import { attempt, SORRY, UserError, type ActionResult } from "@/lib/server/result";
@@ -11,7 +11,7 @@ import { CAMPAIGN_IMAGES_TAG, removeCampaignImage, setCampaignImage } from "@/li
 import { db } from "@/lib/server/db";
 import { guildId } from "@/lib/server/env";
 import {
-  adminAddClip,
+  adminAddClips,
   adminDisconnectAccount,
   createPayout,
   reviewApplicationAccount,
@@ -57,10 +57,16 @@ export async function addClipAction(_: unknown, form: FormData): Promise<ActionR
   return attempt(async () => {
     const admin = await requireAdmin();
     const id = String(form.get("campaignId") ?? "");
-    await adminAddClip(id, form, admin.id);
-    updateTag(CAMPAIGNS_TAG);
-    updateTag(`campaign:${id}`);
-    return { ok: true, message: "Clip added." };
+    const { added, problems } = await adminAddClips(id, form, admin.id);
+    if (added) {
+      updateTag(CAMPAIGNS_TAG);
+      updateTag(`campaign:${id}`);
+    }
+    const done = added ? `Added ${added} clip${added === 1 ? "" : "s"}.` : "";
+    if (!problems.length) return { ok: true, message: done };
+    if (added) refresh(); // show the ones that went in; attempt() only refreshes on full success
+    const why = problems.map((p) => `${p.url}: ${p.error}`).join(" ");
+    return { ok: false, error: `${done ? `${done} ` : ""}Not added: ${why}` };
   });
 }
 

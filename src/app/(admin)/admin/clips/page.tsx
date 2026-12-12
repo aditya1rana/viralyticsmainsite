@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, CircleCheck, Clapperboard, Search } from "lucide-react";
+import { ArrowLeft, CircleCheck, Clapperboard, Plus, Search } from "lucide-react";
 import { requireAdmin } from "@/lib/server/auth";
-import { adminCampaign, adminCampaigns, adminSubmissions, campaignClipCounts } from "@/lib/server/admin";
+import { adminCampaign, adminCampaigns, adminSubmissions, campaignClipCounts, campaignClippers } from "@/lib/server/admin";
 import { db } from "@/lib/server/db";
 import { PageTitle, Pager, Empty } from "@/components/app/Shell";
 import { ClipGrid } from "@/components/admin/ClipGrid";
@@ -15,6 +15,7 @@ import { StatusPill } from "@/components/earn/bits";
 import { PLATFORMS, platformInfo } from "@/lib/platforms";
 import { compact, whole } from "@/lib/format";
 import { SyncViewsButtons } from "@/components/admin/ViewSync";
+import { AddClipsForm } from "@/components/admin/AddClipsForm";
 
 // Per-user page: it renders on request, so it opts out of instant-navigation checks.
 export const instant = false;
@@ -103,9 +104,10 @@ async function CampaignClips({ id, sp }: { id: string; sp: Query }) {
     ...(minViews > 0 ? ([["ELIGIBLE", `≥ ${compact(minViews)} views`], ["BELOW", "Below minimum"]] as const) : []),
   ];
   const status = chips.some(([k]) => k === sp.status) ? sp.status! : "ALL";
-  const [counts, data] = await Promise.all([
+  const [counts, data, clippers] = await Promise.all([
     campaignClipCounts(id, minViews),
     adminSubmissions({ campaign: id, status, minViews, platform: sp.platform, q: sp.q, user: sp.user, page: Number(sp.page) || 1 }),
+    campaignClippers(id),
   ]);
   const eligibleTab = status === "ELIGIBLE";
   const link = (s: string) => qs("/admin/clips", { campaign: id, status: s, platform: sp.platform, q: sp.q, user: sp.user });
@@ -133,6 +135,15 @@ async function CampaignClips({ id, sp }: { id: string; sp: Query }) {
         </Link>
         <SyncViewsButtons campaignId={c.id} />
       </header>
+
+      <details className="group mb-6 rounded-2xl border border-line bg-panel/60 open:p-5 [&:not([open])]:px-5 [&:not([open])]:py-3.5">
+        <summary className="flex cursor-pointer list-none items-center gap-2 font-medium text-bone [&::-webkit-details-marker]:hidden">
+          <Plus className="h-4 w-4 text-signal transition-transform group-open:rotate-45" aria-hidden />
+          Add clips for a clipper
+        </summary>
+        <p className="mb-4 mt-2 text-[0.9rem] text-mute">Submit on someone&apos;s behalf. Clipper limits and the account check don&apos;t apply, but the same video can&apos;t be added twice.</p>
+        <AddClipsForm campaignId={c.id} clippers={clippers} />
+      </details>
 
       <nav aria-label="Videos" className="mb-4 flex gap-1 overflow-x-auto border-b border-line">
         <ViewTab href={link("ALL")} active={!eligibleTab} icon={<Clapperboard className="h-4 w-4" aria-hidden />} label="All videos" count={counts.ALL} />

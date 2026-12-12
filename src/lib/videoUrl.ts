@@ -38,7 +38,7 @@ const CONFIGS: Config[] = [
   },
   {
     platform: "X_VIDEOS",
-    hostnames: ["twitter.com", "www.twitter.com", "x.com", "www.x.com"],
+    hostnames: ["twitter.com", "www.twitter.com", "mobile.twitter.com", "x.com", "www.x.com", "mobile.x.com"],
     pathPattern: /\/([A-Za-z0-9_]+)\/status\/(\d+)/,
     normalize: (_u, m) => `https://x.com/${m[1]}/status/${m[2]}`,
   },

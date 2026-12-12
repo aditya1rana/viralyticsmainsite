@@ -3,12 +3,13 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { requireAdmin } from "@/lib/server/auth";
 import { CLIPPER_CAMPAIGNS_SINCE } from "@/lib/server/campaigns";
-import { adminCampaign, adminCampaignInsight, adminSubmissions } from "@/lib/server/admin";
+import { adminCampaign, adminCampaignInsight, adminSubmissions, campaignClippers } from "@/lib/server/admin";
 import { clientsForCampaign } from "@/lib/server/clients";
 import { campaignStatusAction, reviewApplicationAction } from "@/app/actions/admin";
 import { PageTitle, Panel, Stat } from "@/components/app/Shell";
 import { ActionButton } from "@/components/admin/ActionButton";
-import { AddClipForm, CampaignQuickEdit } from "@/components/admin/CampaignQuickEdit";
+import { CampaignQuickEdit } from "@/components/admin/CampaignQuickEdit";
+import { AddClipsForm } from "@/components/admin/AddClipsForm";
 import { ClipGrid } from "@/components/admin/ClipGrid";
 import { SyncViewsButtons } from "@/components/admin/ViewSync";
 import { toClipRows } from "@/components/admin/clipRows";
@@ -29,7 +30,7 @@ export const metadata = { title: "Campaign" };
 export default async function AdminCampaign({ params }: PageProps<"/admin/campaigns/[id]">) {
   await requireAdmin();
   const { id } = await params;
-  const [c, x, clients, clips] = await Promise.all([adminCampaign(id), adminCampaignInsight(id), clientsForCampaign(id), adminSubmissions({ campaign: id })]);
+  const [c, x, clients, clips, clippers] = await Promise.all([adminCampaign(id), adminCampaignInsight(id), clientsForCampaign(id), adminSubmissions({ campaign: id }), campaignClippers(id)]);
   if (!c || !x) notFound();
   const rate = rateLine(c);
   const reviewed = x.approved + x.rejected;
@@ -171,9 +172,9 @@ export default async function AdminCampaign({ params }: PageProps<"/admin/campai
             </div>
           </div>
           <ClipGrid rows={toClipRows(clips.rows)} showCampaign={false} />
-          <Panel title="Add a clip" className="mt-4">
-            <p className="mb-4 text-[0.9rem] text-mute">For a video posted outside the site or one the bot missed. Limits for clippers don&apos;t apply here, but the same video can&apos;t be added twice.</p>
-            <AddClipForm campaignId={c.id} />
+          <Panel title="Add clips for a clipper" className="mt-4">
+            <p className="mb-4 text-[0.9rem] text-mute">Submit on someone&apos;s behalf: a video they couldn&apos;t submit, one posted outside the site, or one the bot missed. Clipper limits and the account check don&apos;t apply here, but the same video can&apos;t be added twice.</p>
+            <AddClipsForm campaignId={c.id} clippers={clippers} />
           </Panel>
         </section>
 
