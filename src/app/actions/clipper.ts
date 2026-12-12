@@ -21,7 +21,7 @@ export async function connectAccountAction(_: unknown, form: FormData): Promise<
   return attempt(async () => {
     const viewer = await requireViewer();
     const platform = String(form.get("platform") ?? "");
-    if (!isConnectable(platform)) throw new UserError("Pick Instagram, TikTok or YouTube.");
+    if (!isConnectable(platform)) throw new UserError("Pick Instagram, TikTok, YouTube or X.");
     const niche = String(form.get("niche") ?? "");
     const audience = String(form.get("audience") ?? "");
     if (!isNiche(niche)) throw new UserError("Pick the page's niche. Choose Not sure if you don't know.");

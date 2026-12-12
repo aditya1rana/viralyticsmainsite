@@ -3,6 +3,7 @@
 // Keep the two in step when either changes.
 //   YouTube: the Data API (50 videos a request), or the video page without a key.
 //   Instagram: apify~instagram-reel-scraper. TikTok: clockworks~tiktok-scraper.
+//   X: xquik~x-tweet-scraper (the bot doesn't sync X views; this is the site's own).
 //
 // Apify runs can take minutes, longer than a request should stay open on the free plan. So the
 // runs are started here and return at once; the admin's page then asks every few seconds whether
@@ -21,13 +22,14 @@ import { instagramShortcode } from "./profileLookup";
 const APIFY = "https://api.apify.com/v2";
 const IG_ACTOR = "apify~instagram-reel-scraper";
 const TT_ACTOR = "clockworks~tiktok-scraper";
+const X_ACTOR = "xquik~x-tweet-scraper";
 const MAX_PER_RUN = 300;
 const SMART_MAX_AGE_DAYS = 21;
 const SMART_RECENT_HOURS = 3;
 const PLACEHOLDER_HANDLES = ["instagram_creator", "tiktok_creator", "youtube_creator", "discord_creator", "creator", "unknown"];
 
 export type SyncMode = "smart" | "full";
-export type ApifyPlatform = Extract<Platform, "INSTAGRAM_REELS" | "TIKTOK">;
+export type ApifyPlatform = Extract<Platform, "INSTAGRAM_REELS" | "TIKTOK" | "X_VIDEOS">;
 /** A started Apify run the page follows until it finishes. `ids` are the clips it was asked for. */
 export type SyncRun = { platform: ApifyPlatform; runId: string; ids: string[] };
 export type SyncStart = {
@@ -92,6 +94,14 @@ async function saveStats(campaignId: string, sub: Sub, stats: { views?: unknown;
 
 const youtubeId = (url: string) => url.match(/(?:shorts\/|youtu\.be\/|[?&]v=|embed\/|live\/)([A-Za-z0-9_-]{11})/)?.[1] ?? null;
 const tiktokId = (url: string) => url.match(/\/video\/(\d+)/)?.[1] ?? null;
+const xPostId = (url: string) => url.match(/\/status(?:es)?\/(\d+)/)?.[1] ?? null;
+/** A picture for an X post: the video's preview frame, else its first image. */
+const xThumbnail = (item: any): string => {
+  const media = Array.isArray(item.media) ? item.media : [];
+  const first = media.find((m: any) => m && typeof m === "object") ?? {};
+  const pick = [first.thumbnailUrl, first.previewUrl, first.preview_image_url, first.media_url_https, first.thumbnail, item.imageUrls?.[0]];
+  return pick.find((u) => typeof u === "string" && /^https:\/\//.test(u)) ?? "";
+};
 const tiktokKey = (url: string) =>
   String(url || "").trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").split(/[?#]/)[0].replace(/\/+$/, "");
 
@@ -189,8 +199,10 @@ async function startRun(platform: ApifyPlatform, subs: Sub[]): Promise<SyncRun> 
           const urls = subs.map((s) => `https://www.instagram.com/reel/${instagramShortcode(s.originalUrl)}/`);
           return { username: urls, resultsLimit: urls.length };
         })()
-      : { postURLs: subs.map((s) => s.originalUrl), resultsPerPage: subs.length, shouldDownloadVideos: false, shouldDownloadCovers: false };
-  const actor = platform === "INSTAGRAM_REELS" ? IG_ACTOR : TT_ACTOR;
+      : platform === "X_VIDEOS"
+        ? { tweetIds: subs.map((s) => xPostId(s.originalUrl)), maxItems: subs.length }
+        : { postURLs: subs.map((s) => s.originalUrl), resultsPerPage: subs.length, shouldDownloadVideos: false, shouldDownloadCovers: false };
+  const actor = platform === "INSTAGRAM_REELS" ? IG_ACTOR : platform === "X_VIDEOS" ? X_ACTOR : TT_ACTOR;
   const res = await fetchJson(`${APIFY}/acts/${actor}/runs?token=${token()}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -235,22 +247,25 @@ export async function startViewSync(campaignId: string, mode: SyncMode, ids?: st
   const yt: Sub[] = [];
   const ig: Sub[] = [];
   const tt: Sub[] = [];
+  const xs: Sub[] = [];
   for (const s of todo) {
     const u = s.originalUrl.toLowerCase();
     if (u.includes("youtube.com") || u.includes("youtu.be")) yt.push(s);
     else if (u.includes("instagram.com") && instagramShortcode(s.originalUrl)) ig.push(s);
     else if (u.includes("tiktok.com")) tt.push(s);
-    else out.unavailable++; // Facebook, X, Threads: no reader for these yet
+    else if ((u.includes("x.com/") || u.includes("twitter.com/")) && xPostId(s.originalUrl)) xs.push(s);
+    else out.unavailable++; // Facebook, Threads: no reader for these yet
   }
 
   const apify = [
     ["INSTAGRAM_REELS", ig],
     ["TIKTOK", tt],
+    ["X_VIDEOS", xs],
   ] as const;
-  const needsApify = ig.length + tt.length > 0;
+  const needsApify = ig.length + tt.length + xs.length > 0;
   if (needsApify && !token()) {
-    out.failed += ig.length + tt.length;
-    out.notes.push("APIFY_TOKEN isn't set in Vercel, so Instagram and TikTok views can't be refreshed.");
+    out.failed += ig.length + tt.length + xs.length;
+    out.notes.push("APIFY_TOKEN isn't set in Vercel, so Instagram, TikTok and X views can't be refreshed.");
   }
   await Promise.all([
     syncYouTube(campaignId, yt, out),
@@ -292,6 +307,21 @@ export async function checkViewSyncRun(campaignId: string, run: SyncRun): Promis
       const views = item.videoPlayCount ?? item.playsCount ?? item.videoViewCount ?? item.viewCount ?? item.playCount;
       if (await saveStats(campaignId, sub, { views, likes: item.likesCount ?? item.likeCount, thumbnail: item.displayUrl || item.thumbnailUrl, handle: item.ownerUsername })) updated++;
     }
+  } else if (run.platform === "X_VIDEOS") {
+    const byId = new Map(subs.map((s) => [xPostId(s.originalUrl), s]));
+    for (const item of items) {
+      const id = String(item.id ?? item.tweetId ?? xPostId(String(item.url || item.tweetUrl || "")) ?? "");
+      const sub = id ? byId.get(id) : undefined;
+      if (!sub || seen.has(sub.id) || item.error) continue;
+      seen.add(sub.id);
+      const stats = {
+        views: item.viewCount ?? item.views,
+        likes: item.likeCount,
+        thumbnail: xThumbnail(item),
+        handle: item.authorUsername ?? item.author?.username ?? item.author?.userName,
+      };
+      if (await saveStats(campaignId, sub, stats)) updated++;
+    }
   } else {
     const byKey = new Map<string, Sub>();
     for (const s of subs) {
@@ -311,6 +341,7 @@ export async function checkViewSyncRun(campaignId: string, run: SyncRun): Promis
       if (await saveStats(campaignId, sub, stats)) updated++;
     }
   }
-  const note = state === "SUCCEEDED" ? undefined : `The ${run.platform === "TIKTOK" ? "TikTok" : "Instagram"} refresh stopped early on Apify (${state.toLowerCase()}).`;
+  const name = { INSTAGRAM_REELS: "Instagram", TIKTOK: "TikTok", X_VIDEOS: "X" }[run.platform];
+  const note = state === "SUCCEEDED" ? undefined : `The ${name} refresh stopped early on Apify (${state.toLowerCase()}).`;
   return { state: "done", updated, unavailable: Math.max(0, subs.length - seen.size), note };
 }

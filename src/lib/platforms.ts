@@ -5,7 +5,7 @@ export const PLATFORMS = ["INSTAGRAM_REELS", "TIKTOK", "YOUTUBE_SHORTS", "FACEBO
 export type PlatformKey = (typeof PLATFORMS)[number];
 
 /** Platforms whose bio we can read, so accounts on them can be connected. */
-export const CONNECTABLE = ["INSTAGRAM_REELS", "TIKTOK", "YOUTUBE_SHORTS"] as const;
+export const CONNECTABLE = ["INSTAGRAM_REELS", "TIKTOK", "YOUTUBE_SHORTS", "X_VIDEOS"] as const;
 export type ConnectableKey = (typeof CONNECTABLE)[number];
 
 export const platformInfo: Record<PlatformKey, { label: string; short: string; icon: IconName | null }> = {
@@ -53,6 +53,15 @@ export const connectInfo: Record<ConnectableKey, { example: string; before: stri
       "Tap Publish (Save in the app).",
     ],
     tip: "YouTube can take a few minutes to update a description. If the check doesn't find the code, wait a few minutes and check again.",
+  },
+  X_VIDEOS: {
+    example: "@yourhandle or x.com/yourhandle",
+    before: [
+      "Keep your posts public: Settings and privacy, Privacy and safety, Audience and tagging, Protect your posts off.",
+      "Type your @username, not your display name.",
+    ],
+    bio: ["Open X and go to your profile.", "Tap Edit profile, then Bio.", "Paste the code anywhere in your bio and tap Save."],
+    tip: "Post your clips as videos from this account. If the check doesn't find the code, wait a minute and check again.",
   },
 };
 

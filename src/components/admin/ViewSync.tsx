@@ -9,10 +9,11 @@ import type { ActionResult } from "@/lib/server/result";
 import type { SyncRun, SyncStart } from "@/lib/server/viewSync";
 
 // Same two options as the bot dashboard: "Sync views" skips clips that don't need it (to save Apify
-// credit), "Full refresh" checks every clip. YouTube is saved at once; Instagram and TikTok are Apify
+// credit), "Full refresh" checks every clip. YouTube is saved at once; Instagram, TikTok and X are Apify
 // runs this page checks on every few seconds until they finish, then the page reloads its numbers.
 
 const POLL_MS = 8_000;
+const PLATFORM_NAMES: Record<SyncRun["platform"], string> = { INSTAGRAM_REELS: "Instagram", TIKTOK: "TikTok", X_VIDEOS: "X" };
 // A campaign sync survives a reload: unfinished runs are kept here and picked up again.
 const storeKey = (campaignId: string) => `vx-view-sync:${campaignId}`;
 type Saved = { runs: SyncRun[]; totals: Totals; startedAt: number };
@@ -52,7 +53,8 @@ function useViewSync(campaignId: string, remember: boolean) {
       };
       save();
       while (pending.length && alive.current) {
-        setWaitingOn(pending.map((r) => (r.platform === "TIKTOK" ? "TikTok" : "Instagram")).filter((v, i, a) => a.indexOf(v) === i).join(" and "));
+        const names = [...new Set(pending.map((r) => PLATFORM_NAMES[r.platform]))];
+        setWaitingOn(names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0]);
         await new Promise((r) => setTimeout(r, POLL_MS));
         if (!alive.current) return;
         const still: SyncRun[] = [];
@@ -144,7 +146,7 @@ export function SyncViewsButtons({ campaignId }: { campaignId: string }) {
           onClick={() => start("smart")}
           disabled={busy}
           className="inline-flex h-10 items-center gap-2 rounded-full bg-signal px-4 text-[0.9rem] font-medium text-ink hover:opacity-90 disabled:opacity-60"
-          title="Refresh views from Instagram, TikTok and YouTube, skipping clips that don't need it"
+          title="Refresh views from Instagram, TikTok, YouTube and X, skipping clips that don't need it"
         >
           <TrendingUp className={`h-4 w-4 ${busy ? "animate-pulse" : ""}`} aria-hidden />
           {busy ? "Syncing views…" : "Sync views"}

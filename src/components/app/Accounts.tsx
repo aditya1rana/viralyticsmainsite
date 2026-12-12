@@ -123,7 +123,7 @@ export function ConnectFlow() {
             <h2 className="wide text-lg font-semibold text-bone">Connect an account</h2>
             <p className="mt-1 text-[0.9375rem] text-mute">Type your handle and we&apos;ll give you a short code to put in your bio.</p>
             <input type="hidden" name="platform" value={platform} />
-            <div role="radiogroup" aria-label="Platform" className="mt-5 grid grid-cols-3 gap-2">
+            <div role="radiogroup" aria-label="Platform" className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
               {CONNECTABLE.map((p) => (
                 <button
                   key={p}

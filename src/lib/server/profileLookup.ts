@@ -3,6 +3,7 @@
 // Keep the two in step when either changes.
 //   Instagram and TikTok: Apify.
 //   YouTube: the Data API, or the channel page without a key.
+//   X: Apify (xquik~x-profile-scraper). The bot can't connect X accounts yet; this is the site's own.
 import "server-only";
 import type { ConnectableKey as ConnectablePlatform } from "@/lib/platforms";
 
@@ -88,6 +89,19 @@ async function lookupTikTok(handle: string): Promise<ProfileInfo> {
   };
 }
 
+async function lookupX(handle: string): Promise<ProfileInfo> {
+  const items = await runApify("xquik~x-profile-scraper", { twitterHandles: [handle], maxItems: 1 });
+  const p = items.find((i) => String(i?.username || "").toLowerCase() === handle) || items.find((i) => i?.username);
+  if (!p || p.unavailable) return notFound();
+  return {
+    found: true,
+    bio: String(p.description || ""),
+    followers: count(p.followers),
+    displayName: p.name || p.username || null,
+    isPrivate: Boolean(p.protected),
+  };
+}
+
 const CHANNEL_ID = /^UC[A-Za-z0-9_-]{22}$/;
 
 async function lookupYouTubeApi(handle: string, key: string): Promise<ProfileInfo> {
@@ -166,6 +180,7 @@ export async function lookupProfile(platform: ConnectablePlatform, handle: strin
     try {
       if (platform === "INSTAGRAM_REELS") return await lookupInstagram(handle);
       if (platform === "TIKTOK") return await lookupTikTok(handle);
+      if (platform === "X_VIDEOS") return await lookupX(handle);
       return await lookupYouTube(handle);
     } catch (err: any) {
       const message = err?.name === "AbortError" ? "timed out" : err?.message || String(err);
@@ -175,28 +190,7 @@ export async function lookupProfile(platform: ConnectablePlatform, handle: strin
   });
 }
 
-// ── Instagram: which of these accounts posted a reel ─────────────────────────
+// ── Instagram links ──────────────────────────────────────────────────────────
 
 /** The shortcode in an Instagram post or reel link (instagram.com/reel/<code>, /p/<code>, /tv/<code>). */
 export const instagramShortcode = (link: string) => link.match(/\/(?:reel|reels|p|tv)\/([A-Za-z0-9_-]+)/)?.[1] ?? null;
-
-/** `failed` is set when Instagram or Apify didn't answer (our side), as opposed to the reel not saying who posted it. */
-export type ReelOwner = { ok: true; owner: string | null } | { ok: false; error: string; failed?: string };
-
-/**
- * Which of `handles` (lowercase, no @) posted this reel, or null for none of them, read through Apify.
- * Failures come back as `error`, never as "not theirs".
- */
-export async function findInstagramReelOwner(url: string, shortcode: string, handles: string[]): Promise<ReelOwner> {
-  return withSlot(async () => {
-    try {
-      const items = await runApify("apify~instagram-scraper", { directUrls: [url], resultsType: "posts", resultsLimit: 1, addParentData: false });
-      const owner = String(items.find((i) => i?.ownerUsername)?.ownerUsername || "").toLowerCase();
-      if (!owner) return { ok: false, error: "Instagram didn't say who posted this reel. Check it's public and try again in a minute." };
-      return { ok: true, owner: handles.includes(owner) ? owner : null };
-    } catch (err: any) {
-      console.warn(`[clips] Instagram owner check failed for ${shortcode}: ${err?.name === "AbortError" ? "timed out" : err?.message || err}`);
-      return { ok: false, error: "Instagram didn't answer.", failed: err?.name === "AbortError" ? "timed out" : String(err?.message || err) };
-    }
-  });
-}

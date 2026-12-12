@@ -4,12 +4,11 @@ import { nanoid } from "nanoid";
 import type { Campaign, Prisma, SocialAccount } from "@prisma/client";
 import { db } from "./db";
 import { guildId } from "./env";
-import { SORRY, SystemError, UserError } from "./result";
+import { SORRY, UserError } from "./result";
 import { botApi } from "./discord";
 import { accountsApplied, clipsSubmitted, payoutRequested, reportError } from "./notify";
 import { videoMeta, type VideoMeta } from "./urls";
-import { parseVideoUrl, type ParsedVideoUrl } from "@/lib/videoUrl";
-import { findInstagramReelOwner, instagramShortcode } from "./profileLookup";
+import { parseVideoUrl } from "@/lib/videoUrl";
 import { CLIPPER_CAMPAIGNS_SINCE, clipperCampaign, statsFor, toCard, type CampaignCard } from "./campaigns";
 import { campaignImages } from "./campaignImages";
 import { todayStart, weekStart } from "./analytics";
@@ -151,31 +150,25 @@ const PLACEHOLDER_OWNERS = new Set(["instagram_creator", "tiktok_creator", "yt_c
 const handleList = (accounts: SocialAccount[]) => accounts.map((a) => "@" + a.handle).join(", ");
 
 /**
- * Which of these accounts posted the video. Throws a clipper-facing reason when it's none of them or
- * when the platform won't say who posted it: an unconfirmed clip is never taken.
+ * Platforms where a clip must come from one of the clipper's own accounts. Instagram and TikTok are
+ * off for now: their owner lookups failed too often and turned away real clips, so those clips go to
+ * staff review unchecked. To turn a platform back on, add it here; its old Instagram check (Apify via
+ * findInstagramReelOwner) is in git history.
  */
-async function confirmOwner(
-  parsed: Extract<ParsedVideoUrl, { ok: true }>,
-  meta: VideoMeta,
-  accounts: SocialAccount[],
-  scope: string,
-): Promise<SocialAccount> {
-  if (parsed.platform === "INSTAGRAM_REELS") {
-    const shortcode = instagramShortcode(parsed.normalizedUrl);
-    if (!shortcode) throw new UserError("That link doesn't point to one reel. Open the reel, tap Share, copy the link and paste it here.");
-    const found = await findInstagramReelOwner(parsed.url, shortcode, accounts.map((a) => a.handle.toLowerCase()));
-    if (!found.ok && found.failed) throw new SystemError(`Instagram owner check for ${parsed.url} failed (${found.failed})`);
-    if (!found.ok) throw new UserError(`We couldn't check who posted this reel, so it wasn't submitted. ${found.error}`);
-    const account = accounts.find((a) => a.handle.toLowerCase() === found.owner);
-    if (!account) {
-      throw new UserError(
-        `This reel isn't on ${scope} (${handleList(accounts)}). Only clips posted from your own connected accounts are accepted. If you just posted it from one of them, check the account is public and try again. If you changed that account's username, update it on your Accounts page first.`,
-      );
-    }
-    return account;
-  }
-  const owner = meta.ownerHandle;
-  if (!owner || PLACEHOLDER_OWNERS.has(owner)) {
+const OWNER_CHECKED: ReadonlySet<PlatformKey> = new Set(["YOUTUBE_SHORTS"]);
+
+/** A real handle the platform reported, or null for none or a stand-in like "tiktok_creator". */
+const realOwner = (meta: VideoMeta) => (meta.ownerHandle && !PLACEHOLDER_OWNERS.has(meta.ownerHandle) ? meta.ownerHandle : null);
+
+/**
+ * Which of these accounts posted the video. On checked platforms it throws a clipper-facing reason
+ * when it's none of them or when the platform won't say who posted it. Elsewhere it never refuses:
+ * the clip is credited to the account the platform names when that's one of theirs, else their first.
+ */
+function confirmOwner(platform: PlatformKey, meta: VideoMeta, accounts: SocialAccount[], scope: string): SocialAccount {
+  const owner = realOwner(meta);
+  if (!OWNER_CHECKED.has(platform)) return accounts.find((a) => a.handle.toLowerCase() === owner) ?? accounts[0];
+  if (!owner) {
     throw new UserError("We couldn't confirm which account posted this video, so it wasn't submitted. Check the video is public and try again in a minute.");
   }
   const account = accounts.find(
@@ -284,7 +277,7 @@ export async function submitClips(userId: string, campaignId: string, links: str
         );
       }
       const meta = await videoMeta(parsed.platform, parsed.url);
-      const account = await confirmOwner(parsed, meta, accounts, scope);
+      const account = confirmOwner(parsed.platform, meta, accounts, scope);
       const created = await db.$transaction(async (tx) => {
         const s = await tx.submission.create({
           data: {
@@ -296,7 +289,7 @@ export async function submitClips(userId: string, campaignId: string, links: str
             originalUrl: parsed.url,
             normalizedUrl: parsed.normalizedUrl,
             thumbnailUrl: meta.thumbnailUrl,
-            creatorHandle: meta.ownerHandle ?? account.handle.toLowerCase(),
+            creatorHandle: realOwner(meta) ?? account.handle.toLowerCase(),
             status: "PENDING",
           },
         });

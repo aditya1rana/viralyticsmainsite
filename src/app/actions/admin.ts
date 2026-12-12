@@ -135,11 +135,11 @@ export async function startViewSyncAction(campaignId: string, mode: SyncMode, id
   });
 }
 
-/** Whether one Instagram or TikTok run has finished; saves its views when it has. */
+/** Whether one Instagram, TikTok or X run has finished; saves its views when it has. */
 export async function checkViewSyncAction(campaignId: string, run: SyncRun): Promise<ActionResult<RunCheck>> {
   await requireAdmin();
   return syncStep(async () => {
-    const platform = run?.platform === "TIKTOK" ? "TIKTOK" : "INSTAGRAM_REELS";
+    const platform = run?.platform === "TIKTOK" || run?.platform === "X_VIDEOS" ? run.platform : "INSTAGRAM_REELS";
     const ids = Array.isArray(run?.ids) ? run.ids.map(String) : [];
     const out = await checkViewSyncRun(String(campaignId), { platform, runId: String(run?.runId ?? ""), ids });
     if (out.state === "done" && out.updated) updateTag(CAMPAIGNS_TAG);

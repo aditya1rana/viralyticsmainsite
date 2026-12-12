@@ -37,6 +37,13 @@ export function parseHandle(platform: ConnectableKey, input: string): { handle: 
       const at = parts.find((s) => s.startsWith("@"));
       if (!at) throw new UserError("Use your profile link (tiktok.com/@yourname).");
       raw = at;
+    } else if (platform === "X_VIDEOS") {
+      if (!["x.com", "twitter.com", "mobile.twitter.com"].includes(host)) throw new UserError("That isn't an X link.");
+      if (parts[1] === "status") throw new UserError("Use your profile link (x.com/yourname), not a post link.");
+      if (!parts[0] || ["i", "home", "search", "explore", "hashtag", "settings", "messages", "notifications"].includes(parts[0].toLowerCase())) {
+        throw new UserError("Use your profile link (x.com/yourname).");
+      }
+      raw = parts[0];
     } else {
       if (!host.endsWith("youtube.com")) throw new UserError("That isn't a YouTube channel link.");
       if (parts[0]?.startsWith("@")) raw = parts[0];
@@ -53,7 +60,9 @@ export function parseHandle(platform: ConnectableKey, input: string): { handle: 
       ? /^[a-z0-9._]{1,30}$/.test(handle)
       : platform === "TIKTOK"
         ? /^[a-z0-9._]{2,24}$/.test(handle)
-        : isYtChannelId || /^[a-z0-9._-]{3,30}$/.test(handle);
+        : platform === "X_VIDEOS"
+          ? /^[a-z0-9_]{1,15}$/.test(handle)
+          : isYtChannelId || /^[a-z0-9._-]{3,30}$/.test(handle);
   if (!valid) throw new UserError(`"${raw}" isn't a valid username.`);
 
   const profileUrl =
@@ -61,7 +70,9 @@ export function parseHandle(platform: ConnectableKey, input: string): { handle: 
       ? `https://www.instagram.com/${handle}/`
       : platform === "TIKTOK"
         ? `https://www.tiktok.com/@${handle}`
-        : isYtChannelId
+        : platform === "X_VIDEOS"
+          ? `https://x.com/${handle}`
+          : isYtChannelId
           ? `https://www.youtube.com/channel/${handle}`
           : `https://www.youtube.com/@${handle}`;
   return { handle, profileUrl };

@@ -47,7 +47,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     id: "accounts",
     title: "Connecting accounts",
     points: [
-      "Instagram, TikTok and YouTube can be connected. Each account can belong to one clipper only.",
+      "Instagram, TikTok, YouTube and X can be connected. Each account can belong to one clipper only.",
       "The bio code lasts 48 hours. If it expires, start again and you'll get a new one.",
       "After verifying, set the account's niche and audience. Some campaigns only accept certain niches or audiences.",
       "Follower counts are read when you verify. Press refresh on the account to update them.",
