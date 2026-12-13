@@ -113,7 +113,7 @@ export async function submitClipAction(_: unknown, form: FormData): Promise<Acti
     }
     const data = { submitted: done.length, failed };
     const only = results.length === 1 ? results[0] : null;
-    if (only) return only.ok ? { ok: true, message: `Submitted (#${only.shortId}) from @${only.account}. It's waiting for review.`, data } : { ok: false, error: only.error };
+    if (only) return only.ok ? { ok: true, message: `Submitted (#${only.shortId}). It's waiting for review.`, data } : { ok: false, error: only.error };
     if (!done.length) return { ok: false, error: `None of the ${results.length} links went in. Each one's reason is below.`, data };
     const clips = `${done.length} clip${done.length === 1 ? "" : "s"}`;
     return {

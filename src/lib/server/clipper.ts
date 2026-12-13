@@ -162,12 +162,12 @@ const realOwner = (meta: VideoMeta) => (meta.ownerHandle && !PLACEHOLDER_OWNERS.
 
 /**
  * Which of these accounts posted the video. On checked platforms it throws a clipper-facing reason
- * when it's none of them or when the platform won't say who posted it. Elsewhere it never refuses:
- * the clip is credited to the account the platform names when that's one of theirs, else their first.
+ * when it's none of them or when the platform won't say who posted it. Elsewhere it never refuses
+ * and never guesses: the clip is linked to one of their accounts only when the platform names it.
  */
-function confirmOwner(platform: PlatformKey, meta: VideoMeta, accounts: SocialAccount[], scope: string): SocialAccount {
+function confirmOwner(platform: PlatformKey, meta: VideoMeta, accounts: SocialAccount[], scope: string): SocialAccount | null {
   const owner = realOwner(meta);
-  if (!OWNER_CHECKED.has(platform)) return accounts.find((a) => a.handle.toLowerCase() === owner) ?? accounts[0];
+  if (!OWNER_CHECKED.has(platform)) return accounts.find((a) => a.handle.toLowerCase() === owner) ?? null;
   if (!owner) {
     throw new UserError("We couldn't confirm which account posted this video, so it wasn't submitted. Check the video is public and try again in a minute.");
   }
@@ -181,7 +181,7 @@ function confirmOwner(platform: PlatformKey, meta: VideoMeta, accounts: SocialAc
 /** Links checked at the same time: each one asks the platform who posted the video. */
 const CHECKS_AT_ONCE = 5;
 
-export type ClipResult = { url: string; ok: true; shortId: string; account: string } | { url: string; ok: false; error: string };
+export type ClipResult = { url: string; ok: true; shortId: string } | { url: string; ok: false; error: string };
 
 /** Runs `fn` over `items`, `limit` at a time, keeping the results in the items' order. */
 async function inBatches<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
@@ -250,7 +250,7 @@ export async function submitClips(userId: string, campaignId: string, links: str
   const scope = c.requireAccounts ? "one of your approved accounts in this campaign" : "one of your connected accounts";
 
   // A created clip also carries its row id, for the Discord log.
-  type Outcome = { url: string; ok: false; error: string } | { url: string; ok: true; shortId: string; account: string; id: string };
+  type Outcome = { url: string; ok: false; error: string } | { url: string; ok: true; shortId: string; id: string };
 
   async function one({ url, parsed }: (typeof items)[number]): Promise<Outcome> {
     if (!parsed.ok) return { url, ok: false, error: parsed.error };
@@ -289,14 +289,15 @@ export async function submitClips(userId: string, campaignId: string, links: str
             originalUrl: parsed.url,
             normalizedUrl: parsed.normalizedUrl,
             thumbnailUrl: meta.thumbnailUrl,
-            creatorHandle: realOwner(meta) ?? account.handle.toLowerCase(),
+            // Who the platform says posted it; empty until a view sync reads it when it won't say.
+            creatorHandle: realOwner(meta) ?? account?.handle.toLowerCase() ?? null,
             status: "PENDING",
           },
         });
         await tx.member.updateMany({ where: { guildId: gid, userId }, data: { totalSubmissions: { increment: 1 } } });
         return s;
       });
-      return { url, ok: true, shortId: created.shortId, account: account.handle, id: created.id };
+      return { url, ok: true, shortId: created.shortId, id: created.id };
     } catch (e) {
       used--;
       usedTotal--;
@@ -311,7 +312,7 @@ export async function submitClips(userId: string, campaignId: string, links: str
   const results = await inBatches(items, CHECKS_AT_ONCE, one);
   const ids = results.flatMap((r) => (r.ok ? [r.id] : []));
   if (ids.length) clipsSubmitted(ids);
-  return results.map((r): ClipResult => (r.ok ? { url: r.url, ok: true, shortId: r.shortId, account: r.account } : r));
+  return results.map((r): ClipResult => (r.ok ? { url: r.url, ok: true, shortId: r.shortId } : r));
 }
 
 /** One link, for callers that want a thrown error rather than a result list. */

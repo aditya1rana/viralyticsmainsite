@@ -71,21 +71,28 @@ function apifyProblem(status: number, body: any): Error {
   return new Error(`Apify: ${msg}`);
 }
 
-/** Saves what a platform reported for one clip. Returns true when its views went up. */
-async function saveStats(campaignId: string, sub: Sub, stats: { views?: unknown; likes?: unknown; thumbnail?: unknown; handle?: unknown }) {
+/**
+ * Saves what a platform reported for one clip. Returns true when its views went up. `handle` is the
+ * poster's username: Instagram, TikTok and X report it, so it replaces whatever was saved (clips
+ * submitted unchecked may hold the wrong one). YouTube reports only the channel's display name, so it
+ * fills an empty handle and never overwrites one.
+ */
+async function saveStats(campaignId: string, sub: Sub, stats: { views?: unknown; likes?: unknown; thumbnail?: unknown; handle?: unknown; displayName?: unknown }) {
   const views = Math.max(0, Math.floor(Number(stats.views) || 0));
   const likes = Math.max(0, Math.floor(Number(stats.likes) || 0));
   const thumbnail = typeof stats.thumbnail === "string" ? stats.thumbnail : "";
-  const handle = String(stats.handle ?? "").replace(/^@+/, "");
+  const handle = String(stats.handle ?? "").replace(/^@+/, "").toLowerCase();
+  const fallback = String(stats.displayName ?? "");
   const rows = await db.$queryRaw<{ viewsCount: number }[]>`
     UPDATE "Submission"
        SET "viewsCount" = GREATEST("viewsCount", ${views}),
            "likesCount" = GREATEST("likesCount", ${likes}),
            "thumbnailUrl" = COALESCE(NULLIF(${thumbnail}, ''), "thumbnailUrl"),
            "creatorHandle" = CASE
-               WHEN NULLIF(${handle}, '') IS NOT NULL
+               WHEN NULLIF(${handle}, '') IS NOT NULL AND LOWER(${handle}) <> ALL(${PLACEHOLDER_HANDLES}::text[]) THEN ${handle}
+               WHEN NULLIF(${fallback}, '') IS NOT NULL
                 AND ("creatorHandle" IS NULL OR "creatorHandle" = '' OR LOWER("creatorHandle") = ANY(${PLACEHOLDER_HANDLES}::text[]))
-               THEN ${handle} ELSE "creatorHandle" END,
+               THEN ${fallback} ELSE "creatorHandle" END,
            "updatedAt" = NOW()
      WHERE id = ${sub.id} AND "campaignId" = ${campaignId}
      RETURNING "viewsCount"`;
@@ -106,7 +113,7 @@ const tiktokKey = (url: string) =>
   String(url || "").trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").split(/[?#]/)[0].replace(/\/+$/, "");
 
 /** YouTube's public view count from the video page, for when there's no API key or the quota ran out. */
-async function youtubePageViews(id: string): Promise<{ views: number; thumbnail: string; handle: string } | null> {
+async function youtubePageViews(id: string): Promise<{ views: number; thumbnail: string; displayName: string } | null> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 15_000);
   try {
@@ -125,7 +132,7 @@ async function youtubePageViews(id: string): Promise<{ views: number; thumbnail:
     const views = at < 0 ? 0 : Number(html.slice(at, at + 20_000).match(/"viewCount":"(\d+)"/)?.[1] ?? 0);
     // 0 means YouTube blocked the read (common from cloud servers), not that the video has no views.
     if (!views) return null;
-    return { views, thumbnail: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`, handle: html.match(/"ownerChannelName":"([^"]+)"/)?.[1] ?? "" };
+    return { views, thumbnail: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`, displayName: html.match(/"ownerChannelName":"([^"]+)"/)?.[1] ?? "" };
   } catch {
     return null;
   } finally {
@@ -171,7 +178,7 @@ async function syncYouTube(campaignId: string, subs: Sub[], out: SyncStart) {
           views: item.statistics?.viewCount,
           likes: item.statistics?.likeCount,
           thumbnail: (thumbs.high || thumbs.medium || thumbs.default || {}).url,
-          handle: item.snippet?.channelTitle,
+          displayName: item.snippet?.channelTitle,
         });
         if (up) out.updated++;
       }
