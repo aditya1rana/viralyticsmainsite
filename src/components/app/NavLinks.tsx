@@ -123,7 +123,7 @@ function useWaiting(on: boolean, pathname: string) {
         .catch(() => {});
     };
     load();
-    const timer = setInterval(load, 120_000);
+    const timer = setInterval(load, 300_000);
     document.addEventListener("visibilitychange", load);
     return () => {
       stopped = true;

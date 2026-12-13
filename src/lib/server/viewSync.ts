@@ -18,6 +18,7 @@ import type { Platform } from "@prisma/client";
 import { db } from "./db";
 import { UserError } from "./result";
 import { instagramShortcode } from "./profileLookup";
+import { apifyAllows, apifyStopNote } from "./apifyBudget";
 
 const APIFY = "https://api.apify.com/v2";
 const IG_ACTOR = "apify~instagram-reel-scraper";
@@ -269,10 +270,17 @@ export async function startViewSync(campaignId: string, mode: SyncMode, ids?: st
     ["TIKTOK", tt],
     ["X_VIDEOS", xs],
   ] as const;
-  const needsApify = ig.length + tt.length + xs.length > 0;
+  let needsApify = ig.length + tt.length + xs.length > 0;
   if (needsApify && !token()) {
     out.failed += ig.length + tt.length + xs.length;
     out.notes.push("APIFY_TOKEN isn't set in Vercel, so Instagram, TikTok and X views can't be refreshed.");
+  } else if (needsApify) {
+    const budget = await apifyAllows("sync");
+    if (!budget.ok) {
+      out.failed += ig.length + tt.length + xs.length;
+      out.notes.push(apifyStopNote("sync", budget.usage));
+      needsApify = false;
+    }
   }
   await Promise.all([
     syncYouTube(campaignId, yt, out),

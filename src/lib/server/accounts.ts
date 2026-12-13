@@ -5,6 +5,7 @@ import { guildId } from "./env";
 import { SystemError, UserError } from "./result";
 import { lookupProfile } from "./profileLookup";
 import type { ConnectableKey } from "@/lib/platforms";
+import { apifyAllows } from "./apifyBudget";
 
 // Same rules as the bot (src/modules/accounts), so an account connected here works in Discord too.
 export const MAX_ACCOUNTS_PER_USER = 15;
@@ -86,17 +87,23 @@ export function generateCode() {
 
 const freshExpiry = () => new Date(Date.now() + CODE_TTL_HOURS * 3600_000);
 
-// Instagram and TikTok checks are paid Apify runs, so each member gets a
-// small hourly budget. Per server instance: a best-effort guard, the per-account cooldown is in the DB.
+// Instagram, TikTok and X checks are paid Apify runs, so each member gets a small hourly budget
+// (per server instance: a best-effort guard; the per-account cooldown is in the DB), and they stop
+// altogether when the month's Apify credit is nearly used up.
 const PAID_LOOKUPS_PER_HOUR = 10;
 const paidLookups = new Map<string, number[]>();
-function takePaidLookup(userId: string, platform: string) {
+async function takePaidLookup(userId: string, platform: string) {
   if (platform === "YOUTUBE_SHORTS") return;
   const now = Date.now();
   const recent = (paidLookups.get(userId) || []).filter((t) => now - t < 3600_000);
   if (recent.length >= PAID_LOOKUPS_PER_HOUR) {
     const mins = Math.ceil((3600_000 - (now - recent[0])) / 60_000);
     throw new UserError(`You've run a lot of account checks this hour. Try again in ${mins} min.`);
+  }
+  const budget = await apifyAllows("check");
+  if (!budget.ok) {
+    const when = budget.usage.resetsAt?.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+    throw new UserError(`Instagram, TikTok and X account checks are paused for now${when ? ` until ${when}` : ""}. YouTube accounts can still be checked.`);
   }
   recent.push(now);
   paidLookups.set(userId, recent);
@@ -162,7 +169,7 @@ export async function verifyAccount(accountId: string, userId: string): Promise<
     const wait = Math.ceil(VERIFY_COOLDOWN_SECONDS - (Date.now() - account.lastCheckedAt.getTime()) / 1000);
     if (wait > 0) throw new UserError(`Wait ${wait}s before checking again.`);
   }
-  takePaidLookup(userId, account.platform);
+  await takePaidLookup(userId, account.platform);
 
   await db.socialAccount.update({ where: { id: account.id }, data: { lastCheckedAt: new Date(), checkAttempts: { increment: 1 } } });
   const profile = await lookupProfile(account.platform as ConnectableKey, account.handle);
@@ -192,7 +199,7 @@ export async function refreshAccount(accountId: string, userId: string) {
   if (account.lastCheckedAt && Date.now() - account.lastCheckedAt.getTime() < REFRESH_COOLDOWN_MINUTES * 60_000) {
     throw new UserError(`Follower counts refresh once an hour. Try again later.`);
   }
-  takePaidLookup(userId, account.platform);
+  await takePaidLookup(userId, account.platform);
   await db.socialAccount.update({ where: { id: account.id }, data: { lastCheckedAt: new Date() } });
   const profile = await lookupProfile(account.platform as ConnectableKey, account.handle);
   if (profile.error) throw new SystemError(`Refreshing ${account.platform} @${account.handle}: the profile check failed (${profile.error})`);
@@ -228,7 +235,7 @@ export async function renameAccount(accountId: string, userId: string, input: st
     const wait = Math.ceil(VERIFY_COOLDOWN_SECONDS - (Date.now() - account.lastCheckedAt.getTime()) / 1000);
     if (wait > 0) throw new UserError(`Wait ${wait}s before checking again.`);
   }
-  takePaidLookup(userId, account.platform);
+  await takePaidLookup(userId, account.platform);
 
   await db.socialAccount.update({ where: { id: account.id }, data: { lastCheckedAt: new Date() } });
   const profile = await lookupProfile(account.platform as ConnectableKey, handle);

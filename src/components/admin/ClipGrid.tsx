@@ -124,6 +124,17 @@ function QuickReview({ c }: { c: ClipRow }) {
           }
         />
       )}
+      {c.status !== "APPROVED" && (
+        <RejectWithReason
+          action={reviewClipsAction}
+          fields={{ id: c.id, decision: "APPROVED" }}
+          wide
+          tone="go"
+          className="col-span-full !h-7 !text-[0.8125rem]"
+          placeholder="Note for the clipper (optional)"
+          label="Approve with a note"
+        />
+      )}
       {state && !state.ok && <p className="label col-span-full text-[#ff9a80]">{state.error}</p>}
     </div>
   );
