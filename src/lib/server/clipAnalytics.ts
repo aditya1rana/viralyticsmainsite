@@ -20,9 +20,9 @@ import {
 import { clipperCampaign } from "./campaigns";
 
 /**
- * Clip analytics: for campaigns that ask for it, clippers upload screenshots (and optionally a screen
- * recording) of each approved clip's analytics. Files go straight from the browser to R2; this
- * module signs the uploads, checks what arrived and keeps one report row per clip.
+ * Clip analytics: in campaigns that ask for it, clippers upload screenshots (and optionally a screen
+ * recording) of each clip's analytics, any time after the clip is approved. Files go straight from the
+ * browser to R2; this module signs the uploads, checks what arrived and keeps one report row per clip.
  */
 
 const keyPrefix = (campaignId: string, submissionId: string) => `viralytics/analytics/${campaignId}/${submissionId}/`;
@@ -46,15 +46,13 @@ async function uploadableClip(userId: string, submissionId: string) {
       id: true,
       campaignId: true,
       status: true,
-      viewsCount: true,
-      campaign: { select: { analyticsRequired: true, minViewsPerVideo: true } },
+      campaign: { select: { analyticsRequired: true } },
       analytics: { select: { status: true, files: true } },
     },
   });
   if (!s) throw new UserError("That clip isn't yours or no longer exists.");
   if (!s.campaign.analyticsRequired) throw new UserError("This campaign isn't asking for analytics.");
-  if (s.status !== "APPROVED") throw new UserError("Analytics are only needed for approved clips.");
-  if (!paysOut(s.viewsCount, s.campaign.minViewsPerVideo)) throw new UserError("This clip is under the campaign's minimum views, so it doesn't need analytics.");
+  if (s.status !== "APPROVED") throw new UserError("Analytics can be uploaded once the clip is approved.");
   if (s.analytics?.status === "APPROVED") throw new UserError("The analytics for this clip are already approved.");
   return { ...s, files: reportFiles(s.analytics?.files ?? null) };
 }
@@ -156,10 +154,11 @@ export async function myClipAnalytics(userId: string, campaignId: string): Promi
 }
 
 /**
- * The clipper's clips that need analytics: approved, paying out (see paysOut), in campaigns that ask
- * for analytics, newest first, with their report if they've uploaded one.
+ * The clipper's clips asked for analytics: every approved clip in a campaign that asks, newest first,
+ * with their report if they've uploaded one. `pays` marks the clips that reach the minimum views (see
+ * paysOut): only those hold the campaign's earnings until their analytics are approved.
  */
-export async function requiredClips(userId: string, campaignIds?: string[]) {
+export async function askedClips(userId: string, campaignIds?: string[]) {
   const rows = await db.submission.findMany({
     where: {
       userId,
@@ -181,15 +180,15 @@ export async function requiredClips(userId: string, campaignIds?: string[]) {
       analytics: { select: { status: true, reviewNote: true, note: true, files: true } },
     },
   });
-  return rows.filter((s) => paysOut(s.viewsCount, s.campaign.minViewsPerVideo));
+  return rows.map((s) => ({ ...s, pays: paysOut(s.viewsCount, s.campaign.minViewsPerVideo) }));
 }
-export type RequiredClip = Awaited<ReturnType<typeof requiredClips>>[number];
+export type AskedClip = Awaited<ReturnType<typeof askedClips>>[number];
 
 /** Whether a clip still needs the clipper to upload: nothing sent yet, or sent back. */
-export const needsUpload = (c: Pick<RequiredClip, "analytics">) => !c.analytics || c.analytics.status === "REJECTED";
+export const needsUpload = (c: Pick<AskedClip, "analytics">) => !c.analytics || c.analytics.status === "REJECTED";
 
-/** A required clip's report with links to view its files, for the uploader. */
-export async function withReport(c: RequiredClip): Promise<MyClipAnalytics | null> {
+/** An asked clip's report with links to view its files, for the uploader. */
+export async function withReport(c: AskedClip): Promise<MyClipAnalytics | null> {
   if (!c.analytics) return null;
   return { status: c.analytics.status, reviewNote: c.analytics.reviewNote, note: c.analytics.note, files: await withUrls(reportFiles(c.analytics.files)) };
 }
@@ -243,12 +242,11 @@ export async function analyticsCampaigns() {
   if (!campaigns.length) return [];
   const clips = await db.submission.findMany({
     where: { guildId: gid, campaignId: { in: campaigns.map((c) => c.id) }, status: "APPROVED" },
-    select: { campaignId: true, viewsCount: true, campaign: { select: { minViewsPerVideo: true } }, analytics: { select: { status: true } } },
+    select: { campaignId: true, analytics: { select: { status: true } } },
   });
-  // Only clips that pay out need analytics, the same rule clippers see.
-  const needed = clips.filter((s) => paysOut(s.viewsCount, s.campaign.minViewsPerVideo));
+  // Every approved clip is asked, the same rule clippers see.
   return campaigns.map((c) => {
-    const mine = needed.filter((s) => s.campaignId === c.id);
+    const mine = clips.filter((s) => s.campaignId === c.id);
     const n = (st: AnalyticsReportStatus) => mine.filter((s) => s.analytics?.status === st).length;
     return { ...c, approvedClips: mine.length, pending: n("PENDING"), approved: n("APPROVED"), rejected: n("REJECTED"), missing: mine.filter((s) => !s.analytics).length };
   });

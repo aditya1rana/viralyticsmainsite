@@ -11,7 +11,7 @@ import { videoMeta, type VideoMeta } from "./urls";
 import { parseVideoUrl } from "@/lib/videoUrl";
 import { CLIPPER_CAMPAIGNS_SINCE, clipperCampaign, statsFor, toCard, type CampaignCard } from "./campaigns";
 import { campaignImages } from "./campaignImages";
-import { needsUpload, requiredClips } from "./clipAnalytics";
+import { askedClips, needsUpload } from "./clipAnalytics";
 import { todayStart, weekStart } from "./analytics";
 import { audienceLabel, isConnectable, nicheLabel, platformInfo, type PlatformKey } from "@/lib/platforms";
 
@@ -391,10 +391,11 @@ async function loadDashboard(userId: string) {
   const approved = count("APPROVED");
   const rejected = count("REJECTED");
   const estimated = sumEstimated(earnings);
-  // Earnings in campaigns that ask for analytics wait until every approved clip there has approved analytics.
+  // Earnings in campaigns that ask for analytics wait until every approved clip there that pays has
+  // approved analytics. Clips under the minimum views are asked too but hold nothing.
   const askingAnalytics = earnings.filter((e) => e.analyticsRequired).map((e) => e.campaignId);
-  const required = askingAnalytics.length ? await requiredClips(userId, askingAnalytics) : [];
-  const waitingIds = new Set(required.filter((c) => c.analytics?.status !== "APPROVED").map((c) => c.campaignId));
+  const asked = askingAnalytics.length ? await askedClips(userId, askingAnalytics) : [];
+  const waitingIds = new Set(asked.filter((c) => c.pays && c.analytics?.status !== "APPROVED").map((c) => c.campaignId));
   const waiting = earnings.filter((e) => waitingIds.has(e.campaignId));
   const onHold = sumEstimated(waiting);
   const level = member?.level ?? 0;
@@ -430,7 +431,7 @@ async function loadDashboard(userId: string) {
     onHold,
     waitingOnAnalytics: waiting.map((e) => ({ campaignId: e.campaignId, campaign: e.campaign, estimated: e.estimated })),
     /** Clips whose analytics the clipper still has to upload (none sent yet, or sent back). */
-    analyticsToUpload: required.filter(needsUpload).length,
+    analyticsToUpload: asked.filter(needsUpload).length,
     earnings,
   };
 }

@@ -4,10 +4,10 @@ import { useId, useState } from "react";
 import { COLLECTING_ANALYTICS } from "@/lib/clipAnalytics";
 
 /**
- * The campaign status select plus the "analytics before payout" box. "Collecting analytics" saves as
- * paused with analytics required; the box keeps analytics required under any other status (an ended
- * campaign still waiting on uploads, say). Give it a key from the saved values so it resets when the
- * status changes elsewhere on the page (the Pause or Collect analytics buttons).
+ * The campaign status select plus the "Analytics needed" box. With the box on, clippers are asked for
+ * each clip's analytics as soon as it's approved, under any status. "Collecting analytics" saves as
+ * paused with the box on. Give it a key from the saved values so it resets when the status changes
+ * elsewhere on the page (the Pause or Collect analytics buttons).
  */
 export function StatusPicker({ status, analyticsRequired, hint }: { status: string; analyticsRequired: boolean; hint?: string }) {
   const id = useId();
@@ -37,8 +37,11 @@ export function StatusPicker({ status, analyticsRequired, hint }: { status: stri
           onChange={(e) => setNeeded(e.target.checked)}
           className="h-4 w-4 accent-[var(--signal)]"
         />
-        Analytics needed before payout
+        Analytics needed
       </label>
+      {(collecting || needed) && (
+        <span className="label mt-1 block text-dim">Clippers upload each clip&apos;s analytics once it&apos;s approved. Their earnings here wait until you approve them.</span>
+      )}
     </div>
   );
 }

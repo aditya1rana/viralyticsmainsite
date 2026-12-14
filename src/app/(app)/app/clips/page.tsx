@@ -8,7 +8,7 @@ import { MemberNotice } from "@/components/app/MemberNotice";
 import { PlatformGlyph } from "@/components/earn/bits";
 import { NewSince } from "@/components/app/NewSince";
 import { ClipAnalytics } from "@/components/app/AnalyticsUpload";
-import { needsUpload, requiredClips, withReport, type RequiredClip } from "@/lib/server/clipAnalytics";
+import { askedClips, needsUpload, withReport, type AskedClip } from "@/lib/server/clipAnalytics";
 import { compact, money, shortDate } from "@/lib/format";
 
 // Per-user page: it renders on request, so it opts out of instant-navigation checks.
@@ -43,10 +43,10 @@ const ANALYTICS_LABEL = {
 } as const;
 
 /**
- * Approved clips whose campaign asks for analytics before paying, with the uploader for each. Clips
- * that still need an upload come first; approved ones aren't listed, only counted.
+ * Approved clips whose campaign asks for analytics, with the uploader for each. Clips that still need
+ * an upload come first; approved ones aren't listed, only counted.
  */
-async function AnalyticsToDo({ clips }: { clips: RequiredClip[] }) {
+async function AnalyticsToDo({ clips }: { clips: AskedClip[] }) {
   const open = clips.filter((c) => c.analytics?.status !== "APPROVED").toSorted((a, b) => Number(needsUpload(b)) - Number(needsUpload(a)));
   if (!open.length) return null;
   const reports = await Promise.all(open.map(withReport));
@@ -58,7 +58,7 @@ async function AnalyticsToDo({ clips }: { clips: RequiredClip[] }) {
         {toUpload ? `Upload analytics for ${toUpload} clip${toUpload === 1 ? "" : "s"}` : "Your analytics are with the team"}
       </h2>
       <p className="mt-1 max-w-[70ch] text-[0.9375rem] text-mute">
-        These campaigns pay once the team approves each approved clip&apos;s analytics: screenshots of its analytics and audience demographics, or a screen recording.
+        These campaigns ask for each approved clip&apos;s analytics: screenshots of its analytics and audience demographics, or a screen recording. Your earnings there are paid once the team approves them.
         {done ? ` ${done} of ${clips.length} approved so far.` : ""}
       </p>
       <ul className="mt-4 space-y-4">
@@ -85,8 +85,8 @@ export default async function ClipsPage({ searchParams }: PageProps<"/app/clips"
   const viewer = await requireViewer("/app/clips");
   const sp = (await searchParams) as { status?: string; page?: string };
   const status = TABS.some(([k]) => k === sp.status) ? sp.status! : "ALL";
-  const [data, live, required] = await Promise.all([mySubmissions(viewer.id, { status, page: Number(sp.page) || 1 }), submitTargets(viewer.id), requiredClips(viewer.id)]);
-  const analyticsOf = new Map(required.map((c) => [c.id, ANALYTICS_LABEL[c.analytics?.status ?? "NONE"]]));
+  const [data, live, asked] = await Promise.all([mySubmissions(viewer.id, { status, page: Number(sp.page) || 1 }), submitTargets(viewer.id), askedClips(viewer.id)]);
+  const analyticsOf = new Map(asked.map((c) => [c.id, ANALYTICS_LABEL[c.analytics?.status ?? "NONE"]]));
   const href = (p: number, s = status) => {
     const q = new URLSearchParams({ ...(s !== "ALL" ? { status: s } : {}), ...(p > 1 ? { page: String(p) } : {}) }).toString();
     return q ? `/app/clips?${q}` : "/app/clips";
@@ -98,7 +98,7 @@ export default async function ClipsPage({ searchParams }: PageProps<"/app/clips"
       <PageTitle title="My clips" sub="Every clip you've sent, with its views, review status and what it's earned." />
       <div className="grid grid-cols-1 gap-8 xl:grid-cols-12">
         <div className="min-w-0 xl:col-span-8 2xl:col-span-9">
-          {(status === "ALL" || status === "APPROVED") && <AnalyticsToDo clips={required} />}
+          {(status === "ALL" || status === "APPROVED") && <AnalyticsToDo clips={asked} />}
           <div className="mb-5 flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Filter clips">
             {TABS.map(([k, label]) => (
               <Link

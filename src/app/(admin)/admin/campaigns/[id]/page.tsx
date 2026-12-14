@@ -120,7 +120,7 @@ export default async function AdminCampaign({ params }: PageProps<"/admin/campai
                 action={campaignStatusAction}
                 fields={{ id: c.id, status: COLLECTING_ANALYTICS }}
                 small={false}
-                confirm={`Pause "${c.name}" and ask its clippers for analytics? Everyone with approved clips at or over the minimum views gets a Discord DM and a notice on the website, and their earnings here wait until you approve their analytics.`}
+                confirm={`Pause "${c.name}" and ask its clippers for analytics? Everyone with approved clips gets a Discord DM and a notice on the website, and their earnings here wait until you approve their analytics. To keep it live and still ask, tick "Analytics needed" in the editor instead.`}
               >
                 Collect analytics
               </ActionButton>

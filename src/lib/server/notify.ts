@@ -9,7 +9,6 @@ import { site } from "@/lib/site";
 import { compact, money } from "@/lib/format";
 import { platformInfo, type PlatformKey } from "@/lib/platforms";
 import { isGoogleId } from "@/lib/identity";
-import { paysOut } from "@/lib/clipAnalytics";
 
 /**
  * Discord notifications for things that happen on the website. Each one runs after the response is
@@ -215,48 +214,50 @@ export function clipsReviewed(ids: string[], status: "APPROVED" | "REJECTED" | s
   later(async () => {
     const rows = await db.submission.findMany({
       where: { id: { in: ids } },
-      select: { userId: true, originalUrl: true, campaign: { select: { name: true } } },
+      select: { userId: true, originalUrl: true, campaign: { select: { name: true, analyticsRequired: true } } },
     });
     const byUser = Map.groupBy(rows, (r) => r.userId);
     const ok = status === "APPROVED";
     await Promise.all(
-      [...byUser].map(([userId, clips]) =>
-        sendDm(userId, {
+      [...byUser].map(([userId, clips]) => {
+        // Campaigns that ask for analytics want them as soon as a clip is approved.
+        const asked = ok ? clips.filter((c) => c.campaign.analyticsRequired).length : 0;
+        return sendDm(userId, {
           embeds: [
             {
               title: ok ? (clips.length === 1 ? "Your clip was approved" : `${clips.length} of your clips were approved`) : clips.length === 1 ? "Your clip wasn't approved" : `${clips.length} of your clips weren't approved`,
-              url: app("/app/clips"),
+              url: app(asked ? "/app/clips?status=APPROVED#analytics" : "/app/clips"),
               color: ok ? COLORS.good : COLORS.bad,
               description: [
                 ...clips.slice(0, 10).map((c) => `• ${c.campaign.name}: ${c.originalUrl}`),
                 clips.length > 10 ? `…and ${clips.length - 10} more` : "",
                 !ok && note ? `\nReason: ${note}` : "",
                 ok ? "\nViews on approved clips count toward your earnings." : "",
+                asked
+                  ? `\n**Upload your analytics:** ${asked < clips.length ? `${asked} of these clips are in campaigns that ask` : asked === 1 ? "this clip's campaign asks" : "these clips' campaigns ask"} for screenshots of each clip's analytics and audience demographics, or a screen recording. Open My clips on viralytics.online, then Approved. Your earnings there are paid once the team approves them.`
+                  : "",
               ]
                 .filter(Boolean)
                 .join("\n"),
               footer: { text: "See all your clips on viralytics.online" },
             },
           ],
-        }),
-      ),
+        });
+      }),
     );
   });
 }
 
 /**
- * Asks everyone with approved clips that pay out in a campaign (see paysOut) to upload their
- * analytics: one DM per clipper, saying how many clips.
+ * Asks everyone with approved clips in a campaign to upload their analytics, when the campaign starts
+ * asking: one DM per clipper, saying how many clips. Clips approved later are asked in their approval DM.
  */
 export function analyticsRequested(campaignId: string) {
   later(async () => {
-    const c = await db.campaign.findUnique({ where: { id: campaignId }, select: { name: true, minViewsPerVideo: true } });
+    const c = await db.campaign.findUnique({ where: { id: campaignId }, select: { name: true } });
     if (!c) return;
-    const clips = await db.submission.findMany({ where: { campaignId, status: "APPROVED" }, select: { userId: true, viewsCount: true } });
-    const perUser = Map.groupBy(
-      clips.filter((s) => paysOut(s.viewsCount, c.minViewsPerVideo)),
-      (s) => s.userId,
-    );
+    const clips = await db.submission.findMany({ where: { campaignId, status: "APPROVED" }, select: { userId: true } });
+    const perUser = Map.groupBy(clips, (s) => s.userId);
     for (const [userId, mine] of perUser) {
       const n = mine.length;
       await sendDm(userId, {

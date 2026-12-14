@@ -150,11 +150,7 @@ function ClipList({ c, m, filter, query, analytics }: { c: CampaignDetail; m: My
               </div>
               {analytics && s.status === "APPROVED" && (
                 <div className="col-span-2 sm:col-span-3 sm:col-start-2">
-                  {paysOut(s.viewsCount, c.minViewsPerVideo) ? (
-                    <ClipAnalytics submissionId={s.id} report={analytics.get(s.id) ?? null} />
-                  ) : (
-                    <p className="text-[0.85rem] text-dim">Under the minimum views, so this clip doesn&apos;t need analytics.</p>
-                  )}
+                  <ClipAnalytics submissionId={s.id} report={analytics.get(s.id) ?? null} />
                 </div>
               )}
             </li>
@@ -174,13 +170,18 @@ function ClipList({ c, m, filter, query, analytics }: { c: CampaignDetail; m: My
   );
 }
 
-/** What this campaign needs before it pays: analytics for every approved clip, and how many are done. */
+/**
+ * What this campaign asks for: analytics for every approved clip, and how many are done. Earnings wait
+ * on the clips that reach the minimum views (see paysOut); the rest are asked but hold nothing.
+ */
 function AnalyticsNotice({ c, m, analytics }: { c: CampaignDetail; m: MyCampaignStats; analytics: Map<string, MyClipAnalytics> }) {
-  const approved = m.clips.filter((s) => s.status === "APPROVED" && paysOut(s.viewsCount, c.minViewsPerVideo));
+  const approved = m.clips.filter((s) => s.status === "APPROVED");
+  const holding = approved.filter((s) => paysOut(s.viewsCount, c.minViewsPerVideo) && analytics.get(s.id)?.status !== "APPROVED").length;
   const done = approved.filter((s) => analytics.get(s.id)?.status === "APPROVED").length;
   const back = approved.filter((s) => analytics.get(s.id)?.status === "REJECTED").length;
   const missing = approved.filter((s) => !analytics.has(s.id)).length;
   const finished = approved.length > 0 && done === approved.length;
+  const paid = !holding && !finished && approved.length > 0; // only clips under the minimum are left
   return (
     <div className={`mt-6 rounded-[20px] border p-5 ${finished ? "border-go/40 bg-go/5" : "border-flare/40 bg-flare/5"}`}>
       <h2 className="font-medium text-bone">{finished ? "Your analytics are all approved" : "Upload your analytics"}</h2>
@@ -188,8 +189,8 @@ function AnalyticsNotice({ c, m, analytics }: { c: CampaignDetail; m: MyCampaign
         {finished
           ? "Your earnings in this campaign can now be paid out."
           : approved.length
-            ? `This campaign needs screenshots or a screen recording of the analytics and audience demographics for each approved clip. Your earnings here are paid once all of them are approved. ${done} of ${approved.length} approved${missing ? `, ${missing} not uploaded yet` : ""}${back ? `, ${back} sent back` : ""}.`
-            : "This campaign needs the analytics for each approved clip that reaches the minimum views. You don't have one here yet."}
+            ? `This campaign needs screenshots or a screen recording of the analytics and audience demographics for each approved clip. Your earnings here are paid once they're approved${paid ? "; clips under the minimum views don't hold them" : ""}. ${done} of ${approved.length} approved${missing ? `, ${missing} not uploaded yet` : ""}${back ? `, ${back} sent back` : ""}.`
+            : "This campaign needs the analytics for each clip once it's approved. You can upload them from here as soon as a clip is approved."}
       </p>
     </div>
   );
