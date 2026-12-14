@@ -14,16 +14,14 @@ export type Reel = {
   source: string;
 };
 
-// Order matters: the two snowy-car clips (DfuKpqcAYNw, 4nQOEEihsno) sit four apart so they never play back to back.
+// Shown in this order. With 5, 9, 13… clips the portfolio shows the first one large.
 export const reels: Reel[] = [
   { id: "DfuKpqcAYNw", platform: "instagram", source: "https://www.instagram.com/reel/DfuKpqcAYNw/" },
-  { id: "DdIJ6MSoIkF", platform: "instagram", source: "https://www.instagram.com/reel/DdIJ6MSoIkF/" },
+  { id: "london-blackjack", platform: "tiktok", source: "Supplied file: Video-51134.mp4" },
   { id: "9l9sIzxbXtc", platform: "youtube", source: "https://youtube.com/shorts/9l9sIzxbXtc" },
-  { id: "DfsYfRcT119", platform: "instagram", source: "https://www.instagram.com/p/DfsYfRcT119/" },
-  { id: "4nQOEEihsno", platform: "youtube", source: "https://youtube.com/shorts/4nQOEEihsno" },
   { id: "DfuMayRgJrH", platform: "instagram", source: "https://www.instagram.com/reel/DfuMayRgJrH/" },
-  { id: "fM1OMxITAMo", platform: "youtube", source: "https://youtube.com/shorts/fM1OMxITAMo" },
-  { id: "gNOmRSvGd3c", platform: "youtube", source: "https://youtube.com/shorts/gNOmRSvGd3c" },
+  { id: "peanuts-new-car", platform: "youtube", source: "Supplied file: Peanuts buying a new car (#kclippeddat).mp4" },
+  { id: "brenduh-duet", platform: "instagram", source: "Supplied file: #brenduh #clips #streamer #duet #shorts.mp4" },
 ];
 
 /** `small` picks the 360p, 5-second phone encode; the full file is 540p, 6 seconds. */

@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 import { useState } from "react";
 import { campaigns, type CampaignModel } from "@/content/campaigns";
-import { ClipTile } from "@/components/visual/ClipTile";
+import { ClipPoster } from "@/components/reels/ClipPoster";
+import { reels } from "@/content/reels";
 import { useLite } from "@/lib/lite";
 
 
@@ -17,53 +18,55 @@ const loop = (delay: number, reduce: boolean) =>
 
 function RepostingDiagram({ reduce }: { reduce: boolean }) {
   return (
-    <div className="grid h-full grid-cols-[1fr_44px_auto_44px_1.7fr] items-center gap-2 sm:gap-3">
-      <div className="flex flex-col items-center">
+    <div className="flex h-full flex-col items-center gap-5 sm:grid sm:grid-cols-[1fr_44px_auto_44px_1.7fr] sm:gap-3">
+      <div className="flex w-24 flex-col items-center sm:w-auto">
         <motion.div
           animate={reduce ? undefined : { y: [0, -8, 0] }}
           transition={reduce ? undefined : { duration: 3.2, repeat: Infinity, ease: "easeInOut" }}
-          className="aspect-[9/16] w-full max-w-[118px] text-[14px]"
+          className="w-full max-w-[118px]"
         >
-          <ClipTile seed={2} />
+          <ClipPoster reel={reels[2]} sizes="118px" />
         </motion.div>
         <p className="label mt-3 text-center text-mute">Your edit</p>
       </div>
-      <div className="flow-x" aria-hidden />
-      <div className="flex flex-col items-center gap-3">
+      <div className="flow-x hidden sm:block" aria-hidden />
+      <div className="flex flex-col items-center gap-2 sm:gap-3">
         <motion.span
-          animate={reduce ? { rotate: -8 } : { scale: [0.6, 1.18, 1, 1, 0.6], rotate: [-30, -6, -8, -8, -30], opacity: [0, 1, 1, 1, 0] }}
-          transition={reduce ? undefined : { duration: CYCLE, times: [0, 0.12, 0.2, 0.88, 1], repeat: Infinity, ease: "easeOut" }}
-          className="display grid h-[72px] w-[72px] place-items-center rounded-full border-2 border-signal text-[0.5rem] uppercase tracking-normal text-signal shadow-[0_0_30px_-6px_rgba(255,90,31,0.7)] sm:h-[88px] sm:w-[88px] sm:text-[0.6rem]"
+          animate={reduce ? undefined : { scale: [0.85, 1, 1, 0.85], opacity: [0, 1, 1, 0] }}
+          transition={reduce ? undefined : { duration: CYCLE, times: [0, 0.1, 0.88, 1], repeat: Infinity, ease: "easeOut" }}
+          className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-signal px-3 py-1.5 text-[0.8rem] font-semibold text-ink"
         >
+          <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden />
           Approved
         </motion.span>
         <span className="label text-dim">by you</span>
       </div>
-      <div className="flow-x" aria-hidden />
-      <div>
+      <div className="flow-x hidden sm:block" aria-hidden />
+      <div className="w-full">
         <div className="grid grid-cols-4 gap-2">
           {Array.from({ length: 8 }).map((_, i) => (
             <motion.div
               key={i}
               animate={reduce ? undefined : { opacity: [0, 1, 1, 0], scale: [0.5, 1, 1, 0.92], y: [14, 0, 0, 0] }}
               transition={reduce ? undefined : { ...loop(0.5 + i * 0.12, reduce), times: [0, 0.14, 0.86, 1] }}
-              className="aspect-[9/16] text-[8px]"
             >
-              <ClipTile seed={2} platform={(["instagram", "tiktok", "shorts"] as const)[i % 3]} />
+              <ClipPoster reel={reels[2]} platform={(["instagram", "tiktok", "shorts"] as const)[i % 3]} sizes="64px" />
             </motion.div>
           ))}
         </div>
-        <p className="label mt-3 text-mute">Identical clips, posted across clipper pages</p>
+        <p className="label mt-3 text-center text-mute sm:text-left">Identical clips, posted across clipper pages</p>
       </div>
     </div>
   );
 }
 
 function CreativeDiagram({ reduce }: { reduce: boolean }) {
+  // Every tile is a different clip: two rows when there are enough of them, else one.
+  const takes = reels.length >= 8 ? reels.slice(0, 8) : reels.slice(0, 4);
   return (
-    <div className="grid h-full grid-cols-[1fr_44px_1.6fr] items-center gap-3">
+    <div className="flex h-full flex-col gap-6 sm:grid sm:grid-cols-[1fr_44px_1.6fr] sm:items-center sm:gap-3">
       <div>
-        <div className="relative aspect-video overflow-hidden rounded-xl border border-line-2 bg-[linear-gradient(135deg,#1e1e1e,#0c0c0c)]">
+        <div className="relative aspect-video overflow-hidden rounded-xl bg-ink">
           <div className="absolute inset-x-[8%] bottom-[22%] top-[25%] flex items-end gap-[3%]" aria-hidden>
             {Array.from({ length: 18 }).map((_, i) => (
               <span key={i} className="wave-bar flex-1 rounded-full bg-bone/25" style={{ height: `${25 + ((i * 47) % 70)}%`, animationDelay: `${(i % 6) * 0.1}s` }} />
@@ -83,17 +86,16 @@ function CreativeDiagram({ reduce }: { reduce: boolean }) {
         </div>
         <p className="label mt-3 text-mute">Raw footage + your guidelines</p>
       </div>
-      <div className="flow-x" aria-hidden />
+      <div className="flow-x hidden sm:block" aria-hidden />
       <div>
         <div className="grid grid-cols-4 gap-2">
-          {Array.from({ length: 8 }).map((_, i) => (
+          {takes.map((reel, i) => (
             <motion.div
-              key={i}
-              animate={reduce ? undefined : { opacity: [0, 1, 1, 0], y: [16, 0, 0, -6], rotate: [i % 2 ? 6 : -6, 0, 0, 0] }}
+              key={reel.id}
+              animate={reduce ? undefined : { opacity: [0, 1, 1, 0], y: [16, 0, 0, -6] }}
               transition={reduce ? undefined : { ...loop(0.3 + i * 0.16, reduce), times: [0, 0.16, 0.84, 1] }}
-              className="aspect-[9/16] text-[8px]"
             >
-              <ClipTile seed={i} />
+              <ClipPoster reel={reel} platform="own" sizes="64px" />
             </motion.div>
           ))}
         </div>
@@ -193,8 +195,7 @@ export function CampaignSwitcher() {
         >
           {/* Diagram stage */}
           <div className="lg:col-span-7">
-            <div className="grid-lines relative flex min-h-[340px] items-center overflow-hidden rounded-3xl border border-line bg-ink-2 p-6 sm:min-h-[380px] sm:p-10">
-              <div aria-hidden className="absolute -left-20 -top-20 h-64 w-64 rounded-full bg-signal/10 blur-3xl" />
+            <div className="relative flex min-h-[340px] items-center overflow-hidden rounded-2xl bg-panel p-6 sm:min-h-[380px] sm:p-10">
               <div className="relative w-full">
                 <Diagram model={c} />
               </div>

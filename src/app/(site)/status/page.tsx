@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { PageHero } from "@/components/ui/PageHero";
 import { Container } from "@/components/ui/Section";
+import { Note } from "@/components/ui/Open";
 import { getStatusReport, type ServiceCheck } from "@/lib/status";
 import { site } from "@/lib/site";
 
@@ -32,8 +33,8 @@ async function StatusBoard() {
   return (
     <>
       <div
-        className={`flex flex-col gap-4 rounded-3xl border p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8 ${
-          worst === "operational" ? "border-[#3ddc84]/30 bg-[#3ddc84]/[0.06]" : "border-signal/40 bg-signal/[0.08]"
+        className={`flex flex-col gap-4 border-t-2 pt-6 sm:flex-row sm:items-center sm:justify-between ${
+          worst === "operational" ? "border-[#3ddc84]" : "border-signal"
         }`}
       >
         <div className="flex items-center gap-4">
@@ -48,15 +49,15 @@ async function StatusBoard() {
         </p>
       </div>
 
-      <ul className="mt-6 divide-y divide-line overflow-hidden rounded-3xl border border-line bg-panel">
+      <ul className="mt-10 divide-y divide-line border-y border-line">
         {report.services.map((s) => {
           const ui = stateUi[s.state];
           return (
-            <li key={s.id} className="grid gap-4 px-6 py-6 sm:grid-cols-[1fr_auto] sm:items-center sm:px-8">
+            <li key={s.id} className="grid gap-4 py-6 transition-colors hover:bg-panel/50 sm:grid-cols-[1fr_auto] sm:items-center">
               <div>
                 <div className="flex flex-wrap items-center gap-3">
                   <p className="wide text-lg font-semibold">{s.name}</p>
-                  <span className="label rounded-full border border-line-2 px-2 py-0.5 text-dim">{s.provider}</span>
+                  <span className="label text-dim">· {s.provider}</span>
                 </div>
                 <p className="mt-1 text-mute">{s.description}</p>
                 <p className="mono mt-2 text-xs text-dim">
@@ -70,9 +71,9 @@ async function StatusBoard() {
                     href={s.providerStatusUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="label inline-flex items-center gap-1 text-dim hover:text-bone"
+                    className="group label inline-flex items-center gap-1 text-dim transition-colors hover:text-bone"
                   >
-                    Provider status <ArrowUpRight className="h-3 w-3" />
+                    <span className="link-u">Provider status</span> <ArrowUpRight className="h-3 w-3 transition-transform group-hover:rotate-45" />
                   </a>
                 )}
                 <span className={`label inline-flex items-center gap-2 ${ui.text}`}>
@@ -91,8 +92,8 @@ async function StatusBoard() {
 function BoardSkeleton() {
   return (
     <div aria-busy className="space-y-6">
-      <div className="h-24 animate-pulse rounded-3xl border border-line bg-panel" />
-      <div className="h-[420px] animate-pulse rounded-3xl border border-line bg-panel" />
+      <div className="h-16 animate-pulse rounded-lg bg-panel" />
+      <div className="h-[420px] animate-pulse rounded-lg bg-panel" />
     </div>
   );
 }
@@ -112,22 +113,22 @@ export default function StatusPage() {
           <Suspense fallback={<BoardSkeleton />}>
             <StatusBoard />
           </Suspense>
-          <div className="mt-10 grid gap-4 text-sm text-mute sm:grid-cols-2">
-            <p className="rounded-2xl border border-line p-5">
+          <div className="mt-12 grid gap-8 text-sm sm:grid-cols-2">
+            <Note>
               Third-party services (Cal.com, Discord, FormSubmit) run on their own infrastructure. If one is
               unreachable, email us at{" "}
               <a href={`mailto:${site.email}`} className="text-bone underline decoration-signal underline-offset-4">
                 {site.email}
               </a>
               .
-            </p>
-            <p className="rounded-2xl border border-line p-5">
+            </Note>
+            <Note>
               Monitoring tools can poll{" "}
               <a href="/api/health" className="mono text-bone underline decoration-signal underline-offset-4">
                 /api/health
               </a>{" "}
               for a machine-readable health response.
-            </p>
+            </Note>
           </div>
         </Container>
       </section>

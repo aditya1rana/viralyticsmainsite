@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Activity, ArrowUpRight, BookOpenText, CalendarClock, Mail } from "lucide-react";
 import { PageHero } from "@/components/ui/PageHero";
 import { Reveal } from "@/components/ui/Reveal";
 import { Accordion } from "@/components/ui/Accordion";
 import { Container, SectionHeading } from "@/components/ui/Section";
+import { RuleItem } from "@/components/ui/Open";
 import { InquiryForm } from "@/components/forms/InquiryForm";
 import { PlatformIcon } from "@/components/brand/PlatformIcon";
 import { site } from "@/lib/site";
@@ -42,35 +42,21 @@ export default function SupportPage() {
       />
       <section className="py-16 sm:py-20">
         <Container>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-            {channels.map((c, i) => {
-              const inner = (
-                <>
+          <div className="grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-5">
+            {channels.map((c, i) => (
+              <Reveal key={c.t} delay={i * 0.04}>
+                <RuleItem href={c.href}>
                   <span className="flex items-center justify-between">
-                    <span className="grid h-10 w-10 place-items-center rounded-xl bg-bone/[0.06] text-signal">
-                      {c.icon ? <c.icon className="h-5 w-5" /> : <PlatformIcon name="discord" className="h-5 w-5 text-bone" />}
+                    <span className="grid h-10 w-10 place-items-center rounded-full bg-bone/[0.06] text-signal transition-all duration-300 group-hover:bg-signal group-hover:text-ink">
+                      {c.icon ? <c.icon className="h-5 w-5" /> : <PlatformIcon name="discord" className="h-5 w-5" />}
                     </span>
-                    <ArrowUpRight className="h-4 w-4 text-dim transition-all group-hover:rotate-45 group-hover:text-bone" />
+                    <ArrowUpRight className="h-4 w-4 text-dim transition-all duration-300 group-hover:rotate-45 group-hover:text-bone" />
                   </span>
-                  <span className="mt-6 block font-medium text-bone">{c.t}</span>
+                  <span className="mt-6 block font-medium text-bone transition-colors group-hover:text-ember">{c.t}</span>
                   <span className="mt-1 block break-all text-sm text-mute">{c.d}</span>
-                </>
-              );
-              const cls = "group block h-full rounded-2xl border border-line bg-panel p-5 transition-colors hover:border-line-2";
-              return (
-                <Reveal key={c.t} delay={i * 0.04}>
-                  {c.ext ? (
-                    <a href={c.href} target={c.href.startsWith("mailto:") ? undefined : "_blank"} rel="noopener noreferrer" className={cls}>
-                      {inner}
-                    </a>
-                  ) : (
-                    <Link href={c.href} className={cls}>
-                      {inner}
-                    </Link>
-                  )}
-                </Reveal>
-              );
-            })}
+                </RuleItem>
+              </Reveal>
+            ))}
           </div>
 
           <div className="mt-20 grid gap-12 lg:grid-cols-12">

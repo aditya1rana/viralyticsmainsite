@@ -89,14 +89,19 @@ export default function AboutPage() {
       <section className="py-24 sm:py-32">
         <Container>
           <SectionHeading tc="03" eyebrow="Our approach" title="How we think about distribution." />
-          <div className="mt-14 grid gap-4 sm:grid-cols-2">
+          <div className="mt-16 grid gap-x-14 gap-y-14 sm:grid-cols-2">
             {principles.map((p, i) => (
-              <Reveal key={p.t} delay={(i % 2) * 0.08}>
-                <div className="h-full rounded-3xl border border-line bg-panel p-8">
-                  <p className="display text-[2.4rem] leading-none text-transparent [-webkit-text-stroke:1.2px_var(--signal)]">{String(i + 1).padStart(2, "0")}</p>
-                  <h3 className="wide mt-8 text-2xl font-bold tracking-[-0.02em]">{p.t}</h3>
-                  <p className="mt-3 text-pretty leading-relaxed text-mute">{p.d}</p>
-                </div>
+              <Reveal key={p.t} delay={(i % 2) * 0.08} className="group relative pt-8">
+                <span aria-hidden className="absolute inset-x-0 top-0 h-px bg-line-2" />
+                <span
+                  aria-hidden
+                  className="absolute inset-x-0 top-0 h-px origin-left scale-x-0 bg-signal transition-transform duration-700 ease-[var(--ease-out-expo)] group-hover:scale-x-100"
+                />
+                <p className="display text-[2.4rem] leading-none text-transparent transition-colors duration-300 [-webkit-text-stroke:1.2px_var(--signal)] group-hover:text-signal">
+                  {String(i + 1).padStart(2, "0")}
+                </p>
+                <h3 className="wide mt-7 text-2xl font-bold tracking-[-0.02em]">{p.t}</h3>
+                <p className="mt-3 max-w-lg text-pretty leading-relaxed text-mute">{p.d}</p>
               </Reveal>
             ))}
           </div>
@@ -148,19 +153,21 @@ export default function AboutPage() {
             title="The people behind Viralytics."
             intro="Viralytics was founded by Aditya and Parampreet around one idea: make large-scale short-form content distribution accessible and effective."
           />
-          <div className="mt-14 grid gap-4 sm:grid-cols-2">
+          <div className="mt-16 grid gap-x-14 gap-y-10 sm:grid-cols-2">
             {site.founders.map((name, i) => (
-              <Reveal key={name} delay={i * 0.08}>
-                <div className="group relative overflow-hidden rounded-3xl border border-line bg-panel p-8 sm:p-10">
-                  <div aria-hidden className="absolute -right-10 -top-10 h-48 w-48 rounded-full bg-signal/10 blur-3xl transition-colors group-hover:bg-signal/20" />
-                  <div className="relative flex items-center gap-5">
-                    <span className="display grid h-20 w-20 place-items-center rounded-2xl bg-signal text-4xl text-ink">
-                      {name[0]}
-                    </span>
-                    <div>
-                      <p className="display text-3xl">{name}</p>
-                      <p className="label mt-2 text-mute">Co-founder, Viralytics</p>
-                    </div>
+              <Reveal key={name} delay={i * 0.08} className="group relative pt-8">
+                <span aria-hidden className="absolute inset-x-0 top-0 h-px bg-line-2" />
+                <span
+                  aria-hidden
+                  className="absolute inset-x-0 top-0 h-px origin-left scale-x-0 bg-signal transition-transform duration-700 ease-[var(--ease-out-expo)] group-hover:scale-x-100"
+                />
+                <div className="flex items-center gap-6">
+                  <span className="display grid h-20 w-20 shrink-0 place-items-center rounded-full bg-signal text-4xl text-ink transition-transform duration-500 ease-[var(--ease-out-expo)] group-hover:scale-105 group-hover:-rotate-6">
+                    {name[0]}
+                  </span>
+                  <div>
+                    <p className="display text-[clamp(2rem,3.4vw,2.8rem)] leading-none">{name}</p>
+                    <p className="label mt-3 text-mute">Co-founder, Viralytics</p>
                   </div>
                 </div>
               </Reveal>

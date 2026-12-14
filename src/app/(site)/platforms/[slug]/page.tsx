@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowRight } from "lucide-react";
 import { PageHero } from "@/components/ui/PageHero";
 import { Button } from "@/components/ui/Button";
 import { Reveal } from "@/components/ui/Reveal";
 import { Container, SectionHeading } from "@/components/ui/Section";
 import { FinalCTA } from "@/components/home/Sections";
-import { ReelDeck } from "@/components/reels/ReelDeck";
+import { PortfolioGrid } from "@/components/reels/PortfolioGrid";
+import { ArrowLink } from "@/components/ui/Open";
 import { getPlatform, platforms } from "@/content/platforms";
 import { reels as allReels } from "@/content/reels";
 import { site } from "@/lib/site";
@@ -30,7 +29,11 @@ export default async function PlatformPage({ params }: PageProps<"/platforms/[sl
   const { slug } = await params;
   const p = getPlatform(slug);
   if (!p) notFound();
-  const reels = allReels.filter((r) => r.platform === p.reelPlatform);
+  // The platform's own clips first, then the rest of the network's (each keeps its real platform badge).
+  const showcase = [
+    ...allReels.filter((r) => r.platform === p.reelPlatform),
+    ...allReels.filter((r) => r.platform !== p.reelPlatform),
+  ].slice(0, 3);
   const idx = platforms.findIndex((x) => x.slug === p.slug);
   const next = platforms[(idx + 1) % platforms.length];
 
@@ -49,6 +52,7 @@ export default async function PlatformPage({ params }: PageProps<"/platforms/[sl
             Plan a {p.name} campaign
           </Button>
         }
+        aside={<PortfolioGrid reels={showcase} columns="grid-cols-3" label="icon" sizes="(min-width: 1024px) 170px, 30vw" />}
       />
 
       <section className="py-20 sm:py-28">
@@ -66,27 +70,13 @@ export default async function PlatformPage({ params }: PageProps<"/platforms/[sl
         </Container>
       </section>
 
-      {reels.length > 0 && (
-        <section className="overflow-hidden border-t border-line py-20 sm:py-28">
-          <Container>
-            <SectionHeading tc="02" eyebrow="From the network" title={`Real posts on ${p.name}.`} />
-            <div className="mt-12">
-              <ReelDeck reels={reels} />
-            </div>
-          </Container>
-        </section>
-      )}
-
       <section className="border-t border-line py-14">
         <Container>
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <Link href="/platforms" className="inline-flex items-center gap-2 text-mute hover:text-bone">
-              <ArrowLeft className="h-4 w-4" /> All platforms
-            </Link>
-            <Link href={`/platforms/${next.slug}`} className="group inline-flex items-center gap-2 text-bone hover:text-ember">
-              Next: {next.name}
-              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-            </Link>
+            <ArrowLink href="/platforms" tone="mute">
+              All platforms
+            </ArrowLink>
+            <ArrowLink href={`/platforms/${next.slug}`}>Next: {next.name}</ArrowLink>
           </div>
         </Container>
       </section>

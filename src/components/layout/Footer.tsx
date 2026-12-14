@@ -6,27 +6,10 @@ import { DiscordLive } from "@/components/DiscordLive";
 import { Container } from "@/components/ui/Section";
 import { footerNav, site } from "@/lib/site";
 
-const strip = ["Instagram Reels", "TikTok", "YouTube Shorts", "Reposting", "Creative clipping", "End-to-end", "1,000+ clippers"];
 
 export function Footer() {
   return (
     <footer className="relative mt-auto border-t border-line bg-ink-2">
-      {/* Film-strip marquee */}
-      <div className="overflow-hidden border-b border-line py-4" aria-hidden>
-        <div className="marquee-track" style={{ ["--speed" as string]: "55s" }}>
-          {[0, 1].map((k) => (
-            <div key={k} className="flex shrink-0 items-center">
-              {strip.map((s) => (
-                <span key={s + k} className="display flex items-center gap-8 px-8 text-[1.6rem] text-bone/15">
-                  {s}
-                  <span className="h-2 w-2 rounded-full bg-signal/60" />
-                </span>
-              ))}
-            </div>
-          ))}
-        </div>
-      </div>
-
       <Container className="py-16 lg:py-20">
         <div className="grid gap-14 lg:grid-cols-12">
           <div className="lg:col-span-4">
@@ -43,15 +26,15 @@ export function Footer() {
                 href={site.bookingUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group inline-flex w-fit items-center gap-2 text-bone hover:text-ember"
+                className="group inline-flex w-fit items-center gap-2 text-bone transition-colors hover:text-ember"
               >
-                Book a strategy call
+                <span className="link-u">Book a strategy call</span>
                 <ArrowUpRight className="h-4 w-4 transition-transform group-hover:rotate-45" />
               </a>
-              <a href={`mailto:${site.email}`} className="w-fit text-mute hover:text-bone">
+              <a href={`mailto:${site.email}`} className="link-u w-fit text-mute hover:text-bone">
                 {site.email}
               </a>
-              <a href={site.url} className="w-fit text-mute hover:text-bone">
+              <a href={site.url} className="link-u w-fit text-mute hover:text-bone">
                 {site.url.replace("https://", "")}
               </a>
             </div>
@@ -69,12 +52,12 @@ export function Footer() {
                           href={item.href}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-[0.95rem] text-mute transition-colors hover:text-bone"
+                          className="link-u text-[0.95rem] text-mute hover:text-bone"
                         >
                           {item.label}
                         </a>
                       ) : (
-                        <Link href={item.href} className="text-[0.95rem] text-mute transition-colors hover:text-bone">
+                        <Link href={item.href} className="link-u text-[0.95rem] text-mute hover:text-bone">
                           {item.label}
                         </Link>
                       )}
@@ -86,9 +69,9 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="mt-16 flex flex-col gap-6 rounded-2xl border border-line bg-panel p-6 sm:flex-row sm:items-center sm:justify-between">
+        <div className="group mt-16 flex flex-col gap-6 border-t border-line pt-8 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-4">
-            <span className="grid h-11 w-11 place-items-center rounded-xl bg-[#5865F2] text-white">
+            <span className="grid h-11 w-11 place-items-center rounded-full bg-[#5865F2] text-white transition-transform duration-500 ease-[var(--ease-out-expo)] group-hover:-rotate-12">
               <PlatformIcon name="discord" className="h-5 w-5" />
             </span>
             <div>
@@ -102,9 +85,10 @@ export function Footer() {
             href={site.discordUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-line-2 px-5 text-[0.95rem] text-bone transition-colors hover:border-bone/40"
+            data-magnetic
+            className="group/btn inline-flex h-11 items-center justify-center gap-2 rounded-full border border-line-2 px-5 text-[0.95rem] text-bone transition-[border-color,background,translate,transform] duration-300 hover:border-[#5865F2] hover:bg-[#5865F2] active:scale-[0.96]"
           >
-            Join the Discord <ArrowUpRight className="h-4 w-4" />
+            Join the Discord <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover/btn:rotate-45" />
           </a>
         </div>
 

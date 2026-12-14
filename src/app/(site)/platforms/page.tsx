@@ -29,9 +29,13 @@ export default function PlatformsIndex() {
           <ul className="border-t border-line-2">
             {platforms.map((p, i) => (
               <Reveal as="li" key={p.slug} delay={i * 0.05} className="border-b border-line">
-                <Link href={`/platforms/${p.slug}`} className="group grid items-center gap-6 py-10 sm:grid-cols-[64px_1fr_1fr_32px]">
-                  <PlatformIcon name={p.icon} className="h-9 w-9 text-bone transition-colors group-hover:text-signal" />
-                  <span className="display text-[clamp(1.8rem,3.4vw,3rem)]">{p.name}</span>
+                <Link href={`/platforms/${p.slug}`} className="group relative isolate grid items-center gap-6 py-10 sm:grid-cols-[64px_1fr_1fr_32px]">
+                  <span
+                    aria-hidden
+                    className="absolute inset-y-0 -left-4 -right-4 -z-10 origin-left scale-x-0 rounded-xl bg-panel transition-transform duration-500 ease-[var(--ease-out-expo)] group-hover:scale-x-100 sm:-left-6 sm:-right-6"
+                  />
+                  <PlatformIcon name={p.icon} className="h-9 w-9 text-bone transition-[color,scale] duration-500 group-hover:scale-110 group-hover:text-signal" />
+                  <span className="display text-[clamp(1.8rem,3.4vw,3rem)] transition-transform duration-500 ease-[var(--ease-out-expo)] group-hover:translate-x-2">{p.name}</span>
                   <span className="text-pretty text-mute">
                     {p.short}
                     {!p.primary && <span className="mt-1 block text-sm text-dim">Available on request</span>}

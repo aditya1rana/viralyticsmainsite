@@ -1,9 +1,8 @@
-import Link from "next/link";
-import { ArrowRight } from "lucide-react";
 import type { CSSProperties } from "react";
-import { ClipTile } from "@/components/visual/ClipTile";
+import { ClipPoster } from "@/components/reels/ClipPoster";
 import { LiveClipperCount } from "@/components/DiscordLive";
 import { Button } from "@/components/ui/Button";
+import { ArrowLink } from "@/components/ui/Open";
 import { Counter } from "@/components/ui/Counter";
 import { StaggerWords, Reveal } from "@/components/ui/Reveal";
 import { site } from "@/lib/site";
@@ -43,7 +42,6 @@ export function Hero() {
     <section className="relative isolate flex min-h-[100svh] flex-col overflow-hidden pt-[68px]">
       {/* Layered cinematic background */}
       <div aria-hidden className="absolute inset-0 -z-20 bg-ink" />
-      <div aria-hidden className="grid-lines absolute inset-0 -z-20 opacity-40 [mask-image:radial-gradient(ellipse_at_center,black_20%,transparent_75%)]" />
       <div
         aria-hidden
         className="absolute left-1/2 top-[42%] -z-10 h-[70vmin] w-[110vmin] -translate-x-1/2 -translate-y-1/2 rounded-full bg-signal/[0.13] blur-[120px]"
@@ -52,8 +50,8 @@ export function Hero() {
       {/* Frames flying toward the viewer */}
       <Tunnel>
         {FRAMES.map((f) => (
-          <div key={f.i} className="tunnel-frame" style={{ ...f.style, fontSize: "calc(var(--w) / 6.2)" }}>
-            <ClipTile seed={f.i} />
+          <div key={f.i} className="tunnel-frame" style={f.style}>
+            <ClipPoster reel={reels[f.i % reels.length]} sizes="160px" eager />
           </div>
         ))}
       </Tunnel>
@@ -67,7 +65,7 @@ export function Hero() {
 
       <div className="mx-auto grid w-full max-w-[1320px] flex-1 items-center gap-14 px-4 py-14 sm:px-6 lg:grid-cols-12 lg:gap-10 lg:px-10 lg:py-10">
         <div className="lg:col-span-7">
-          <Reveal y={10}>
+          <Reveal y={10} load>
             <p className="eyebrow flex items-center gap-3 text-mute">
               <span aria-hidden className="h-[2px] w-5 bg-signal" />
               Short-form clipping &amp; creator-powered distribution
@@ -75,18 +73,18 @@ export function Hero() {
           </Reveal>
 
           <h1 className="display mt-7 text-[clamp(3rem,6.2vw,5.4rem)] leading-[0.9]">
-            <StaggerWords text="Your content." className="block" />
-            <StaggerWords text="Everywhere." className="block text-signal" delay={0.18} />
+            <StaggerWords text="Your content." className="block" load />
+            <StaggerWords text="Everywhere." className="block text-signal" delay={0.18} load />
           </h1>
 
-          <Reveal delay={0.45} className="mt-8 max-w-xl">
+          <Reveal delay={0.45} className="mt-8 max-w-xl" load>
             <p className="text-pretty text-[1.075rem] leading-relaxed text-mute sm:text-xl">
               Viralytics helps brands, creators and businesses scale their reach through short-form clipping and
               creator-powered distribution across Instagram, TikTok and YouTube.
             </p>
           </Reveal>
 
-          <Reveal delay={0.55} className="mt-10 flex flex-col gap-3 sm:flex-row">
+          <Reveal delay={0.55} className="mt-10 flex flex-col gap-3 sm:flex-row" load>
             <Button href={site.bookingUrl} size="lg" className="w-full sm:w-auto">
               Book a strategy call
             </Button>
@@ -94,15 +92,14 @@ export function Hero() {
               Send an inquiry
             </Button>
           </Reveal>
-          <Reveal delay={0.6} className="mt-5">
-            <Link href="/services" className="group inline-flex items-center gap-2 text-[0.95rem] text-mute hover:text-bone">
+          <Reveal delay={0.6} className="mt-5" load>
+            <ArrowLink href="/services" tone="mute" className="text-[0.95rem] font-normal">
               or explore our services
-              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-            </Link>
+            </ArrowLink>
           </Reveal>
 
-          <Reveal delay={0.7} y={0} className="mt-12">
-            <dl className="grid max-w-2xl grid-cols-2 overflow-hidden rounded-2xl border border-line bg-ink/85 sm:grid-cols-4">
+          <Reveal delay={0.7} y={0} className="mt-12" load>
+            <dl className="grid max-w-2xl grid-cols-2 gap-y-5 border-t border-line pt-5 sm:grid-cols-4">
               {[
                 { k: "Clippers", v: <LiveClipperCount />, live: true },
                 { k: "Posts published", v: <Counter to={site.postsPublished} suffix="+" /> },
@@ -111,7 +108,7 @@ export function Hero() {
               ].map((x, i) => (
                 <div
                   key={x.k}
-                  className={`px-4 py-4 sm:px-5 ${i % 2 ? "border-l border-line" : ""} ${i >= 2 ? "border-t border-line sm:border-t-0" : ""} ${i === 2 ? "sm:border-l" : ""}`}
+                  className={`pr-4 ${i % 2 ? "border-l border-line pl-5" : ""} ${i === 2 ? "sm:border-l sm:border-line sm:pl-5" : ""}`}
                 >
                   <dt className="label flex items-center gap-1.5 text-dim">
                     {x.live && <span className="rec-dot green !h-1.5 !w-1.5" aria-hidden />}
@@ -124,7 +121,7 @@ export function Hero() {
           </Reveal>
         </div>
 
-        <Reveal delay={0.35} y={40} className="lg:col-span-5">
+        <Reveal delay={0.35} y={40} className="lg:col-span-5" load>
           <Parallax>
             <ReelDeck reels={reels} />
           </Parallax>

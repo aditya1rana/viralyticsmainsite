@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 import { PageHero } from "@/components/ui/PageHero";
+import { ArrowLink } from "@/components/ui/Open";
+import { HoverClip } from "@/components/reels/HoverClip";
+import { reels } from "@/content/reels";
 import { Reveal } from "@/components/ui/Reveal";
 import { Container } from "@/components/ui/Section";
 import { FinalCTA } from "@/components/home/Sections";
@@ -32,11 +33,14 @@ export default async function CaseStudyPage({ params }: PageProps<"/case-studies
   const s = getCaseStudy(slug);
   if (!s) notFound();
 
+  const reel = s.reel ? reels.find((r) => r.id === s.reel) : undefined;
   const facts: { label: string; value?: string }[] = [
     { label: "Client", value: s.client },
     { label: "Category", value: s.category },
     { label: "Platforms", value: s.platforms.join(", ") },
-    { label: "Videos", value: s.videos ? `${s.videos} tracked` : undefined },
+    { label: "Clips", value: s.videos ? String(s.videos) : undefined },
+    { label: "Period", value: s.period },
+    { label: "Figures as of", value: s.asOf },
   ];
 
   return (
@@ -50,29 +54,43 @@ export default async function CaseStudyPage({ params }: PageProps<"/case-studies
           { label: "Case studies", href: "/case-studies" },
           { label: s.client, href: `/case-studies/${s.slug}` },
         ]}
+        aside={
+          reel ? (
+            <div className="mx-auto w-full max-w-[300px]">
+              <HoverClip reel={reel} autoPlay sizes="300px" />
+            </div>
+          ) : undefined
+        }
       />
 
       <section className="py-20 sm:py-28">
         <Container>
-          <div className="grid gap-px overflow-hidden rounded-3xl border border-line bg-line sm:grid-cols-2">
+          <div className="grid border-t border-line-2 sm:grid-cols-2 [&>*]:min-w-0">
             {s.metrics.map((m, i) => (
-              <Reveal key={m.label} delay={i * 0.08} className="bg-panel">
-                <div className="relative overflow-hidden p-8 sm:p-12">
-                  {i === 0 && <div aria-hidden className="absolute -left-10 -top-10 h-56 w-56 rounded-full bg-signal/20 blur-[80px]" />}
-                  <p className="display relative text-[clamp(4rem,11vw,8.5rem)] leading-[0.85]">{m.value}</p>
-                  <p className="label relative mt-5 text-mute">{m.label}</p>
-                </div>
+              <Reveal
+                key={m.label}
+                delay={i * 0.08}
+                className={`group border-b border-line py-10 sm:py-12 ${i % 2 ? "sm:border-l sm:pl-10" : "sm:pr-10"}`}
+              >
+                <p
+                  className={`display whitespace-nowrap leading-[0.85] transition-colors duration-300 ${i === 0 ? "text-signal" : "group-hover:text-signal"}`}
+                  // Long figures (5,090,426) get a smaller size so they always fit their column, on a phone too.
+                  style={{ fontSize: `clamp(2.4rem, ${Math.min(11, 60 / m.value.length).toFixed(2)}vw, 8.5rem)` }}
+                >
+                  {m.value}
+                </p>
+                <p className="label mt-5 text-mute">{m.label}</p>
               </Reveal>
             ))}
           </div>
 
           <div className="mt-16 grid gap-12 lg:grid-cols-12">
             <Reveal className="lg:col-span-4">
-              <dl className="divide-y divide-line rounded-3xl border border-line bg-panel">
+              <dl className="divide-y divide-line border-y border-line">
                 {facts
                   .filter((f) => f.value)
                   .map((f) => (
-                    <div key={f.label} className="flex items-center justify-between gap-6 px-6 py-4">
+                    <div key={f.label} className="flex items-center justify-between gap-6 py-4">
                       <dt className="label text-dim">{f.label}</dt>
                       <dd className="text-right text-bone">{f.value}</dd>
                     </div>
@@ -101,8 +119,8 @@ export default async function CaseStudyPage({ params }: PageProps<"/case-studies
                 ))}
               </ul>
               <p>
-                Figures reflect views tracked across the campaign&apos;s published videos on{" "}
-                {s.platforms.join(", ")}.
+                Figures cover the campaign&apos;s clips on {s.platforms.join(", ")}
+                {s.asOf ? `, as of ${s.asOf}. The campaign is still running, so they keep growing.` : "."}
               </p>
             </Reveal>
           </div>
@@ -112,8 +130,14 @@ export default async function CaseStudyPage({ params }: PageProps<"/case-studies
               <h2 className="label text-dim">Performance screenshots</h2>
               <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {s.screenshots.map((img) => (
-                  <div key={img.src} className="relative aspect-[9/16] overflow-hidden rounded-2xl border border-line">
-                    <Image src={img.src} alt={img.alt} fill sizes="(min-width:1024px) 33vw, 50vw" className="object-cover" />
+                  <div key={img.src} className="group relative aspect-[9/16] overflow-hidden rounded-xl bg-panel">
+                    <Image
+                      src={img.src}
+                      alt={img.alt}
+                      fill
+                      sizes="(min-width:1024px) 33vw, 50vw"
+                      className="object-cover transition-transform duration-700 ease-[var(--ease-out-expo)] group-hover:scale-[1.03]"
+                    />
                   </div>
                 ))}
               </div>
@@ -121,9 +145,9 @@ export default async function CaseStudyPage({ params }: PageProps<"/case-studies
           )}
 
           <div className="mt-16 border-t border-line pt-8">
-            <Link href="/case-studies" className="inline-flex items-center gap-2 text-mute hover:text-bone">
-              <ArrowLeft className="h-4 w-4" /> All case studies
-            </Link>
+            <ArrowLink href="/case-studies" tone="mute">
+              All case studies
+            </ArrowLink>
           </div>
         </Container>
       </section>

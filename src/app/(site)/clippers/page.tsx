@@ -6,7 +6,9 @@ import { Accordion } from "@/components/ui/Accordion";
 import { Container, SectionHeading } from "@/components/ui/Section";
 import { PlatformIcon } from "@/components/brand/PlatformIcon";
 import { DiscordLive } from "@/components/DiscordLive";
-import { ClipTile } from "@/components/visual/ClipTile";
+import { PortfolioGrid } from "@/components/reels/PortfolioGrid";
+import { reels } from "@/content/reels";
+import { ArrowUpRight } from "lucide-react";
 import { site } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -70,26 +72,27 @@ export default function ClippersPage() {
           </>
         }
         aside={
-          <div className="relative rounded-3xl border border-line bg-panel p-6">
-            <div className="flex items-center justify-between">
+          <div className="relative">
+            <a
+              href={site.discordUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group flex items-center justify-between gap-4 border-b border-line-2 pb-5"
+            >
               <span className="flex items-center gap-3">
-                <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#5865F2] text-white">
+                <span className="grid h-11 w-11 place-items-center rounded-full bg-[#5865F2] text-white transition-transform duration-500 ease-[var(--ease-out-expo)] group-hover:-rotate-12 group-hover:scale-110">
                   <PlatformIcon name="discord" className="h-5 w-5" />
                 </span>
-                <span className="font-medium">Viralytics Discord</span>
+                <span>
+                  <span className="link-u block font-medium text-bone">Viralytics Discord</span>
+                  <span className="mt-1 block text-sm text-mute">
+                    <DiscordLive variant="inline" />
+                  </span>
+                </span>
               </span>
-              <span className="label text-dim">Live</span>
-            </div>
-            <p className="mt-5 text-mute">
-              <DiscordLive variant="inline" />
-            </p>
-            <div className="mt-6 grid grid-cols-3 gap-3">
-              {[1, 4, 0].map((s) => (
-                <div key={s} className="aspect-[9/16] text-[13px]">
-                  <ClipTile seed={s} />
-                </div>
-              ))}
-            </div>
+              <ArrowUpRight className="h-5 w-5 shrink-0 text-dim transition-all duration-300 group-hover:rotate-45 group-hover:text-signal" />
+            </a>
+            <PortfolioGrid reels={reels.slice(0, 3)} columns="grid-cols-3" label="icon" sizes="(min-width: 1024px) 160px, 30vw" className="mt-6" />
           </div>
         }
       />
@@ -97,19 +100,23 @@ export default function ClippersPage() {
       <section className="py-20 sm:py-28">
         <Container>
           <SectionHeading tc="01" eyebrow="How it works" title="Four steps from brief to payout." />
-          <div className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <ol className="mt-16 grid gap-x-10 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
             {steps.map((s, i) => (
-              <Reveal key={s.t} delay={i * 0.07}>
-                <div className="h-full rounded-3xl border border-line bg-panel p-7">
-                  <div className="flex items-center justify-between">
-                    <p className="display text-[2.4rem] leading-none text-transparent [-webkit-text-stroke:1.2px_var(--signal)]">{String(i + 1).padStart(2, "0")}</p>
-                                      </div>
-                  <h3 className="wide mt-10 text-xl font-bold">{s.t}</h3>
-                  <p className="mt-3 text-pretty text-mute">{s.d}</p>
-                </div>
+              <Reveal as="li" key={s.t} delay={i * 0.07} className="group relative pt-9">
+                <span aria-hidden className="absolute inset-x-0 top-0 h-px bg-line-2" />
+                <span
+                  aria-hidden
+                  className="absolute inset-x-0 top-0 h-px origin-left scale-x-0 bg-signal transition-transform duration-700 ease-[var(--ease-out-expo)] group-hover:scale-x-100"
+                />
+                <span aria-hidden className="absolute -top-[6px] left-0 h-[13px] w-[13px] rounded-full border-2 border-signal bg-ink transition-colors duration-300 group-hover:bg-signal" />
+                <p className="display text-[2.4rem] leading-none text-transparent transition-colors duration-300 [-webkit-text-stroke:1.2px_var(--signal)] group-hover:text-signal">
+                  {String(i + 1).padStart(2, "0")}
+                </p>
+                <h3 className="wide mt-7 text-xl font-bold">{s.t}</h3>
+                <p className="mt-3 text-pretty text-mute">{s.d}</p>
               </Reveal>
             ))}
-          </div>
+          </ol>
         </Container>
       </section>
 
@@ -125,11 +132,11 @@ export default function ClippersPage() {
               />
             </div>
             <Reveal delay={0.1} className="lg:col-span-6 lg:col-start-7">
-              <ul className="divide-y divide-line rounded-3xl border border-line bg-panel">
+              <ul className="border-t border-line-2">
                 {rules.map((r, i) => (
-                  <li key={r} className="flex gap-5 px-6 py-5">
-                    <span className="label mt-1 text-signal">0{i + 1}</span>
-                    <span className="text-bone/90">{r}</span>
+                  <li key={r} className="group flex gap-5 border-b border-line py-5 transition-colors hover:text-bone">
+                    <span className="label mt-1 text-signal transition-transform duration-300 group-hover:translate-x-0.5">0{i + 1}</span>
+                    <span className="text-bone/90 transition-transform duration-500 ease-[var(--ease-out-expo)] group-hover:translate-x-1">{r}</span>
                   </li>
                 ))}
               </ul>

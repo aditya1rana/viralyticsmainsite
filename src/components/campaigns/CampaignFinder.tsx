@@ -52,16 +52,16 @@ export function CampaignFinder() {
   }
 
   return (
-    <div className="overflow-hidden rounded-3xl border border-line bg-panel">
-      <div className="flex items-center justify-between border-b border-line px-6 py-4">
+    <div>
+      <div className="flex items-center justify-between border-b border-line-2 pb-4">
         <span className="label text-mute">Campaign finder</span>
         <div className="flex items-center gap-1.5" aria-hidden>
           {questions.map((_, i) => (
-            <span key={i} className={`h-1.5 w-8 rounded-full transition-colors ${i < step ? "bg-signal" : "bg-bone/10"}`} />
+            <span key={i} className={`h-1.5 w-8 rounded-full transition-colors duration-500 ${i < step ? "bg-signal" : "bg-bone/10"}`} />
           ))}
         </div>
       </div>
-      <div className="relative min-h-[340px] p-6 sm:p-10" aria-live="polite">
+      <div className="relative min-h-[340px] pt-8 sm:pt-10" aria-live="polite">
         <AnimatePresence mode="wait">
           {!done ? (
             <motion.div
@@ -75,16 +75,22 @@ export function CampaignFinder() {
                 Question {step + 1} of {questions.length}
               </p>
               <h3 className="display mt-4 text-[clamp(1.6rem,3vw,2.4rem)]">{questions[step].q}</h3>
-              <div className="mt-8 grid gap-3">
+              <div className="mt-8 border-t border-line">
                 {questions[step].options.map((o, i) => (
                   <button
                     key={o.label}
                     type="button"
                     onClick={() => setAnswers([...answers, i])}
-                    className="group flex items-center justify-between rounded-2xl border border-line-2 bg-ink/60 px-5 py-4 text-left text-bone transition-colors hover:border-signal/60 hover:bg-ink"
+                    className="group relative isolate flex w-full items-center justify-between gap-6 border-b border-line py-5 text-left text-lg text-bone"
                   >
-                    {o.label}
-                    <ArrowRight className="h-4 w-4 text-dim transition-all group-hover:translate-x-1 group-hover:text-signal" />
+                    <span
+                      aria-hidden
+                      className="absolute inset-y-0 -left-4 -right-4 -z-10 origin-left scale-x-0 rounded-xl bg-ink-2 transition-transform duration-500 ease-[var(--ease-out-expo)] group-hover:scale-x-100"
+                    />
+                    <span className="transition-transform duration-500 ease-[var(--ease-out-expo)] group-hover:translate-x-1.5">{o.label}</span>
+                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-dim transition-all duration-300 group-hover:bg-signal group-hover:text-ink">
+                      <ArrowRight className="h-4 w-4" />
+                    </span>
                   </button>
                 ))}
               </div>
@@ -114,13 +120,14 @@ export function CampaignFinder() {
                     href={site.bookingUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex h-11 items-center justify-center rounded-full bg-signal px-5 font-medium text-ink hover:bg-ember"
+                    data-magnetic
+                    className="inline-flex h-11 items-center justify-center rounded-full bg-signal px-5 font-medium text-ink transition-[background,translate,transform] duration-300 hover:bg-ember active:scale-[0.96]"
                   >
                     Talk it through on a call
                   </a>
                   <Link
                     href={`/campaigns/${result.slug}`}
-                    className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-line-2 px-5 text-bone hover:border-bone/40"
+                    className="group inline-flex h-11 items-center justify-center gap-2 rounded-full border border-line-2 px-5 text-bone transition-[border-color,transform] hover:border-bone/40 active:scale-[0.96]"
                   >
                     Read about {result.short.toLowerCase()} <ArrowRight className="h-4 w-4" />
                   </Link>

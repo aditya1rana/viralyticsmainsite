@@ -3,6 +3,7 @@ import { ArrowUpRight, CalendarClock, Mail } from "lucide-react";
 import { PageHero } from "@/components/ui/PageHero";
 import { Reveal } from "@/components/ui/Reveal";
 import { Container } from "@/components/ui/Section";
+import { RowLink } from "@/components/ui/Open";
 import { InquiryForm } from "@/components/forms/InquiryForm";
 import { PlatformIcon } from "@/components/brand/PlatformIcon";
 import { DiscordLive } from "@/components/DiscordLive";
@@ -28,14 +29,14 @@ export default function ContactPage() {
 
       <section className="py-16 sm:py-24">
         <Container>
-          <div className="grid gap-6 lg:grid-cols-12">
-            <div className="space-y-4 lg:col-span-5">
+          <div className="grid gap-14 lg:grid-cols-12 lg:gap-12">
+            <div className="space-y-6 lg:col-span-5">
               <Reveal>
                 <a
                   href={site.bookingUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group relative block overflow-hidden rounded-3xl bg-signal p-8 text-ink sm:p-10"
+                  className="group relative block overflow-hidden rounded-[28px] bg-signal p-8 text-ink transition-transform duration-500 ease-[var(--ease-out-expo)] hover:-translate-y-1 active:scale-[0.99] sm:p-10"
                 >
                   <div aria-hidden className="absolute -bottom-20 -right-16 h-64 w-64 rounded-full bg-flare/70 blur-3xl" />
                   <div className="relative flex items-center justify-between">
@@ -51,33 +52,21 @@ export default function ContactPage() {
                 </a>
               </Reveal>
 
-              <Reveal delay={0.06}>
-                <a
-                  href={`mailto:${site.email}`}
-                  className="group flex items-center justify-between gap-4 rounded-3xl border border-line bg-panel p-6 transition-colors hover:border-line-2"
-                >
+              <Reveal delay={0.06} className="border-t border-line pt-2">
+                <RowLink href={`mailto:${site.email}`}>
                   <span className="flex items-center gap-4">
-                    <span className="grid h-11 w-11 place-items-center rounded-xl bg-bone/[0.06] text-bone">
+                    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-bone/[0.06] text-bone transition-colors group-hover:bg-signal group-hover:text-ink">
                       <Mail className="h-5 w-5" />
                     </span>
-                    <span>
+                    <span className="min-w-0">
                       <span className="block font-medium text-bone">Email</span>
                       <span className="block break-all text-sm text-mute">{site.email}</span>
                     </span>
                   </span>
-                  <ArrowUpRight className="h-5 w-5 shrink-0 text-dim group-hover:text-bone" />
-                </a>
-              </Reveal>
-
-              <Reveal delay={0.1}>
-                <a
-                  href={site.discordUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group flex items-center justify-between gap-4 rounded-3xl border border-line bg-panel p-6 transition-colors hover:border-line-2"
-                >
+                </RowLink>
+                <RowLink href={site.discordUrl}>
                   <span className="flex items-center gap-4">
-                    <span className="grid h-11 w-11 place-items-center rounded-xl bg-[#5865F2] text-white">
+                    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#5865F2] text-white transition-transform duration-500 ease-[var(--ease-out-expo)] group-hover:-rotate-12">
                       <PlatformIcon name="discord" className="h-5 w-5" />
                     </span>
                     <span>
@@ -87,26 +76,26 @@ export default function ContactPage() {
                       </span>
                     </span>
                   </span>
-                  <ArrowUpRight className="h-5 w-5 shrink-0 text-dim group-hover:text-bone" />
-                </a>
+                </RowLink>
               </Reveal>
 
-              <Reveal delay={0.14}>
-                <div className="rounded-3xl border border-line p-6">
-                  <p className="label text-dim">What happens next</p>
-                  <ol className="mt-5 space-y-4">
-                    {[
-                      "We read your message or review your booking.",
-                      "We look at the content you've shared.",
-                      "You get a recommended campaign structure and next steps.",
-                    ].map((s, i) => (
-                      <li key={s} className="flex gap-4 text-[0.95rem] text-bone/90">
-                        <span className="label mt-0.5 text-signal">0{i + 1}</span>
-                        {s}
-                      </li>
-                    ))}
-                  </ol>
-                </div>
+              <Reveal delay={0.14} className="pt-6">
+                <p className="eyebrow flex items-center gap-3 text-mute">
+                  <span aria-hidden className="h-[2px] w-5 bg-signal" />
+                  What happens next
+                </p>
+                <ol className="mt-5 border-t border-line">
+                  {[
+                    "We read your message or review your booking.",
+                    "We look at the content you've shared.",
+                    "You get a recommended campaign structure and next steps.",
+                  ].map((s, i) => (
+                    <li key={s} className="flex gap-4 border-b border-line py-3.5 text-[0.95rem] text-bone/90">
+                      <span className="label mt-0.5 text-signal">0{i + 1}</span>
+                      {s}
+                    </li>
+                  ))}
+                </ol>
               </Reveal>
             </div>
 

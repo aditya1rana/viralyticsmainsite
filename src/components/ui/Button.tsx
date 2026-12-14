@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 type Variant = "primary" | "ghost" | "light";
 
 const base =
-  "group relative inline-flex items-center justify-center gap-2 rounded-full font-medium tracking-[-0.01em] transition-[background,color,border-color,transform] duration-300 ease-[var(--ease-out-expo)] active:scale-[0.98] whitespace-nowrap";
+  "group relative inline-flex items-center justify-center gap-2 rounded-full font-medium tracking-[-0.01em] transition-[background,color,border-color,transform,translate] duration-300 ease-[var(--ease-out-expo)] active:scale-[0.96] whitespace-nowrap";
 
 const variants: Record<Variant, string> = {
   primary: "bg-signal text-ink hover:bg-ember",
@@ -53,13 +53,13 @@ export function Button({
 
   if (external) {
     return (
-      <a href={href} className={cls} target={href.startsWith("mailto:") ? undefined : "_blank"} rel="noopener noreferrer">
+      <a href={href} className={cls} data-magnetic target={href.startsWith("mailto:") ? undefined : "_blank"} rel="noopener noreferrer">
         {inner}
       </a>
     );
   }
   return (
-    <Link href={href} className={cls}>
+    <Link href={href} className={cls} data-magnetic>
       {inner}
     </Link>
   );

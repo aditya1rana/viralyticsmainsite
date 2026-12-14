@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ArrowRight } from "lucide-react";
 import { PageHero } from "@/components/ui/PageHero";
 import { Button } from "@/components/ui/Button";
+import { ArrowLink, RowLink } from "@/components/ui/Open";
 import { Reveal } from "@/components/ui/Reveal";
 import { Container, Eyebrow, SectionHeading } from "@/components/ui/Section";
 import { ProcessTimeline } from "@/components/home/ProcessTimeline";
@@ -44,19 +43,14 @@ export default function ServicesPage() {
 
       {/* Index */}
       <Container className="py-10">
-        <nav aria-label="Service pages" className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        <nav aria-label="Service pages" className="grid gap-x-10 border-t border-line sm:grid-cols-2 lg:grid-cols-4">
           {services.map((s) => (
-            <Link
-              key={s.id}
-              href={s.href}
-              className="group flex items-center justify-between rounded-2xl border border-line bg-panel px-5 py-4 transition-colors hover:border-line-2"
-            >
+            <RowLink key={s.id} href={s.href} className="!py-4">
               <span className="flex items-center gap-3">
                 <span className="label text-signal">{s.n}</span>
                 <span className="text-[0.95rem] text-bone">{s.title}</span>
               </span>
-              <ArrowRight className="h-4 w-4 text-dim transition-transform group-hover:translate-x-0.5" />
-            </Link>
+            </RowLink>
           ))}
         </nav>
       </Container>
@@ -98,23 +92,20 @@ export default function ServicesPage() {
                 </Reveal>
                 <Reveal delay={0.12} className="mt-8">
                   <h3 className="label text-dim">Suitable for</h3>
-                  <div className="mt-4 flex flex-wrap gap-2">
+                  <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-2">
                     {s.forWho.map((f) => (
-                      <span key={f} className="rounded-full border border-line-2 px-3 py-1.5 text-sm text-mute">
+                      <li key={f} className="flex items-center gap-2 text-[0.95rem] text-mute">
+                        <span aria-hidden className="h-1 w-1 rounded-full bg-signal" />
                         {f}
-                      </span>
+                      </li>
                     ))}
-                  </div>
+                  </ul>
                   <div className="mt-8 flex flex-wrap gap-x-8 gap-y-3">
-                    <Link href={s.href} className="group inline-flex items-center gap-2 text-bone hover:text-ember">
-                      Full page: {s.title.toLowerCase()}
-                      <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-                    </Link>
+                    <ArrowLink href={s.href}>Full page: {s.title.toLowerCase()}</ArrowLink>
                     {s.link && s.link.href !== s.href && (
-                      <Link href={s.link.href} className="group inline-flex items-center gap-2 text-mute hover:text-bone">
+                      <ArrowLink href={s.link.href} tone="mute">
                         {s.link.label}
-                        <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-                      </Link>
+                      </ArrowLink>
                     )}
                   </div>
                 </Reveal>

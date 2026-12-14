@@ -49,21 +49,21 @@ export default async function DocArticle({ params }: PageProps<"/docs/[slug]">) 
       ))}
       <nav className="!mt-16 grid gap-3 border-t border-line pt-8 sm:grid-cols-2" aria-label="Docs pagination">
         {prev ? (
-          <Link href={`/docs/${prev.slug}`} className="!no-underline group rounded-2xl border border-line p-5 hover:border-line-2">
-            <span className="label flex items-center gap-2 text-dim">
-              <ArrowLeft className="h-3 w-3" /> Previous
+          <Link href={`/docs/${prev.slug}`} className="!no-underline group block py-2">
+            <span className="label flex items-center gap-2 text-dim transition-colors group-hover:text-signal">
+              <ArrowLeft className="h-3 w-3 transition-transform group-hover:-translate-x-1" /> Previous
             </span>
-            <span className="mt-2 block text-bone">{prev.title}</span>
+            <span className="link-u mt-2 inline-block text-lg text-bone">{prev.title}</span>
           </Link>
         ) : (
           <span />
         )}
         {next && (
-          <Link href={`/docs/${next.slug}`} className="!no-underline group rounded-2xl border border-line p-5 text-right hover:border-line-2">
-            <span className="label flex items-center justify-end gap-2 text-dim">
-              Next <ArrowRight className="h-3 w-3" />
+          <Link href={`/docs/${next.slug}`} className="!no-underline group block py-2 text-right">
+            <span className="label flex items-center justify-end gap-2 text-dim transition-colors group-hover:text-signal">
+              Next <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-1" />
             </span>
-            <span className="mt-2 block text-bone">{next.title}</span>
+            <span className="link-u mt-2 inline-block text-lg text-bone">{next.title}</span>
           </Link>
         )}
       </nav>

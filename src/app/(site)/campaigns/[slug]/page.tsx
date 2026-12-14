@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowRight } from "lucide-react";
 import { PageHero } from "@/components/ui/PageHero";
 import { Button } from "@/components/ui/Button";
+import { ArrowLink, Note } from "@/components/ui/Open";
 import { Reveal } from "@/components/ui/Reveal";
 import { Container, Eyebrow, SectionHeading } from "@/components/ui/Section";
 import { FinalCTA } from "@/components/home/Sections";
@@ -76,10 +75,10 @@ export default async function CampaignPage({ params }: PageProps<"/campaigns/[sl
             <Reveal delay={0.1} className="space-y-6 lg:col-span-6 lg:col-start-7">
               <p className="text-pretty text-lg leading-relaxed text-mute">{c.summary}</p>
               <p className="text-pretty text-lg leading-relaxed text-mute">{c.whyItWorks}</p>
-              <div className="flex items-center gap-3 rounded-2xl border border-line bg-panel px-5 py-4">
-                <span className="label text-dim">Edited by</span>
-                <span className="text-bone">{c.whoEdits}</span>
-              </div>
+              <dl className="flex flex-wrap items-baseline gap-x-4 gap-y-1 border-t border-line pt-5">
+                <dt className="label text-dim">Edited by</dt>
+                <dd className="text-bone">{c.whoEdits}</dd>
+              </dl>
             </Reveal>
           </div>
         </Container>
@@ -88,12 +87,20 @@ export default async function CampaignPage({ params }: PageProps<"/campaigns/[sl
       <section className="border-y border-line bg-ink-2 py-20 sm:py-28">
         <Container>
           <SectionHeading tc="02" eyebrow="Workflow" title="How it runs." />
-          <ol className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <ol className="mt-16 grid gap-x-10 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
             {c.flow.map((s, i) => (
-              <Reveal as="li" key={s.title} delay={i * 0.07} className="relative rounded-3xl border border-line bg-panel p-7">
-                <span className="display text-5xl text-signal/90">0{i + 1}</span>
-                <p className="wide mt-8 text-xl font-bold">{s.title}</p>
-                <p className="mt-3 text-pretty text-mute">{s.body}</p>
+              <Reveal as="li" key={s.title} delay={i * 0.08} className="group relative pt-9">
+                <span aria-hidden className="absolute inset-x-0 top-0 h-px bg-line-2" />
+                <span
+                  aria-hidden
+                  className="absolute inset-x-0 top-0 h-px origin-left scale-x-0 bg-signal transition-transform duration-700 ease-[var(--ease-out-expo)] group-hover:scale-x-100"
+                />
+                <span aria-hidden className="absolute -top-[6px] left-0 h-[13px] w-[13px] rounded-full border-2 border-signal bg-ink-2 transition-colors duration-300 group-hover:bg-signal" />
+                <span className="display text-[3.2rem] leading-none text-signal/90 transition-transform duration-500 ease-[var(--ease-out-expo)] group-hover:-translate-y-1">
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <p className="wide mt-6 text-xl font-bold">{s.title}</p>
+                <p className="mt-3 text-pretty leading-relaxed text-mute">{s.body}</p>
               </Reveal>
             ))}
           </ol>
@@ -102,42 +109,48 @@ export default async function CampaignPage({ params }: PageProps<"/campaigns/[sl
 
       <section className="py-20 sm:py-28">
         <Container>
-          <div className="grid gap-4 lg:grid-cols-3">
+          <div className="grid gap-x-12 gap-y-14 lg:grid-cols-3">
             {[
               { t: "You provide", items: c.youProvide },
               { t: "We handle", items: c.weHandle },
               { t: "Ideal for", items: c.idealFor },
             ].map((col, i) => (
               <Reveal key={col.t} delay={i * 0.07}>
-                <div className="h-full rounded-3xl border border-line bg-panel p-7 sm:p-8">
-                  <h2 className="label text-signal">{col.t}</h2>
-                  <ul className="mt-6 space-y-3.5">
-                    {col.items.map((x) => (
-                      <li key={x} className="flex items-start gap-3 text-bone/90">
-                        <span aria-hidden className="mt-[0.7em] h-px w-3 shrink-0 bg-signal" />
-                        {x}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+                <h2 className="eyebrow flex items-center gap-3 text-signal">
+                  <span aria-hidden className="h-[2px] w-5 bg-signal" />
+                  {col.t}
+                </h2>
+                <ul className="mt-6 border-t border-line">
+                  {col.items.map((x) => (
+                    <li
+                      key={x}
+                      className="group flex items-start gap-3 border-b border-line py-3.5 text-bone/90 transition-colors hover:text-bone"
+                    >
+                      <span
+                        aria-hidden
+                        className="mt-[0.7em] h-px w-3 shrink-0 bg-signal transition-[width] duration-300 group-hover:w-5"
+                      />
+                      {x}
+                    </li>
+                  ))}
+                </ul>
               </Reveal>
             ))}
           </div>
 
-          <Reveal delay={0.1} className="mt-6 rounded-2xl border border-dashed border-line-2 p-6 text-mute">
-            Budgets, CPM rates, minimum view requirements, maximum payouts and eligibility rules are set individually
-            for each campaign. We don&apos;t promise virality — we structure campaigns around measurable distribution
-            and verified eligible views.
+          <Reveal delay={0.1} className="mt-14 max-w-3xl">
+            <Note>
+              Budgets, CPM rates, minimum view requirements, maximum payouts and eligibility rules are set individually
+              for each campaign. We don&apos;t promise virality — we structure campaigns around measurable distribution
+              and verified eligible views.
+            </Note>
           </Reveal>
 
           <div className="mt-14 flex flex-col gap-4 border-t border-line pt-8 sm:flex-row sm:items-center sm:justify-between">
-            <Link href="/campaigns" className="inline-flex items-center gap-2 text-mute hover:text-bone">
-              <ArrowLeft className="h-4 w-4" /> All campaign models
-            </Link>
-            <Link href={`/campaigns/${next.slug}`} className="group inline-flex items-center gap-2 text-bone hover:text-ember">
-              Next: {next.name}
-              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-            </Link>
+            <ArrowLink href="/campaigns" tone="mute">
+              All campaign models
+            </ArrowLink>
+            <ArrowLink href={`/campaigns/${next.slug}`}>Next: {next.name}</ArrowLink>
           </div>
         </Container>
       </section>

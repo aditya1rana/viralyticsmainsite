@@ -56,7 +56,6 @@ export function NotFoundContent({
   if (!full) return <section className="py-10 lg:py-16">{body}</section>;
   return (
     <section className="relative isolate flex min-h-[70svh] items-center overflow-hidden py-16">
-      <div aria-hidden className="grid-lines absolute inset-0 -z-10 opacity-40 [mask-image:radial-gradient(ellipse_at_center,black,transparent_70%)]" />
       <Container>{body}</Container>
     </section>
   );

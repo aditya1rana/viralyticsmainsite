@@ -41,7 +41,7 @@ export const primaryNav: NavItem[] = [
   { label: "Services", href: "/services" },
   { label: "Campaigns", href: "/campaigns" },
   { label: "Solutions", href: "/solutions" },
-  { label: "Reels", href: "/work" },
+  { label: "Portfolio", href: "/work" },
   { label: "Results", href: "/case-studies" },
   { label: "About", href: "/about" },
 ];
@@ -64,7 +64,7 @@ export const footerNav: { title: string; items: (NavItem & { external?: boolean 
     items: [
       { label: "About us", href: "/about" },
       { label: "Who we work with", href: "/solutions" },
-      { label: "Reels from the network", href: "/work" },
+      { label: "Portfolio", href: "/work" },
       { label: "Case studies", href: "/case-studies" },
       { label: "For clippers", href: "/clippers" },
       { label: "Contact", href: "/contact" },

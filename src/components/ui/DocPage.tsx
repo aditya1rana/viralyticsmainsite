@@ -68,7 +68,7 @@ export function DocPage({
                   <ul className="mt-4 space-y-2.5">
                     {related.map((r) => (
                       <li key={r.href}>
-                        <Link href={r.href} className="text-[0.92rem] text-mute hover:text-bone">
+                        <Link href={r.href} className="link-u text-[0.92rem] text-mute hover:text-bone">
                           {r.label}
                         </Link>
                       </li>
@@ -80,13 +80,13 @@ export function DocPage({
           </aside>
           <article className="prose-vx max-w-3xl lg:col-span-8 lg:col-start-5">
             {children}
-            <div className="!mt-16 flex flex-col gap-4 rounded-2xl border border-line bg-panel p-6 sm:flex-row sm:items-center sm:justify-between">
+            <div className="!mt-16 flex flex-col gap-4 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-between">
               <p className="!m-0 text-[0.95rem]">Questions about this page?</p>
               <a
                 href={`mailto:${site.email}`}
-                className="inline-flex items-center gap-2 !text-bone !no-underline hover:!text-ember"
+                className="group inline-flex items-center gap-2 !text-bone !no-underline hover:!text-ember"
               >
-                <Mail className="h-4 w-4" /> {site.email}
+                <Mail className="h-4 w-4 transition-transform group-hover:-rotate-12" /> <span className="link-u">{site.email}</span>
               </a>
             </div>
           </article>

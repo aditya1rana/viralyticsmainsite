@@ -50,7 +50,7 @@ export function TrackerDemo() {
   return (
     <div
       ref={ref}
-      className="overflow-hidden rounded-3xl border border-line bg-panel shadow-[0_40px_120px_-40px_rgba(255,90,31,0.25)]"
+      className="overflow-hidden rounded-2xl bg-panel"
     >
       <div className="flex items-center justify-between border-b border-line px-5 py-4">
         <div className="flex items-center gap-3">
@@ -64,7 +64,7 @@ export function TrackerDemo() {
             <span className="rec-dot green !h-1.5 !w-1.5" aria-hidden /> Live
           </span>
         </div>
-        <span className="label rounded-full border border-line-2 px-2.5 py-1 text-dim">Illustration</span>
+        <span className="label text-dim">Illustration</span>
       </div>
 
       {/* Summary counters, driven by the rows below */}

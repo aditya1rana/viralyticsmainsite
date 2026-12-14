@@ -1,8 +1,6 @@
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
-import { PlatformIcon, type Platform } from "@/components/brand/PlatformIcon";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { LiveClipperCount } from "@/components/DiscordLive";
-import { VelocityMarquee } from "@/components/ui/VelocityMarquee";
 import { Button } from "@/components/ui/Button";
 import { Counter } from "@/components/ui/Counter";
 import { Reveal, StaggerWords } from "@/components/ui/Reveal";
@@ -10,6 +8,9 @@ import { Container, Eyebrow, SectionHeading } from "@/components/ui/Section";
 import { NetworkCanvas } from "./NetworkCanvas";
 import { TrackerDemo } from "@/components/visual/TrackerDemo";
 import { ClippingLoop, DistributionLoop } from "@/components/visual/ServiceLoops";
+import { PortfolioGrid } from "@/components/reels/PortfolioGrid";
+import { publishedCaseStudies } from "@/content/caseStudies";
+import { reels } from "@/content/reels";
 import { solutions } from "@/content/solutions";
 import { site } from "@/lib/site";
 
@@ -34,11 +35,11 @@ export function ServicesOverview() {
     },
   ];
   return (
-    <section className="relative py-24 sm:py-32">
+    <section className="relative border-t border-line py-24 sm:py-32">
       <Container>
         <SectionHeading
           align="split"
-          tc="02"
+          tc="03"
           eyebrow="What we do"
           title={
             <>
@@ -47,41 +48,88 @@ export function ServicesOverview() {
           }
           intro="Clip it, distribute it, or both. Every Viralytics campaign is built from these two capabilities and shaped around what your content needs."
         />
-        <div className="mt-16 grid gap-5 lg:grid-cols-2">
+        <div className="mt-16 grid gap-16 border-t border-line pt-12 lg:grid-cols-2 lg:gap-0 lg:pt-14">
           {services.map((s, i) => (
-            <Reveal key={s.n} delay={i * 0.1} y={36}>
-              <Link
-                href={s.href}
-                className="group relative flex h-full flex-col overflow-hidden rounded-[28px] border border-line bg-panel transition-[border-color,transform] duration-500 ease-[var(--ease-out-expo)] hover:-translate-y-1 hover:border-signal/40"
-              >
-                <div
-                  aria-hidden
-                  className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-signal/0 blur-[90px] transition-colors duration-700 group-hover:bg-signal/20"
-                />
-                <div className="grid-lines relative h-[280px] overflow-hidden border-b border-line bg-ink-2 sm:h-[320px]">
-                  <div className="h-full transition-transform duration-700 ease-[var(--ease-out-expo)] group-hover:scale-[1.03]">{s.visual}</div>
+            <Reveal key={s.n} delay={i * 0.1} y={30} className={i ? "lg:border-l lg:border-line lg:pl-12" : "lg:pr-12"}>
+              <Link href={s.href} className="group block">
+                <div className="relative h-[340px] overflow-hidden rounded-2xl bg-panel">
+                  <div className="h-full transition-transform duration-700 ease-[var(--ease-out-expo)] group-hover:scale-[1.02]">{s.visual}</div>
                 </div>
-                <div className="relative flex flex-1 flex-col p-7 sm:p-9">
-                  <div className="flex items-center justify-between">
-                    <span className="display text-sm text-signal">{s.n}</span>
-                    <span className="grid h-10 w-10 place-items-center rounded-full border border-line-2 text-mute transition-all duration-300 group-hover:rotate-45 group-hover:border-signal group-hover:bg-signal group-hover:text-ink">
-                      <ArrowUpRight className="h-4 w-4" />
+                <div className="mt-9 flex items-baseline gap-4">
+                  <span className="display text-sm text-signal">{s.n}</span>
+                  <h3 className="display text-[clamp(1.8rem,2.8vw,2.5rem)]">
+                    <span className="bg-[linear-gradient(var(--signal),var(--signal))] bg-[length:0%_2px] bg-left-bottom bg-no-repeat pb-1 transition-[background-size] duration-500 ease-[var(--ease-out-expo)] group-hover:bg-[length:100%_2px]">
+                      {s.title}
                     </span>
-                  </div>
-                  <h3 className="display mt-5 text-[clamp(1.8rem,2.8vw,2.5rem)]">{s.title}</h3>
-                  <p className="mt-3 max-w-md text-pretty leading-relaxed text-mute">{s.body}</p>
-                  <ul className="mt-7 flex flex-wrap gap-2">
-                    {s.points.map((p) => (
-                      <li key={p} className="rounded-full border border-line-2 px-3.5 py-1.5 text-sm text-bone/85">
-                        {p}
-                      </li>
-                    ))}
-                  </ul>
+                  </h3>
                 </div>
+                <p className="mt-4 max-w-lg text-pretty leading-relaxed text-mute">{s.body}</p>
+                <ul className="mt-7 grid grid-cols-2 gap-x-6 border-t border-line">
+                  {s.points.map((p) => (
+                    <li key={p} className="flex items-center gap-2.5 border-b border-line py-3 text-[0.95rem] text-bone/85">
+                      <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-signal" />
+                      {p}
+                    </li>
+                  ))}
+                </ul>
+                <span className="mt-7 inline-flex items-center gap-2 font-medium text-bone transition-colors group-hover:text-ember">
+                  More on {s.title.toLowerCase()}
+                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                </span>
               </Link>
             </Reveal>
           ))}
         </div>
+      </Container>
+    </section>
+  );
+}
+
+/* ─────────────── Portfolio ─────────────── */
+export function PortfolioSection() {
+  const study = publishedCaseStudies[0];
+  return (
+    <section id="portfolio" className="border-t border-line py-24 sm:py-32">
+      <Container>
+        <SectionHeading
+          align="split"
+          tc="02"
+          eyebrow="Portfolio"
+          title={
+            <>
+              Our work, <span className="text-mute">clip by clip.</span>
+            </>
+          }
+          intro="Short-form posts our clippers have published for brands and creators. Hover or tap a clip to play it."
+        />
+        <Reveal delay={0.1} y={30} className="mt-14">
+          <PortfolioGrid reels={reels} />
+        </Reveal>
+        <Reveal delay={0.15} className="mt-12 grid gap-y-2 border-t border-line sm:grid-cols-2 lg:grid-cols-12 lg:items-center lg:gap-x-10">
+          {study && (
+            <Link href={`/case-studies/${study.slug}`} className="group flex flex-col gap-3 border-b border-line py-6 lg:col-span-5 lg:border-b-0">
+              <span className="display text-[clamp(2.4rem,4vw,3.4rem)] leading-none text-bone transition-colors group-hover:text-signal">
+                {study.headline.value}
+              </span>
+              <span className="flex items-center justify-between gap-4 text-mute">
+                <span>
+                  {study.headline.label} for {study.client}
+                  {study.videos ? `, from ${study.videos} clips` : ""}
+                </span>
+                <ArrowUpRight className="h-5 w-5 shrink-0 text-dim transition-all duration-300 group-hover:rotate-45 group-hover:text-signal" />
+              </span>
+            </Link>
+          )}
+          <div className="flex flex-col gap-3 border-b border-line py-6 sm:border-l sm:pl-8 lg:col-span-4 lg:border-b-0">
+            <span className="display text-[clamp(2.4rem,4vw,3.4rem)] leading-none text-bone">
+              <Counter to={site.postsPublished} suffix="+" />
+            </span>
+            <span className="text-mute">Posts published by the network</span>
+          </div>
+          <div className="py-6 sm:col-span-2 lg:col-span-3 lg:justify-self-end">
+            <Button href="/work">See the full portfolio</Button>
+          </div>
+        </Reveal>
       </Container>
     </section>
   );
@@ -94,7 +142,7 @@ export function NetworkSection() {
       <Container>
         <div className="grid gap-12 lg:grid-cols-12 lg:items-end">
           <Reveal className="lg:col-span-7">
-            <Eyebrow tc="04">The network</Eyebrow>
+            <Eyebrow tc="05">The network</Eyebrow>
             <p className="display mt-8 whitespace-nowrap text-[clamp(4.2rem,15vw,10rem)] leading-[0.8] text-bone">
               <LiveClipperCount />
             </p>
@@ -133,8 +181,8 @@ export function NetworkSection() {
         </Reveal>
 
         <Reveal delay={0.15} className="mt-14">
-          <div className="brackets relative overflow-hidden rounded-3xl border border-line bg-ink">
-            <div className="flex items-center justify-between border-b border-line px-5 py-3">
+          <div className="relative border-t border-line">
+            <div className="flex items-center justify-between py-4">
               <span className="label flex items-center gap-2 text-mute">
                 <span className="rec-dot" aria-hidden /> How your content travels
               </span>
@@ -152,30 +200,6 @@ export function NetworkSection() {
           </div>
         </Reveal>
       </Container>
-    </section>
-  );
-}
-
-/* ─────────────── Platforms band (scroll-velocity marquee) ─────────────── */
-export function PlatformsBand() {
-  const items: { icon: Platform; name: string }[] = [
-    { icon: "instagram", name: "Instagram Reels" },
-    { icon: "tiktok", name: "TikTok" },
-    { icon: "shorts", name: "YouTube Shorts" },
-    { icon: "x", name: "X" },
-  ];
-  return (
-    <section aria-label="Platforms we distribute on" className="border-y border-line bg-ink-2 py-7 sm:py-9">
-      <VelocityMarquee>
-        {items.map((it) => (
-          <span key={it.name} className="flex items-center gap-5 pr-14 sm:gap-7 sm:pr-20">
-            <PlatformIcon name={it.icon} className="h-8 w-8 text-signal sm:h-11 sm:w-11" />
-            <span className="display text-[clamp(2.2rem,5.4vw,4.6rem)] text-transparent [-webkit-text-stroke:1.3px_var(--bone)]">
-              {it.name}
-            </span>
-          </span>
-        ))}
-      </VelocityMarquee>
     </section>
   );
 }
@@ -280,7 +304,7 @@ export function DifferentiatorsSection() {
       <Container>
         <SectionHeading
           align="split"
-          tc="10"
+          tc="09"
           eyebrow="Why Viralytics"
           title="Not an ad agency. A distribution engine."
           intro="Six reasons brands and creators put their content through our network."

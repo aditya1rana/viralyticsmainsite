@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { PageHero } from "@/components/ui/PageHero";
 import { Button } from "@/components/ui/Button";
+import { ArrowLink, RuleItem } from "@/components/ui/Open";
+import { PortfolioGrid } from "@/components/reels/PortfolioGrid";
+import { reels } from "@/content/reels";
 import { Reveal } from "@/components/ui/Reveal";
 import { Container, Eyebrow, SectionHeading } from "@/components/ui/Section";
 import { FinalCTA } from "@/components/home/Sections";
@@ -53,9 +55,17 @@ export default async function SolutionPage({ params }: PageProps<"/solutions/[sl
               Book a strategy call
             </Button>
             <Button href="/work" variant="ghost" size="lg" arrow={false}>
-              See real reels
+              See our portfolio
             </Button>
           </>
+        }
+        aside={
+          <PortfolioGrid
+            reels={reels.slice((idx * 2) % Math.max(1, reels.length - 2), ((idx * 2) % Math.max(1, reels.length - 2)) + 3)}
+            columns="grid-cols-3"
+            label="icon"
+            sizes="(min-width: 1024px) 170px, 30vw"
+          />
         }
       />
 
@@ -104,19 +114,19 @@ export default async function SolutionPage({ params }: PageProps<"/solutions/[sl
       <section className="py-20 sm:py-28">
         <Container>
           <SectionHeading tc="04" eyebrow="Recommended campaigns" title="Where we'd usually start." intro="A starting point — we'll confirm the right structure once we've seen your content." />
-          <div className="mt-12 grid gap-4 md:grid-cols-2">
+          <div className="mt-14 grid gap-x-12 gap-y-12 md:grid-cols-2">
             {s.recommended.map((r, i) => {
               const c = getCampaign(r.model)!;
               return (
                 <Reveal key={r.model} delay={i * 0.06}>
-                  <Link href={`/campaigns/${c.slug}`} className="group flex h-full flex-col rounded-3xl border border-line bg-panel p-8 transition-colors hover:border-signal/50">
+                  <RuleItem href={`/campaigns/${c.slug}`}>
                     <div className="flex items-center justify-between">
                       <span className="display text-signal">Model {c.code}</span>
-                      <ArrowUpRight className="h-5 w-5 text-dim transition-all group-hover:rotate-45 group-hover:text-signal" />
+                      <ArrowUpRight className="h-5 w-5 text-dim transition-all duration-300 group-hover:rotate-45 group-hover:text-signal" />
                     </div>
-                    <h3 className="display mt-6 text-3xl">{c.name}</h3>
+                    <h3 className="display mt-6 text-3xl transition-colors group-hover:text-ember">{c.name}</h3>
                     <p className="mt-4 text-pretty text-mute">{r.why}</p>
-                  </Link>
+                  </RuleItem>
                 </Reveal>
               );
             })}
@@ -135,13 +145,10 @@ export default async function SolutionPage({ params }: PageProps<"/solutions/[sl
             </div>
           </div>
           <div className="mt-16 flex flex-col gap-4 border-t border-line pt-8 sm:flex-row sm:items-center sm:justify-between">
-            <Link href="/solutions" className="inline-flex items-center gap-2 text-mute hover:text-bone">
-              <ArrowLeft className="h-4 w-4" /> All solutions
-            </Link>
-            <Link href={`/solutions/${next.slug}`} className="group inline-flex items-center gap-2 text-bone hover:text-ember">
-              Next: {next.title}
-              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-            </Link>
+            <ArrowLink href="/solutions" tone="mute">
+              All solutions
+            </ArrowLink>
+            <ArrowLink href={`/solutions/${next.slug}`}>Next: {next.title}</ArrowLink>
           </div>
         </Container>
       </section>

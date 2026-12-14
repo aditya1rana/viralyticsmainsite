@@ -9,7 +9,7 @@ import {
   FinalCTA,
   NetworkSection,
   PerformanceSection,
-  PlatformsBand,
+  PortfolioSection,
   ServicesOverview,
 } from "@/components/home/Sections";
 import { Accordion } from "@/components/ui/Accordion";
@@ -25,14 +25,13 @@ export default function Home() {
     <>
       <JsonLd data={faqJsonLd(homeFaq)} />
       <Hero />
-      <PlatformsBand />
 
       {/* Intro / philosophy */}
       <section className="py-24 sm:py-36">
         <Container>
           <div className="grid gap-12 lg:grid-cols-12">
             <Reveal className="lg:col-span-3">
-              <Eyebrow tc="00:01">Our philosophy</Eyebrow>
+              <Eyebrow tc="01">Our philosophy</Eyebrow>
             </Reveal>
             <div className="lg:col-span-9">
               <Manifesto
@@ -54,6 +53,7 @@ export default function Home() {
         </Container>
       </section>
 
+      <PortfolioSection />
       <ServicesOverview />
 
       {/* Campaign models */}
@@ -61,7 +61,7 @@ export default function Home() {
         <Container>
           <SectionHeading
             align="split"
-            tc="00:03"
+            tc="04"
             eyebrow="Campaign models"
             title={
               <>
@@ -84,7 +84,7 @@ export default function Home() {
           <div className="grid gap-14 lg:grid-cols-12">
             <div className="lg:sticky lg:top-28 lg:col-span-4 lg:self-start">
               <SectionHeading
-                tc="00:06"
+                tc="06"
                 eyebrow="How it works"
                 title="From footage to feeds in six steps."
                 intro="A clear process, whichever campaign model you choose."
@@ -109,7 +109,7 @@ export default function Home() {
         <Container>
           <div className="grid gap-14 lg:grid-cols-12">
             <div className="lg:col-span-4">
-              <SectionHeading tc="00:11" eyebrow="FAQ" title="Straight answers." />
+              <SectionHeading tc="10" eyebrow="FAQ" title="Straight answers." />
               <Reveal delay={0.1} className="mt-8 text-mute">
                 More detail in the{" "}
                 <Link href="/docs" className="text-bone underline decoration-signal underline-offset-4">

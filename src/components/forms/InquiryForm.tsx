@@ -85,17 +85,18 @@ export function InquiryForm({ variant = "inquiry" }: { variant?: "inquiry" | "su
     }
   }
 
+  // Open fields: a single rule under each one that turns orange on focus, no box around it.
   const field =
-    "peer w-full rounded-xl border border-line-2 bg-ink/70 px-4 pb-3 pt-6 text-bone outline-none transition-colors placeholder:text-transparent focus:border-signal focus-visible:outline-none";
+    "peer w-full rounded-none border-0 border-b border-line-2 bg-transparent px-0 pb-3 pt-7 text-[1.05rem] text-bone outline-none transition-colors placeholder:text-transparent hover:border-bone/40 focus:border-signal focus-visible:outline-none";
   const lbl =
-    "label pointer-events-none absolute left-4 top-2.5 text-[0.62rem] text-dim transition-colors peer-focus:text-signal";
+    "label pointer-events-none absolute left-0 top-1.5 text-[0.62rem] text-dim transition-colors peer-focus:text-signal";
 
   if (status.kind === "sent") {
     return (
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        className="flex min-h-[420px] flex-col items-start justify-center rounded-3xl border border-line bg-panel p-8 sm:p-10"
+        className="flex min-h-[420px] flex-col items-start justify-center border-t border-line-2 pt-10"
         role="status"
       >
         <CheckCircle2 className="h-10 w-10 text-signal" />
@@ -109,14 +110,15 @@ export function InquiryForm({ variant = "inquiry" }: { variant?: "inquiry" | "su
             href={site.bookingUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex h-11 items-center gap-2 rounded-full bg-signal px-5 font-medium text-ink hover:bg-ember"
+            data-magnetic
+            className="group inline-flex h-11 items-center gap-2 rounded-full bg-signal px-5 font-medium text-ink transition-[background,translate,transform] duration-300 hover:bg-ember active:scale-[0.96]"
           >
-            Book a call <ArrowUpRight className="h-4 w-4" />
+            Book a call <ArrowUpRight className="h-4 w-4 transition-transform group-hover:rotate-45" />
           </a>
           <button
             type="button"
             onClick={() => setStatus({ kind: "idle" })}
-            className="inline-flex h-11 items-center rounded-full border border-line-2 px-5 text-bone hover:border-bone/40"
+            className="inline-flex h-11 items-center rounded-full border border-line-2 px-5 text-bone transition-[border-color,transform] hover:border-bone/40 active:scale-[0.96]"
           >
             Send another
           </button>
@@ -126,11 +128,11 @@ export function InquiryForm({ variant = "inquiry" }: { variant?: "inquiry" | "su
   }
 
   return (
-    <form onSubmit={onSubmit} className="rounded-3xl border border-line bg-panel p-6 sm:p-8" noValidate={false}>
+    <form onSubmit={onSubmit} noValidate={false}>
       <input type="hidden" name="form_type" value={variant} />
       <input type="text" name="_honey" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
         <div className="relative">
           <input id="f-name" name="name" required autoComplete="name" placeholder="Name" className={field} maxLength={120} />
           <label htmlFor="f-name" className={lbl}>
@@ -186,7 +188,7 @@ export function InquiryForm({ variant = "inquiry" }: { variant?: "inquiry" | "su
           <label htmlFor="f-service" className={lbl}>
             {variant === "inquiry" ? "What service are you interested in? *" : "Topic *"}
           </label>
-          <span aria-hidden className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-dim">
+          <span aria-hidden className="pointer-events-none absolute right-0 top-1/2 text-dim">
             ▾
           </span>
         </div>
@@ -215,7 +217,7 @@ export function InquiryForm({ variant = "inquiry" }: { variant?: "inquiry" | "su
             className="overflow-hidden"
             role="alert"
           >
-            <div className="mt-4 rounded-xl border border-signal/40 bg-signal/10 p-4 text-sm text-bone">
+            <div className="mt-5 border-l-2 border-signal pl-4 text-sm text-bone">
               <p>
                 We couldn&apos;t send that through the form ({status.message}). Nothing was lost — send it straight to
                 our inbox instead:
@@ -233,7 +235,7 @@ export function InquiryForm({ variant = "inquiry" }: { variant?: "inquiry" | "su
       <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-xs leading-relaxed text-dim sm:max-w-xs">
           By sending this form you agree to our{" "}
-          <a href="/privacy" className="underline underline-offset-2 hover:text-bone">
+          <a href="/privacy" className="text-mute underline underline-offset-2 transition-colors hover:text-bone">
             privacy policy
           </a>
           . We only use your details to reply.
@@ -241,7 +243,8 @@ export function InquiryForm({ variant = "inquiry" }: { variant?: "inquiry" | "su
         <button
           type="submit"
           disabled={status.kind === "sending"}
-          className="group inline-flex h-12 items-center justify-center gap-2 rounded-full bg-signal pl-6 pr-5 font-medium text-ink transition-colors hover:bg-ember disabled:cursor-wait disabled:opacity-70"
+          data-magnetic
+          className="group inline-flex h-12 items-center justify-center gap-2 rounded-full bg-signal pl-6 pr-5 font-medium text-ink transition-[background,translate,transform] duration-300 hover:bg-ember active:scale-[0.96] disabled:cursor-wait disabled:opacity-70"
         >
           {status.kind === "sending" ? (
             <>

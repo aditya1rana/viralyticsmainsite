@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { PageHero } from "@/components/ui/PageHero";
 import { Button } from "@/components/ui/Button";
+import { ArrowLink } from "@/components/ui/Open";
 import { Reveal } from "@/components/ui/Reveal";
 import { Container, Eyebrow, SectionHeading } from "@/components/ui/Section";
 import { FinalCTA } from "@/components/home/Sections";
@@ -84,7 +85,7 @@ export default async function ServicePage({ params }: PageProps<"/services/[slug
                 <h2 className="eyebrow text-signal">{col.t}</h2>
                 <ul className="mt-6 border-t border-line">
                   {col.items.map((x, k) => (
-                    <li key={x} className="flex gap-4 border-b border-line py-3.5 text-bone/90">
+                    <li key={x} className="group flex gap-4 border-b border-line py-3.5 text-bone/90 transition-colors hover:text-bone">
                       {col.numbered && <span className="display text-sm text-signal">0{k + 1}</span>}
                       {x}
                     </li>
@@ -106,18 +107,19 @@ export default async function ServicePage({ params }: PageProps<"/services/[slug
                   <span className="display text-signal">Model {c.code}</span>
                   <h3 className="display mt-4 text-2xl transition-colors group-hover:text-ember">{c.name}</h3>
                   <p className="mt-3 text-pretty text-mute">{c.tagline}</p>
+                  <span className="mt-5 inline-flex items-center gap-2 text-[0.95rem] font-medium text-bone transition-colors group-hover:text-ember">
+                    <span className="link-u">See how it works</span>
+                    <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                  </span>
                 </Link>
               </Reveal>
             ))}
           </div>
           <div className="mt-14 flex flex-col gap-4 border-t border-line pt-8 sm:flex-row sm:items-center sm:justify-between">
-            <Link href="/services" className="inline-flex items-center gap-2 text-mute hover:text-bone">
-              <ArrowLeft className="h-4 w-4" /> All services
-            </Link>
-            <Link href={other.href} className="group inline-flex items-center gap-2 text-bone hover:text-ember">
-              Next: {other.title}
-              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-            </Link>
+            <ArrowLink href="/services" tone="mute">
+              All services
+            </ArrowLink>
+            <ArrowLink href={other.href}>Next: {other.title}</ArrowLink>
           </div>
         </Container>
       </section>
