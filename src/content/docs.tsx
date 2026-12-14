@@ -304,6 +304,7 @@ export const docs: Doc[] = [
             <li>Submissions are reviewed against the campaign brief.</li>
             <li>View counts are checked against each platform&apos;s own analytics.</li>
             <li>Views that can&apos;t be verified don&apos;t count toward the campaign.</li>
+            <li>Views only count while the campaign is live. Views a clip gets after the campaign is paused or ended aren&apos;t paid.</li>
           </ol>
         ),
       },

@@ -1,6 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { type NextRequest, NextResponse } from "next/server";
-import { pauseSpentCampaigns, remindPendingClips, weeklyDigest } from "@/lib/server/dailyJobs";
+import { pauseSpentCampaigns, remindPendingAnalytics, remindPendingClips, weeklyDigest } from "@/lib/server/dailyJobs";
 import { reportError } from "@/lib/server/notify";
 
 // Run once a day by Vercel Cron (vercel.json). Vercel sends CRON_SECRET as a bearer token; without
@@ -19,6 +19,7 @@ export async function GET(req: NextRequest) {
   // Each job on its own: one failing doesn't stop the others.
   const jobs: [string, () => Promise<unknown>][] = [
     ["pending", remindPendingClips],
+    ["analytics", remindPendingAnalytics],
     ["budgets", pauseSpentCampaigns],
     ...(new Date().getUTCDay() === 1 ? ([["digest", weeklyDigest]] as [string, () => Promise<unknown>][]) : []),
   ];

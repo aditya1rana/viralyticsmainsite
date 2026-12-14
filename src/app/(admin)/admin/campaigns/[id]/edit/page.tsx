@@ -48,6 +48,7 @@ export default async function EditCampaign({ params, searchParams }: PageProps<"
           brandName: c.brandName,
           description: c.description,
           status: c.status,
+          analyticsRequired: c.analyticsRequired,
           platforms: c.platforms,
           hashtags: c.hashtags,
           guidelines: c.guidelines,

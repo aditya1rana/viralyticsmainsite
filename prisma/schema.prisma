@@ -425,6 +425,10 @@ model Campaign {
   maxSubmissionsPerUser Int?
   maxTotalSubmissions   Int?
 
+  // Website: clippers upload screenshots or a screen recording of each approved clip's analytics, and
+  // staff approve them before that campaign's earnings can be paid out.
+  analyticsRequired Boolean @default(false)
+
   // Creator account requirements (off by default so existing campaigns are unchanged)
   requireAccounts       Boolean  @default(false)
   applicationMode       String   @default("AUTO") // AUTO = approve instantly, MANUAL = staff review
@@ -484,6 +488,9 @@ model Submission {
   notes         String?
 
   viewsCount    Int              @default(0)
+  /// Views the clip gained while its campaign wasn't live (draft, paused, collecting analytics, past its end
+  /// date, ended or archived). viewsCount stops growing then and is what pays; these are shown, never paid.
+  uncountedViews Int             @default(0)
   likesCount    Int              @default(0)
   thumbnailUrl  String?
   creatorHandle String?
@@ -500,6 +507,7 @@ model Submission {
   user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
   payout   Payout?
+  analytics AnalyticsReport?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -517,6 +525,39 @@ model Submission {
   @@index([guildId, createdAt])
   @@index([guildId, userId, createdAt])
   @@index([guildId, campaignId, status])
+  @@index([userId, campaignId])
+}
+
+enum AnalyticsReportStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+/// A clipper's proof of one clip's analytics (website). Files live in Cloudflare R2; this row lists them.
+model AnalyticsReport {
+  id           String                @id @default(cuid())
+  guildId      String
+  submissionId String                @unique
+  userId       String
+  campaignId   String
+  status       AnalyticsReportStatus @default(PENDING)
+
+  /// [{ key, kind: "image" | "video", type, size, name }]
+  files Json
+  note  String?
+
+  reviewedBy String?
+  reviewedAt DateTime?
+  reviewNote String?
+
+  submission Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([guildId, status])
+  @@index([campaignId, status])
   @@index([userId, campaignId])
 }
 

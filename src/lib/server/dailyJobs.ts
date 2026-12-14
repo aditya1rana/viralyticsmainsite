@@ -51,6 +51,24 @@ export async function remindPendingClips() {
   return { waiting: total };
 }
 
+/** DMs the admins about clip analytics that have waited over 2 days for review: their clippers can't be paid until then. */
+export async function remindPendingAnalytics() {
+  const cutoff = new Date(Date.now() - PENDING_REMIND_HOURS * 3_600_000);
+  const waiting = await db.analyticsReport.count({ where: { guildId: guildId(), status: "PENDING", updatedAt: { lt: cutoff } } });
+  if (!waiting) return { waiting };
+  await dmAdmins({
+    embeds: [
+      {
+        title: `${whole(waiting)} clip analytics upload${waiting === 1 ? " has" : "s have"} waited over 2 days for review`,
+        url: admin("/admin/analytics"),
+        color: COLORS.signal,
+        description: "Those clippers can't be paid for their campaigns until their analytics are approved.",
+      },
+    ],
+  });
+  return { waiting };
+}
+
 /**
  * Pauses live campaigns whose approved views have used up their budget, so they stop taking clips
  * the brand won't pay for. Staff can raise the budget and set it live again.

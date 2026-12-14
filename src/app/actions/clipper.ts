@@ -2,9 +2,10 @@
 
 import { updateTag } from "next/cache";
 import { requireViewer } from "@/lib/server/auth";
-import { attempt, UserError, type ActionResult } from "@/lib/server/result";
+import { attempt, SORRY, UserError, type ActionResult } from "@/lib/server/result";
 import { disconnectAccount, refreshAccount, renameAccount, setAccountDetails, startConnection, verifyAccount } from "@/lib/server/accounts";
-import { accountRenamed } from "@/lib/server/notify";
+import { accountRenamed, reportError } from "@/lib/server/notify";
+import { planAnalyticsUpload, saveAnalyticsReport, type PlannedFile } from "@/lib/server/clipAnalytics";
 import { joinCampaign, requestPayout, submitClips } from "@/lib/server/clipper";
 import { MAX_CLIPS_PER_PASTE, splitLinks, type SubmitClipsData } from "@/lib/clips";
 import { money } from "@/lib/format";
@@ -129,5 +130,36 @@ export async function requestPayoutAction(_: unknown, form: FormData): Promise<A
     const viewer = await member();
     const amount = await requestPayout(viewer.id, String(form.get("paymentMethod") ?? ""));
     return { ok: true, message: `Requested ${money(amount, "USD", { cents: true })}. You'll get a Discord DM when it's sent.` };
+  });
+}
+
+// ── Clip analytics ──────────────────────────────────────────────────────────────────────────────────
+
+const analyticsStep = async <T>(fn: () => Promise<T>): Promise<ActionResult<T>> => {
+  try {
+    return { ok: true, data: await fn() };
+  } catch (err) {
+    if (err instanceof UserError) return { ok: false, error: err.message };
+    await reportError("Uploading clip analytics", err);
+    return { ok: false, error: SORRY };
+  }
+};
+
+const strings = (v: unknown) => (Array.isArray(v) ? v.map(String).slice(0, 50) : []);
+
+/** Signed upload links for the files the clipper picked. Nothing is saved yet. */
+export async function planAnalyticsAction(submissionId: string, keep: string[], add: PlannedFile[]): Promise<ActionResult<{ key: string; type: string; url: string }[]>> {
+  const viewer = await member();
+  const files = (Array.isArray(add) ? add : []).slice(0, 20).map((f) => ({ name: String(f?.name ?? ""), type: String(f?.type ?? ""), size: Number(f?.size) || 0 }));
+  return analyticsStep(() => planAnalyticsUpload(viewer.id, String(submissionId), strings(keep), files));
+}
+
+/** Saves the clip's analytics once the browser has uploaded the new files; the team reviews them next. */
+export async function saveAnalyticsAction(submissionId: string, keep: string[], added: { key: string; name: string }[], note: string): Promise<ActionResult> {
+  const viewer = await member();
+  return attempt(async () => {
+    const files = (Array.isArray(added) ? added : []).slice(0, 20).map((a) => ({ key: String(a?.key ?? ""), name: String(a?.name ?? "") }));
+    await saveAnalyticsReport(viewer.id, String(submissionId), strings(keep), files, String(note ?? ""));
+    return { ok: true, message: "Sent. The team will review your analytics." };
   });
 }

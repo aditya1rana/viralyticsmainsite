@@ -11,6 +11,7 @@ import { videoMeta, type VideoMeta } from "./urls";
 import { parseVideoUrl } from "@/lib/videoUrl";
 import { CLIPPER_CAMPAIGNS_SINCE, clipperCampaign, statsFor, toCard, type CampaignCard } from "./campaigns";
 import { campaignImages } from "./campaignImages";
+import { needsUpload, requiredClips } from "./clipAnalytics";
 import { todayStart, weekStart } from "./analytics";
 import { audienceLabel, isConnectable, nicheLabel, platformInfo, type PlatformKey } from "@/lib/platforms";
 
@@ -357,7 +358,7 @@ export async function earningsByCampaign(userId: string, since?: Date) {
       if (maxCreator > 0 && effective > maxCreator) effective = maxCreator;
     }
     const est = (effective / 1000) * Number(c.cpmRate ?? 0) + clips * Number(c.payPerApproved ?? 0);
-    return { campaignId: c.id, campaign: c.name, currency: c.currency, views, clips, estimated: est };
+    return { campaignId: c.id, campaign: c.name, currency: c.currency, views, clips, estimated: est, analyticsRequired: c.analyticsRequired };
   });
 }
 
@@ -390,6 +391,12 @@ async function loadDashboard(userId: string) {
   const approved = count("APPROVED");
   const rejected = count("REJECTED");
   const estimated = sumEstimated(earnings);
+  // Earnings in campaigns that ask for analytics wait until every approved clip there has approved analytics.
+  const askingAnalytics = earnings.filter((e) => e.analyticsRequired).map((e) => e.campaignId);
+  const required = askingAnalytics.length ? await requiredClips(userId, askingAnalytics) : [];
+  const waitingIds = new Set(required.filter((c) => c.analytics?.status !== "APPROVED").map((c) => c.campaignId));
+  const waiting = earnings.filter((e) => waitingIds.has(e.campaignId));
+  const onHold = sumEstimated(waiting);
   const level = member?.level ?? 0;
   const xp = member?.totalXp ?? 0;
   const intoLevel = Math.max(0, xp - totalXpForLevel(level));
@@ -417,8 +424,13 @@ async function loadDashboard(userId: string) {
     today: sumEstimated(today),
     paid,
     owed,
-    /** Estimated earnings not yet covered by a completed or scheduled payout. */
-    unpaid: Math.max(0, estimated - paid - owed),
+    /** Estimated earnings not yet covered by a completed or scheduled payout, leaving out earnings on hold. */
+    unpaid: Math.max(0, estimated - onHold - paid - owed),
+    /** Earnings waiting on analytics uploads or their review, and the campaigns they're in. */
+    onHold,
+    waitingOnAnalytics: waiting.map((e) => ({ campaignId: e.campaignId, campaign: e.campaign, estimated: e.estimated })),
+    /** Clips whose analytics the clipper still has to upload (none sent yet, or sent back). */
+    analyticsToUpload: required.filter(needsUpload).length,
     earnings,
   };
 }
@@ -562,7 +574,7 @@ async function loadCampaignStats(userId: string, campaignId: string) {
       where: { userId, campaignId, guildId: gid, status: { not: "DELETED" } },
       orderBy: { createdAt: "desc" },
       take: 100,
-      select: { id: true, shortId: true, platform: true, originalUrl: true, viewsCount: true, likesCount: true, status: true, createdAt: true, reviewNote: true },
+      select: { id: true, shortId: true, platform: true, originalUrl: true, viewsCount: true, uncountedViews: true, likesCount: true, status: true, createdAt: true, reviewNote: true },
     }),
     db.$queryRaw<{ rank: bigint; total: bigint }[]>`
       WITH t AS (

@@ -137,10 +137,19 @@ export default async function AppCampaign({ params }: PageProps<"/app/campaigns/
                   href={`${here}/submit`}
                   className="inline-flex h-11 shrink-0 items-center rounded-full bg-signal px-5 text-[0.9375rem] font-medium text-ink transition-colors hover:bg-ember xl:hidden"
                 >
-                  {live ? "Submit a clip" : "See your clips"}
+                  {live ? "Submit a clip" : c.analyticsRequired ? "Upload analytics" : "See your clips"}
                 </Link>
               )}
             </div>
+
+            {joined && c.analyticsRequired && (
+              <Link href={`${here}/submit?status=APPROVED`} className="mt-6 block rounded-2xl border border-flare/40 bg-flare/5 px-4 py-3.5 transition-colors hover:border-flare/70">
+                <span className="block font-medium text-bone">Upload your analytics</span>
+                <span className="mt-0.5 block text-[0.9rem] text-mute">
+                  This campaign needs screenshots or a screen recording of each approved clip&apos;s analytics. Your earnings here are paid once they&apos;re approved.
+                </span>
+              </Link>
+            )}
 
             <div className="mt-7">
               <Brief c={c} joined={joined} hasContent={c.hasContent} />

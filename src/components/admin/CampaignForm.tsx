@@ -6,6 +6,7 @@ import { Result, Submit, useKeptForm } from "@/components/app/ui";
 import { PlatformGlyph } from "@/components/earn/bits";
 import { NICHES, PLATFORMS, audienceRuleOptions, platformInfo } from "@/lib/platforms";
 import { PayCapField } from "./PayCapField";
+import { StatusPicker } from "./StatusPicker";
 
 export type CampaignFormValues = {
   id?: string;
@@ -27,6 +28,7 @@ export type CampaignFormValues = {
   maxSubmissionsPerUser?: number | null;
   maxTotalSubmissions?: number | null;
   requireAccounts?: boolean;
+  analyticsRequired?: boolean;
   applicationMode?: string;
   maxAccountsPerCreator?: number | null;
   minAccountFollowers?: number | null;
@@ -131,15 +133,7 @@ export function CampaignForm({ initial = {} }: { initial?: CampaignFormValues })
         <Field label="Brand or creator">
           <input name="brandName" defaultValue={initial.brandName ?? ""} className="field" />
         </Field>
-        <Field label="Status" hint="Drafts are hidden. Live campaigns take clips.">
-          <select name="status" defaultValue={initial.status ?? "DRAFT"} className="field">
-            <option value="DRAFT">Draft</option>
-            <option value="ACTIVE">Live</option>
-            <option value="PAUSED">Paused</option>
-            <option value="CLOSED">Ended</option>
-            <option value="ARCHIVED">Archived</option>
-          </select>
-        </Field>
+        <StatusPicker status={initial.status ?? "DRAFT"} analyticsRequired={initial.analyticsRequired ?? false} hint="Drafts are hidden. Live campaigns take clips." />
         <Field label="The brief" wide>
           <textarea name="description" rows={4} defaultValue={initial.description ?? ""} className="field" />
         </Field>

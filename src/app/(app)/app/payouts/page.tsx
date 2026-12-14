@@ -20,12 +20,28 @@ export default async function PayoutsPage() {
       <PageTitle title="Earnings" sub="What your approved clips have earned, and the payouts the team has sent. Request your unpaid balance below; questions about a payout go to a support ticket in Discord." />
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Total earned" value={money(d.estimated, "USD", { cents: true })} hint="Approved views at each campaign's rate" />
-        <Stat label="Not paid yet" value={money(d.unpaid, "USD", { cents: true })} />
+        <Stat label="Not paid yet" value={money(d.unpaid, "USD", { cents: true })} hint={d.onHold > 0 ? `Plus ${money(d.onHold, "USD", { cents: true })} waiting on analytics` : undefined} />
         <Stat label="On the way" value={money(d.owed, "USD", { cents: true })} hint="Pending and processing payouts" />
         <Stat label="Paid out" value={money(d.paid, "USD", { cents: true })} hint={`${rows.length} payout${rows.length === 1 ? "" : "s"}`} />
       </div>
       <Panel title="Get paid" className="mb-6">
         <PayoutRequest unpaid={request.unpaid} min={MIN_PAYOUT_REQUEST} waiting={request.waiting} lastMethod={request.lastMethod} />
+        {d.waitingOnAnalytics.length > 0 && (
+          <div className="mt-5 border-t border-line pt-4">
+            <p className="text-[0.9375rem] text-bone">Waiting on analytics</p>
+            <p className="mt-1 text-[0.9rem] text-mute">These campaigns pay once the analytics for all your approved clips there are approved.</p>
+            <ul className="mt-3 space-y-2">
+              {d.waitingOnAnalytics.map((w) => (
+                <li key={w.campaignId}>
+                  <Link href={`/app/campaigns/${w.campaignId}/submit?status=APPROVED`} className="flex items-center justify-between gap-3 rounded-xl border border-line px-3.5 py-2.5 text-[0.9375rem] hover:border-bone/30">
+                    <span className="min-w-0 truncate text-bone">{w.campaign}</span>
+                    <span className="shrink-0 tabular-nums text-mute">{money(w.estimated, "USD", { cents: true })}, upload analytics</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </Panel>
       <Panel title="By campaign" pad={false} className="mb-6">
         {byCampaign.length ? (

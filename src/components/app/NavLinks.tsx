@@ -7,7 +7,7 @@ import { motion } from "motion/react";
 import { lastSeen, SEEN_EVENT } from "@/components/app/NewSince";
 import {
   House, Compass, Trophy, Megaphone, Clapperboard, Wallet, BadgeCheck, UserRound, BookOpen,
-  LayoutGrid, Users, Inbox, Briefcase, UsersRound, LifeBuoy, ScrollText, Tag, Server, Settings2, LogIn, Activity, Mail, Globe, type LucideIcon,
+  LayoutGrid, Users, Inbox, Briefcase, UsersRound, LifeBuoy, ScrollText, Tag, Server, Settings2, LogIn, Activity, Mail, Globe, ChartColumn, type LucideIcon,
 } from "lucide-react";
 
 type NavItem = { href: string; label: string; icon: LucideIcon; exact?: boolean };
@@ -54,6 +54,7 @@ const MENUS: Record<"app" | "admin", NavGroup[]> = {
         { href: "/admin/campaigns", label: "Campaigns", icon: Megaphone },
         { href: "/admin/clips", label: "Clips", icon: Clapperboard },
         { href: "/admin/applications", label: "Applications", icon: Inbox },
+        { href: "/admin/analytics", label: "Clip analytics", icon: ChartColumn },
         { href: "/admin/payouts", label: "Payouts", icon: Wallet },
         { href: "/admin/leaderboard", label: "Leaderboard", icon: Trophy },
       ],
@@ -100,10 +101,10 @@ function Pending() {
   ) : null;
 }
 
-type Waiting = { applications: number; clips: number };
+type Waiting = { applications: number; clips: number; analytics: number };
 
 /** Admin menu items that show how much is waiting for staff. */
-const WAITING: Record<string, keyof Waiting> = { "/admin/applications": "applications", "/admin/clips": "clips" };
+const WAITING: Record<string, keyof Waiting> = { "/admin/applications": "applications", "/admin/clips": "clips", "/admin/analytics": "analytics" };
 
 type Fresh = { accounts: number; logins: number; clippers: number };
 

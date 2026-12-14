@@ -7,6 +7,7 @@ import { money } from "@/lib/format";
 import { site } from "@/lib/site";
 import { PlatformIcon } from "@/components/brand/PlatformIcon";
 import { GuideButton, WelcomeGuide } from "./WelcomeGuide";
+import { ChartColumn } from "lucide-react";
 
 async function EarningsChip() {
   const viewer = await getViewer();
@@ -20,6 +21,25 @@ async function EarningsChip() {
     >
       <span className="text-mute">Unpaid</span>
       <span className="tabular-nums">{money(d.unpaid, "USD", { cents: true })}</span>
+    </Link>
+  );
+}
+
+/** On every page while the clipper has clips whose analytics they still need to upload. */
+async function AnalyticsAlert() {
+  const viewer = await getViewer();
+  if (!viewer) return null;
+  const { analyticsToUpload: n } = await dashboard(viewer.id);
+  if (!n) return null;
+  return (
+    <Link
+      href="/app/clips?status=APPROVED#analytics"
+      className="inline-flex h-10 items-center gap-2 rounded-full bg-signal px-4 text-[0.9375rem] font-medium text-ink transition-colors hover:bg-ember"
+      title={`Upload analytics for ${n} approved clip${n === 1 ? "" : "s"} to get paid for them`}
+    >
+      <ChartColumn className="h-4 w-4" aria-hidden />
+      <span className="hidden sm:inline">Upload analytics</span>
+      <span className="tabular-nums">{n}</span>
     </Link>
   );
 }
@@ -58,6 +78,9 @@ function DiscordButton() {
 export function AppTopbar() {
   return (
     <>
+      <Suspense fallback={null}>
+        <AnalyticsAlert />
+      </Suspense>
       <DiscordButton />
       <GuideButton />
       <Suspense fallback={<span className="h-10 w-28 animate-pulse rounded-full bg-panel" />}>

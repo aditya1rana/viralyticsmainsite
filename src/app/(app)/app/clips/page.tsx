@@ -7,6 +7,8 @@ import { SubmitClipForm } from "@/components/app/CampaignForms";
 import { MemberNotice } from "@/components/app/MemberNotice";
 import { PlatformGlyph } from "@/components/earn/bits";
 import { NewSince } from "@/components/app/NewSince";
+import { ClipAnalytics } from "@/components/app/AnalyticsUpload";
+import { needsUpload, requiredClips, withReport, type RequiredClip } from "@/lib/server/clipAnalytics";
 import { compact, money, shortDate } from "@/lib/format";
 
 // Per-user page: it renders on request, so it opts out of instant-navigation checks.
@@ -33,11 +35,58 @@ const STATUS = {
 
 const host = (url: string) => url.replace(/^https?:\/\/(www\.|m\.)?/, "").replace(/\/$/, "");
 
+const ANALYTICS_LABEL = {
+  NONE: { text: "Analytics needed", tone: "text-flare" },
+  REJECTED: { text: "Analytics sent back", tone: "text-[#ff9a80]" },
+  PENDING: { text: "Analytics in review", tone: "text-mute" },
+  APPROVED: { text: "Analytics approved", tone: "text-go" },
+} as const;
+
+/**
+ * Approved clips whose campaign asks for analytics before paying, with the uploader for each. Clips
+ * that still need an upload come first; approved ones aren't listed, only counted.
+ */
+async function AnalyticsToDo({ clips }: { clips: RequiredClip[] }) {
+  const open = clips.filter((c) => c.analytics?.status !== "APPROVED").toSorted((a, b) => Number(needsUpload(b)) - Number(needsUpload(a)));
+  if (!open.length) return null;
+  const reports = await Promise.all(open.map(withReport));
+  const done = clips.length - open.length;
+  const toUpload = open.filter(needsUpload).length;
+  return (
+    <section id="analytics" aria-labelledby="analytics-title" className="mb-8 scroll-mt-24 rounded-[20px] border border-flare/40 bg-flare/5 p-5">
+      <h2 id="analytics-title" className="font-medium text-bone">
+        {toUpload ? `Upload analytics for ${toUpload} clip${toUpload === 1 ? "" : "s"}` : "Your analytics are with the team"}
+      </h2>
+      <p className="mt-1 max-w-[70ch] text-[0.9375rem] text-mute">
+        These campaigns pay once the team approves each approved clip&apos;s analytics: screenshots of its analytics and audience demographics, or a screen recording.
+        {done ? ` ${done} of ${clips.length} approved so far.` : ""}
+      </p>
+      <ul className="mt-4 space-y-4">
+        {open.map((c, i) => (
+          <li key={c.id}>
+            <p className="mb-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-[0.9rem]">
+              <PlatformGlyph platform={c.platform} className="h-4 w-4 shrink-0" />
+              <a href={c.originalUrl} target="_blank" rel="noopener noreferrer" className="min-w-0 truncate text-bone hover:text-signal">
+                {host(c.originalUrl)}
+              </a>
+              <span className="text-dim">
+                {c.campaign.name}, {compact(c.viewsCount)} views
+              </span>
+            </p>
+            <ClipAnalytics submissionId={c.id} report={reports[i]} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export default async function ClipsPage({ searchParams }: PageProps<"/app/clips">) {
   const viewer = await requireViewer("/app/clips");
   const sp = (await searchParams) as { status?: string; page?: string };
   const status = TABS.some(([k]) => k === sp.status) ? sp.status! : "ALL";
-  const [data, live] = await Promise.all([mySubmissions(viewer.id, { status, page: Number(sp.page) || 1 }), submitTargets(viewer.id)]);
+  const [data, live, required] = await Promise.all([mySubmissions(viewer.id, { status, page: Number(sp.page) || 1 }), submitTargets(viewer.id), requiredClips(viewer.id)]);
+  const analyticsOf = new Map(required.map((c) => [c.id, ANALYTICS_LABEL[c.analytics?.status ?? "NONE"]]));
   const href = (p: number, s = status) => {
     const q = new URLSearchParams({ ...(s !== "ALL" ? { status: s } : {}), ...(p > 1 ? { page: String(p) } : {}) }).toString();
     return q ? `/app/clips?${q}` : "/app/clips";
@@ -49,6 +98,7 @@ export default async function ClipsPage({ searchParams }: PageProps<"/app/clips"
       <PageTitle title="My clips" sub="Every clip you've sent, with its views, review status and what it's earned." />
       <div className="grid grid-cols-1 gap-8 xl:grid-cols-12">
         <div className="min-w-0 xl:col-span-8 2xl:col-span-9">
+          {(status === "ALL" || status === "APPROVED") && <AnalyticsToDo clips={required} />}
           <div className="mb-5 flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Filter clips">
             {TABS.map(([k, label]) => (
               <Link
@@ -108,7 +158,13 @@ export default async function ClipsPage({ searchParams }: PageProps<"/app/clips"
                       Sent {shortDate(s.createdAt)}
                       {min > 0 && s.status !== "REJECTED" && s.viewsCount < min ? `, ${compact(min - s.viewsCount)} to minimum` : ""}
                     </p>
+                    {s.uncountedViews > 0 && <p className="text-[0.8rem] text-dim">{compact(s.uncountedViews)} more views after the campaign stopped, not paid</p>}
                     {s.status === "REJECTED" && s.reviewNote && <p className="mt-1 text-[0.8rem] leading-snug text-[#ff9a80]">{s.reviewNote}</p>}
+                    {analyticsOf.has(s.id) && (
+                      <Link href={href(1, "APPROVED") + "#analytics"} className={`mt-1 block text-[0.8rem] hover:underline ${analyticsOf.get(s.id)!.tone}`}>
+                        {analyticsOf.get(s.id)!.text}
+                      </Link>
+                    )}
                   </li>
                 );
               })}

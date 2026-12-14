@@ -18,6 +18,8 @@ export type ClipRow = {
   thumbnailUrl: string | null;
   status: string;
   views: number;
+  /** Views gained after the campaign stopped being live: shown, never paid. */
+  uncounted: number;
   likes: number;
   notes: string | null;
   reviewNote: string | null;
@@ -59,6 +61,7 @@ function Views({ c }: { c: ClipRow }) {
         <p>
           <span className="display text-[1.6rem] leading-none text-bone">{compact(c.views)}</span>
           <span className="ml-1.5 text-[0.85rem] text-mute">views</span>
+          {c.uncounted > 0 && <span className="mt-1 block text-[0.75rem] text-dim">+{compact(c.uncounted)} after the campaign stopped, not paid</span>}
         </p>
         <span className="flex items-center gap-2.5 text-[0.85rem] text-mute">
           <span className="inline-flex items-center gap-1" title="Likes">
@@ -78,7 +81,7 @@ function Views({ c }: { c: ClipRow }) {
       <input type="hidden" name="id" value={c.id} />
       <div className="grid grid-cols-2 gap-2">
         <label className="label text-dim">
-          Views
+          {c.uncounted > 0 ? "Views that pay" : "Views"}
           <input name="views" defaultValue={c.views} inputMode="numeric" className="field mt-1 !h-9 !px-2.5 !text-[0.875rem]" autoFocus />
         </label>
         <label className="label text-dim">

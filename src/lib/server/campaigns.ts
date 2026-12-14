@@ -49,6 +49,8 @@ export type CampaignCard = {
   currency: string;
   viewsGoal: number | null;
   requireAccounts: boolean;
+  /** Clippers upload each approved clip's analytics, and staff approve them, before it pays out. */
+  analyticsRequired: boolean;
   applicationMode: "AUTO" | "MANUAL";
   minAccountFollowers: number | null;
   minViewsPerVideo: number;
@@ -129,6 +131,7 @@ export function toCard(c: Campaign, stats: CampaignStats, imageUrl: string | nul
     currency: c.currency || "USD",
     viewsGoal: num(c.viewsGoal),
     requireAccounts: c.requireAccounts,
+    analyticsRequired: c.analyticsRequired,
     applicationMode: c.applicationMode === "MANUAL" ? "MANUAL" : "AUTO",
     minAccountFollowers: c.minAccountFollowers,
     minViewsPerVideo: c.minViewsPerVideo ?? 0,
@@ -142,9 +145,9 @@ export function toCard(c: Campaign, stats: CampaignStats, imageUrl: string | nul
   };
 }
 
-function timeLeft(c: Pick<Campaign, "status" | "endsAt">) {
+function timeLeft(c: Pick<Campaign, "status" | "endsAt" | "analyticsRequired">) {
   if (c.status === "CLOSED" || c.status === "ARCHIVED") return "Ended";
-  if (c.status === "PAUSED") return "Paused";
+  if (c.status === "PAUSED") return c.analyticsRequired ? "Collecting analytics" : "Paused";
   if (c.status === "DRAFT") return "Draft";
   const d = daysLeft(c.endsAt);
   if (d == null) return "No end date";

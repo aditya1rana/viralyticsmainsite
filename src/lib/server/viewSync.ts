@@ -49,7 +49,7 @@ export type SyncStart = {
 };
 export type RunCheck = { state: "running" } | { state: "done"; updated: number; unavailable: number; note?: string };
 
-type Sub = { id: string; originalUrl: string; platform: Platform; viewsCount: number };
+type Sub = { id: string; originalUrl: string; platform: Platform; viewsCount: number; uncountedViews: number };
 
 const token = () => String(process.env.APIFY_TOKEN || "").trim();
 
@@ -77,6 +77,10 @@ function apifyProblem(status: number, body: any): Error {
  * poster's username: Instagram, TikTok and X report it, so it replaces whatever was saved (clips
  * submitted unchecked may hold the wrong one). YouTube reports only the channel's display name, so it
  * fills an empty handle and never overwrites one.
+ *
+ * Pay is capped once a campaign stops being live: views a clip gains while its campaign is a draft,
+ * paused, past its end date, ended or archived go to uncountedViews, and viewsCount (what pays) stays.
+ * If the campaign goes live again, growth from then on counts; what it gained while off still doesn't.
  */
 async function saveStats(campaignId: string, sub: Sub, stats: { views?: unknown; likes?: unknown; thumbnail?: unknown; handle?: unknown; displayName?: unknown }) {
   const views = Math.max(0, Math.floor(Number(stats.views) || 0));
@@ -84,21 +88,30 @@ async function saveStats(campaignId: string, sub: Sub, stats: { views?: unknown;
   const thumbnail = typeof stats.thumbnail === "string" ? stats.thumbnail : "";
   const handle = String(stats.handle ?? "").replace(/^@+/, "").toLowerCase();
   const fallback = String(stats.displayName ?? "");
-  const rows = await db.$queryRaw<{ viewsCount: number }[]>`
-    UPDATE "Submission"
-       SET "viewsCount" = GREATEST("viewsCount", ${views}),
-           "likesCount" = GREATEST("likesCount", ${likes}),
-           "thumbnailUrl" = COALESCE(NULLIF(${thumbnail}, ''), "thumbnailUrl"),
+  const rows = await db.$queryRaw<{ total: number }[]>`
+    UPDATE "Submission" s
+       SET "viewsCount" = CASE WHEN c.status = 'ACTIVE' AND (c."endsAt" IS NULL OR c."endsAt" > NOW())
+                               THEN GREATEST(s."viewsCount" + s."uncountedViews", ${views}) - s."uncountedViews"
+                               ELSE s."viewsCount" END,
+           "uncountedViews" = CASE WHEN c.status = 'ACTIVE' AND (c."endsAt" IS NULL OR c."endsAt" > NOW())
+                                   THEN s."uncountedViews"
+                                   ELSE GREATEST(s."viewsCount" + s."uncountedViews", ${views}) - s."viewsCount" END,
+           "likesCount" = GREATEST(s."likesCount", ${likes}),
+           "thumbnailUrl" = COALESCE(NULLIF(${thumbnail}, ''), s."thumbnailUrl"),
            "creatorHandle" = CASE
                WHEN NULLIF(${handle}, '') IS NOT NULL AND LOWER(${handle}) <> ALL(${PLACEHOLDER_HANDLES}::text[]) THEN ${handle}
                WHEN NULLIF(${fallback}, '') IS NOT NULL
-                AND ("creatorHandle" IS NULL OR "creatorHandle" = '' OR LOWER("creatorHandle") = ANY(${PLACEHOLDER_HANDLES}::text[]))
-               THEN ${fallback} ELSE "creatorHandle" END,
+                AND (s."creatorHandle" IS NULL OR s."creatorHandle" = '' OR LOWER(s."creatorHandle") = ANY(${PLACEHOLDER_HANDLES}::text[]))
+               THEN ${fallback} ELSE s."creatorHandle" END,
            "updatedAt" = NOW()
-     WHERE id = ${sub.id} AND "campaignId" = ${campaignId}
-     RETURNING "viewsCount"`;
-  return (rows[0]?.viewsCount ?? 0) > sub.viewsCount;
+      FROM "Campaign" c
+     WHERE s.id = ${sub.id} AND s."campaignId" = ${campaignId} AND c.id = s."campaignId"
+     RETURNING s."viewsCount" + s."uncountedViews" AS total`;
+  return Number(rows[0]?.total ?? 0) > totalViews(sub);
 }
+
+/** Everything a clip has been seen, including views that came after its campaign stopped being live. */
+const totalViews = (s: { viewsCount: number; uncountedViews: number }) => s.viewsCount + s.uncountedViews;
 
 const youtubeId = (url: string) => url.match(/(?:shorts\/|youtu\.be\/|[?&]v=|embed\/|live\/)([A-Za-z0-9_-]{11})/)?.[1] ?? null;
 const tiktokId = (url: string) => url.match(/\/video\/(\d+)/)?.[1] ?? null;
@@ -230,7 +243,7 @@ export async function startViewSync(campaignId: string, mode: SyncMode, ids?: st
   const picked = ids?.length ? ids.slice(0, MAX_PER_RUN) : null;
   const rows: (Sub & { createdAt: Date; updatedAt: Date })[] = await db.submission.findMany({
     where: { campaignId, status: { notIn: ["REJECTED", "DELETED"] }, ...(picked ? { id: { in: picked } } : {}) },
-    select: { id: true, originalUrl: true, platform: true, viewsCount: true, createdAt: true, updatedAt: true },
+    select: { id: true, originalUrl: true, platform: true, viewsCount: true, uncountedViews: true, createdAt: true, updatedAt: true },
   });
 
   // Smart mode only applies to whole-campaign syncs; refreshing chosen clips always runs.
@@ -243,7 +256,7 @@ export async function startViewSync(campaignId: string, mode: SyncMode, ids?: st
   } else if (smart) {
     const now = Date.now();
     todo = rows.filter((r) => {
-      if (r.viewsCount <= 0) return true;
+      if (totalViews(r) <= 0) return true;
       if (now - r.createdAt.getTime() > SMART_MAX_AGE_DAYS * 86_400_000) return (out.skippedReasons.old++, false);
       if (now - r.updatedAt.getTime() < SMART_RECENT_HOURS * 3_600_000) return (out.skippedReasons.recent++, false);
       return true;
@@ -307,7 +320,7 @@ export async function checkViewSyncRun(campaignId: string, run: SyncRun): Promis
   const items: any[] = Array.isArray(data?.body) ? data.body : [];
   const subs: Sub[] = await db.submission.findMany({
     where: { campaignId, id: { in: run.ids.slice(0, MAX_PER_RUN) } },
-    select: { id: true, originalUrl: true, platform: true, viewsCount: true },
+    select: { id: true, originalUrl: true, platform: true, viewsCount: true, uncountedViews: true },
   });
 
   let updated = 0;

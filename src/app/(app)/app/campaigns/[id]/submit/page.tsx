@@ -6,6 +6,9 @@ import { requireViewer } from "@/lib/server/auth";
 import { getPublicCampaign, type CampaignDetail } from "@/lib/server/campaigns";
 import { campaignStats, hasJoined, submitTargets, type MyCampaignStats } from "@/lib/server/clipper";
 import { DeclineNote, SubmitClipForm } from "@/components/app/CampaignForms";
+import { ClipAnalytics } from "@/components/app/AnalyticsUpload";
+import { myClipAnalytics, type MyClipAnalytics } from "@/lib/server/clipAnalytics";
+import { paysOut } from "@/lib/clipAnalytics";
 import { BudgetCard } from "@/components/campaign/Parts";
 import { Tabs } from "@/components/admin/Filters";
 import { Meter } from "@/components/earn/Meter";
@@ -114,7 +117,7 @@ function ViewsNote({ c, views, status }: { c: CampaignDetail; views: number; sta
   return null;
 }
 
-function ClipList({ c, m, filter, query }: { c: CampaignDetail; m: MyCampaignStats; filter: Filter; query: Record<string, string | undefined> }) {
+function ClipList({ c, m, filter, query, analytics }: { c: CampaignDetail; m: MyCampaignStats; filter: Filter; query: Record<string, string | undefined>; analytics: Map<string, MyClipAnalytics> | null }) {
   const rows = m.clips.filter((s) => inFilter(s.status, filter));
   return (
     <section className="mt-6 rounded-[20px] border border-line bg-panel">
@@ -140,10 +143,20 @@ function ClipList({ c, m, filter, query }: { c: CampaignDetail; m: MyCampaignSta
               <div className="col-start-2 sm:col-start-auto sm:text-right">
                 <p className="tabular-nums text-bone">{compact(s.viewsCount)} views</p>
                 <ViewsNote c={c} views={s.viewsCount} status={s.status} />
+                {s.uncountedViews > 0 && <p className="text-[0.8rem] text-dim">+{compact(s.uncountedViews)} after the campaign stopped, not paid</p>}
               </div>
               <div className="col-start-2 sm:col-start-auto">
                 <StatusPill status={s.status} />
               </div>
+              {analytics && s.status === "APPROVED" && (
+                <div className="col-span-2 sm:col-span-3 sm:col-start-2">
+                  {paysOut(s.viewsCount, c.minViewsPerVideo) ? (
+                    <ClipAnalytics submissionId={s.id} report={analytics.get(s.id) ?? null} />
+                  ) : (
+                    <p className="text-[0.85rem] text-dim">Under the minimum views, so this clip doesn&apos;t need analytics.</p>
+                  )}
+                </div>
+              )}
             </li>
           ))}
         </ul>
@@ -158,6 +171,27 @@ function ClipList({ c, m, filter, query }: { c: CampaignDetail; m: MyCampaignSta
         </p>
       )}
     </section>
+  );
+}
+
+/** What this campaign needs before it pays: analytics for every approved clip, and how many are done. */
+function AnalyticsNotice({ c, m, analytics }: { c: CampaignDetail; m: MyCampaignStats; analytics: Map<string, MyClipAnalytics> }) {
+  const approved = m.clips.filter((s) => s.status === "APPROVED" && paysOut(s.viewsCount, c.minViewsPerVideo));
+  const done = approved.filter((s) => analytics.get(s.id)?.status === "APPROVED").length;
+  const back = approved.filter((s) => analytics.get(s.id)?.status === "REJECTED").length;
+  const missing = approved.filter((s) => !analytics.has(s.id)).length;
+  const finished = approved.length > 0 && done === approved.length;
+  return (
+    <div className={`mt-6 rounded-[20px] border p-5 ${finished ? "border-go/40 bg-go/5" : "border-flare/40 bg-flare/5"}`}>
+      <h2 className="font-medium text-bone">{finished ? "Your analytics are all approved" : "Upload your analytics"}</h2>
+      <p className="mt-1 text-[0.9375rem] text-mute">
+        {finished
+          ? "Your earnings in this campaign can now be paid out."
+          : approved.length
+            ? `This campaign needs screenshots or a screen recording of the analytics and audience demographics for each approved clip. Your earnings here are paid once all of them are approved. ${done} of ${approved.length} approved${missing ? `, ${missing} not uploaded yet` : ""}${back ? `, ${back} sent back` : ""}.`
+            : "This campaign needs the analytics for each approved clip that reaches the minimum views. You don't have one here yet."}
+      </p>
+    </div>
   );
 }
 
@@ -237,7 +271,11 @@ export default async function SubmitPage({ params, searchParams }: PageProps<"/a
   const [c, joined] = await Promise.all([getPublicCampaign(id), hasJoined(id, viewer.id)]);
   if (!c) notFound();
   if (!joined) redirect(`/app/campaigns/${id}`);
-  const [m, targets] = await Promise.all([campaignStats(viewer.id, id), submitTargets(viewer.id, id)]);
+  const [m, targets, analytics] = await Promise.all([
+    campaignStats(viewer.id, id),
+    submitTargets(viewer.id, id),
+    c.analyticsRequired ? myClipAnalytics(viewer.id, id) : null,
+  ]);
   if (!m) notFound();
   const filter: Filter = FILTERS.some(([k]) => k === sp.status) ? (sp.status as Filter) : "ALL";
   const live = c.status === "ACTIVE";
@@ -276,7 +314,7 @@ export default async function SubmitPage({ params, searchParams }: PageProps<"/a
           <div className="rounded-[22px] border border-line bg-panel p-5">
             <h2 className="font-medium text-bone">Submit a clip</h2>
             {!live ? (
-              <p className="mt-2 text-[0.9375rem] text-mute">{c.status === "PAUSED" ? "This campaign is paused. You can submit again once it's live." : "This campaign has ended and isn't taking clips."}</p>
+              <p className="mt-2 text-[0.9375rem] text-mute">{c.status === "PAUSED" ? (c.analyticsRequired ? "This campaign is collecting analytics and isn't taking new clips." : "This campaign is paused. You can submit again once it's live.") : "This campaign has ended and isn't taking clips."}</p>
             ) : !targets.length ? (
               <p className="mt-2 text-[0.9375rem] text-mute">This campaign isn&apos;t taking clips right now.</p>
             ) : full ? (
@@ -295,7 +333,8 @@ export default async function SubmitPage({ params, searchParams }: PageProps<"/a
 
         <div className="min-w-0 xl:col-span-8 xl:col-start-1 xl:row-span-2 xl:row-start-1">
           <Totals c={c} m={m} />
-          <ClipList c={c} m={m} filter={filter} query={sp} />
+          {analytics && <AnalyticsNotice c={c} m={m} analytics={analytics} />}
+          <ClipList c={c} m={m} filter={filter} query={sp} analytics={analytics} />
         </div>
 
         <aside className="space-y-4 xl:col-span-4 xl:col-start-9 xl:row-start-2">

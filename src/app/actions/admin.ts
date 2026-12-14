@@ -20,10 +20,13 @@ import {
   saveCampaign,
   setCampaignStatus,
   setPayoutStatus,
+  stopCollectingAnalytics,
   setSubmissionViews,
 } from "@/lib/server/admin";
 import { revokeLogin } from "@/lib/server/logins";
-import { accountDeclined, reportError } from "@/lib/server/notify";
+import { accountDeclined, analyticsReviewed, reportError } from "@/lib/server/notify";
+import { reviewAnalytics } from "@/lib/server/clipAnalytics";
+import { COLLECTING_ANALYTICS } from "@/lib/clipAnalytics";
 import { setInquiryHandled } from "@/lib/server/inquiries";
 
 // Every action re-checks the admin list itself; the page being hidden is not the protection.
@@ -74,7 +77,7 @@ export async function campaignStatusAction(_: unknown, form: FormData): Promise<
   return attempt(async () => {
     await requireAdmin();
     const status = String(form.get("status"));
-    if (status !== "ACTIVE" && status !== "PAUSED" && status !== "CLOSED") throw new UserError("Unknown status.");
+    if (status !== "ACTIVE" && status !== "PAUSED" && status !== "CLOSED" && status !== COLLECTING_ANALYTICS) throw new UserError("Unknown status.");
     await setCampaignStatus(String(form.get("id")), status);
     updateTag(CAMPAIGNS_TAG);
     return { ok: true };
@@ -216,5 +219,29 @@ export async function inquiryHandledAction(_: unknown, form: FormData): Promise<
     const admin = await requireAdmin();
     await setInquiryHandled(String(form.get("id") ?? ""), form.get("handled") === "1" ? admin.id : null);
     return { ok: true };
+  });
+}
+
+// ── Clip analytics ──────────────────────────────────────────────────────────────────────────────────
+
+/** Approves or rejects one clip's analytics (fields: id, decision, note) and DMs the clipper. */
+export async function reviewAnalyticsAction(_: unknown, form: FormData): Promise<ActionResult> {
+  return attempt(async () => {
+    const admin = await requireAdmin();
+    const id = String(form.get("id") ?? "");
+    const decision = form.get("decision") === "APPROVED" ? "APPROVED" : "REJECTED";
+    await reviewAnalytics(id, decision, String(form.get("note") ?? ""), admin.id);
+    analyticsReviewed(id);
+    return { ok: true, message: decision === "APPROVED" ? "Approved." : "Sent back to the clipper." };
+  });
+}
+
+/** Stops asking a campaign's clippers for analytics, so their earnings there can be paid without them. */
+export async function stopAnalyticsAction(_: unknown, form: FormData): Promise<ActionResult> {
+  return attempt(async () => {
+    await requireAdmin();
+    await stopCollectingAnalytics(String(form.get("id") ?? ""));
+    updateTag(CAMPAIGNS_TAG);
+    return { ok: true, message: "Analytics are no longer needed for this campaign." };
   });
 }

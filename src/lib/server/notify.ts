@@ -9,6 +9,7 @@ import { site } from "@/lib/site";
 import { compact, money } from "@/lib/format";
 import { platformInfo, type PlatformKey } from "@/lib/platforms";
 import { isGoogleId } from "@/lib/identity";
+import { paysOut } from "@/lib/clipAnalytics";
 
 /**
  * Discord notifications for things that happen on the website. Each one runs after the response is
@@ -240,6 +241,63 @@ export function clipsReviewed(ids: string[], status: "APPROVED" | "REJECTED" | s
         }),
       ),
     );
+  });
+}
+
+/**
+ * Asks everyone with approved clips that pay out in a campaign (see paysOut) to upload their
+ * analytics: one DM per clipper, saying how many clips.
+ */
+export function analyticsRequested(campaignId: string) {
+  later(async () => {
+    const c = await db.campaign.findUnique({ where: { id: campaignId }, select: { name: true, minViewsPerVideo: true } });
+    if (!c) return;
+    const clips = await db.submission.findMany({ where: { campaignId, status: "APPROVED" }, select: { userId: true, viewsCount: true } });
+    const perUser = Map.groupBy(
+      clips.filter((s) => paysOut(s.viewsCount, c.minViewsPerVideo)),
+      (s) => s.userId,
+    );
+    for (const [userId, mine] of perUser) {
+      const n = mine.length;
+      await sendDm(userId, {
+        embeds: [
+          {
+            title: `Upload your analytics for ${c.name}`,
+            url: app("/app/clips?status=APPROVED#analytics"),
+            color: COLORS.signal,
+            description: `Upload screenshots of the analytics and audience demographics for ${n === 1 ? "your approved clip" : `each of your ${n} approved clips`}. A screen recording works too. Open My clips on viralytics.online, then Approved. Your earnings in this campaign are paid once the team approves your analytics.`,
+          },
+        ],
+      });
+    }
+  });
+}
+
+/** Tells a clipper how the analytics they uploaded for a clip were reviewed. */
+export function analyticsReviewed(reportId: string) {
+  later(async () => {
+    const r = await db.analyticsReport.findUnique({
+      where: { id: reportId },
+      select: { userId: true, status: true, reviewNote: true, submission: { select: { originalUrl: true, campaign: { select: { name: true } } } } },
+    });
+    if (!r || r.status === "PENDING") return;
+    const ok = r.status === "APPROVED";
+    await sendDm(r.userId, {
+      embeds: [
+        {
+          title: ok ? "Your analytics were approved" : "Your analytics need another look",
+          url: app("/app/clips?status=APPROVED#analytics"),
+          color: ok ? COLORS.good : COLORS.bad,
+          description: [
+            `${r.submission.campaign.name}: ${r.submission.originalUrl}`,
+            r.reviewNote ? `\n${ok ? "Note" : "What's missing"}: ${r.reviewNote}` : "",
+            ok ? "" : "\nUpload them again from My clips, under Approved.",
+          ]
+            .filter(Boolean)
+            .join("\n"),
+        },
+      ],
+    });
   });
 }
 

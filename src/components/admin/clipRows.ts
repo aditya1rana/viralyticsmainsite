@@ -15,6 +15,7 @@ export function toClipRows(rows: Submission[]): ClipRow[] {
     thumbnailUrl: s.thumbnailUrl,
     status: s.status,
     views: s.viewsCount,
+    uncounted: s.uncountedViews,
     likes: s.likesCount,
     notes: s.notes,
     reviewNote: s.reviewNote,

@@ -3,7 +3,7 @@ import { Prisma, type SubmissionStatus } from "@prisma/client";
 import { db } from "./db";
 import { guildId } from "./env";
 import { UserError } from "./result";
-import { clipsReviewed, payoutUpdated } from "./notify";
+import { analyticsRequested, clipsReviewed, payoutUpdated } from "./notify";
 import { statsFor, toDetail } from "./campaigns";
 import { campaignImages } from "./campaignImages";
 import { clipsPerDay } from "./analytics";
@@ -13,17 +13,19 @@ import { videoMeta } from "./urls";
 import { parseVideoUrl } from "@/lib/videoUrl";
 import { PLATFORMS, platformInfo, type PlatformKey } from "@/lib/platforms";
 import { isAccountId } from "@/lib/identity";
+import { COLLECTING_ANALYTICS } from "@/lib/clipAnalytics";
 
 export const PAGE = 50;
 
-/** Applications and clips waiting for staff, for the admin menu's badges. */
+/** Applications, clips and clip analytics waiting for staff, for the admin menu's badges. */
 export async function pendingCounts() {
   const gid = guildId();
-  const [applications, clips] = await Promise.all([
+  const [applications, clips, analytics] = await Promise.all([
     db.campaignApplicationAccount.count({ where: { status: "PENDING", application: { guildId: gid } } }),
     db.submission.count({ where: { guildId: gid, status: { in: ["PENDING", "FLAGGED"] } } }),
+    db.analyticsReport.count({ where: { guildId: gid, status: "PENDING" } }),
   ]);
-  return { applications, clips };
+  return { applications, clips, analytics };
 }
 
 export async function adminOverview() {
@@ -224,10 +226,16 @@ const campaignName = (f: FormData) => {
   if (name.length > 90) throw new UserError("Keep the name under 90 characters.");
   return name;
 };
-const campaignStatus = (f: FormData): CampaignStatus => {
+/**
+ * The status picker's value plus the "analytics before payout" box. "Collecting analytics" isn't a
+ * stored status (the bot doesn't know it): it saves as paused, so no new clips come in, with
+ * analytics required.
+ */
+const campaignStatus = (f: FormData): { status: CampaignStatus; analyticsRequired: boolean } => {
   const status = text(f, "status") ?? "DRAFT";
+  if (status === COLLECTING_ANALYTICS) return { status: "PAUSED", analyticsRequired: true };
   if (!["DRAFT", "ACTIVE", "PAUSED", "CLOSED", "ARCHIVED"].includes(status)) throw new UserError("Unknown status.");
-  return status as CampaignStatus;
+  return { status: status as CampaignStatus, analyticsRequired: f.get("analyticsRequired") === "on" };
 };
 /** The bot reads 0 (or empty) as "no limit" for every view rule, so an empty box saves 0. */
 const viewRule = (f: FormData, k: string) => int(f, k) ?? 0;
@@ -235,7 +243,7 @@ const viewRule = (f: FormData, k: string) => int(f, k) ?? 0;
 /** Reads the campaign form. Field names match the Campaign columns. */
 export function campaignFromForm(f: FormData) {
   const name = campaignName(f);
-  const status = campaignStatus(f);
+  const { status, analyticsRequired } = campaignStatus(f);
   const platforms = list(f, "platforms").filter((p): p is PlatformKey => (PLATFORMS as readonly string[]).includes(p));
   const startsAt = date(f, "startsAt");
   const endsAt = date(f, "endsAt");
@@ -246,6 +254,7 @@ export function campaignFromForm(f: FormData) {
     brandName: text(f, "brandName"),
     description: text(f, "description"),
     status,
+    analyticsRequired,
     platforms,
     hashtags: (text(f, "hashtags") ?? "")
       .split(/[\s,]+/)
@@ -293,10 +302,10 @@ async function assertNameFree(name: string, id: string | null) {
 
 /** Updates a campaign, stamping when it was ended or archived if the status moves there now. */
 async function updateCampaign(id: string, data: Prisma.CampaignUncheckedUpdateInput & { status: CampaignStatus }) {
-  const existing = await db.campaign.findFirst({ where: { id, guildId: guildId() }, select: { status: true } });
+  const existing = await db.campaign.findFirst({ where: { id, guildId: guildId() }, select: { status: true, analyticsRequired: true } });
   if (!existing) throw new UserError("That campaign no longer exists.");
   const now = new Date();
-  return db.campaign.update({
+  const updated = await db.campaign.update({
     where: { id },
     data: {
       ...data,
@@ -304,6 +313,8 @@ async function updateCampaign(id: string, data: Prisma.CampaignUncheckedUpdateIn
       archivedAt: data.status === "ARCHIVED" && existing.status !== "ARCHIVED" ? now : undefined,
     },
   });
+  if (!existing.analyticsRequired && updated.analyticsRequired) analyticsRequested(id);
+  return updated;
 }
 
 export async function saveCampaign(id: string | null, form: FormData, adminId: string) {
@@ -322,7 +333,7 @@ export async function quickSaveCampaign(id: string, f: FormData) {
   await assertNameFree(name, id);
   return updateCampaign(id, {
     name,
-    status: campaignStatus(f),
+    ...campaignStatus(f),
     contractValue: decimal(f, "contractValue"),
     cpmRate: decimal(f, "cpmRate"),
     payPerApproved: decimal(f, "payPerApproved"),
@@ -334,10 +345,23 @@ export async function quickSaveCampaign(id: string, f: FormData) {
   });
 }
 
-export async function setCampaignStatus(id: string, status: "ACTIVE" | "PAUSED" | "CLOSED") {
+/** The quick status buttons. "Collecting analytics" pauses the campaign and turns analytics on. */
+export async function setCampaignStatus(id: string, to: "ACTIVE" | "PAUSED" | "CLOSED" | typeof COLLECTING_ANALYTICS) {
+  const c = await db.campaign.findFirst({ where: { id, guildId: guildId() }, select: { id: true, analyticsRequired: true } });
+  if (!c) throw new UserError("That campaign no longer exists.");
+  const status = to === COLLECTING_ANALYTICS ? "PAUSED" : to;
+  if (to === COLLECTING_ANALYTICS && !c.analyticsRequired) analyticsRequested(id);
+  await db.campaign.update({
+    where: { id },
+    data: { status, ...(to === COLLECTING_ANALYTICS ? { analyticsRequired: true } : {}), ...(status === "CLOSED" ? { closedAt: new Date() } : {}) },
+  });
+}
+
+/** Stops asking a campaign's clippers for analytics; their earnings there can be paid without it. */
+export async function stopCollectingAnalytics(id: string) {
   const c = await db.campaign.findFirst({ where: { id, guildId: guildId() }, select: { id: true } });
   if (!c) throw new UserError("That campaign no longer exists.");
-  await db.campaign.update({ where: { id }, data: { status, ...(status === "CLOSED" ? { closedAt: new Date() } : {}) } });
+  await db.campaign.update({ where: { id }, data: { analyticsRequired: false } });
 }
 
 // ── Submissions ────────────────────────────────────────────────────────────────────────────────────

@@ -3,11 +3,13 @@
 import { quickSaveCampaignAction } from "@/app/actions/admin";
 import { Result, Submit, useKeptForm } from "@/components/app/ui";
 import { PayCapField } from "./PayCapField";
+import { StatusPicker } from "./StatusPicker";
 
 export type QuickValues = {
   id: string;
   name: string;
   status: string;
+  analyticsRequired: boolean;
   currency: string;
   budget: number | null;
   cpm: number | null;
@@ -43,15 +45,7 @@ export function CampaignQuickEdit({ c }: { c: QuickValues }) {
             <input name="name" required maxLength={90} defaultValue={c.name} className="field" />
           </Field>
         </div>
-        <Field label="Status">
-          <select name="status" defaultValue={c.status} className="field">
-            <option value="DRAFT">Draft (hidden)</option>
-            <option value="ACTIVE">Live</option>
-            <option value="PAUSED">Paused</option>
-            <option value="CLOSED">Ended</option>
-            <option value="ARCHIVED">Archived</option>
-          </select>
-        </Field>
+        <StatusPicker key={`${c.status}:${c.analyticsRequired}`} status={c.status} analyticsRequired={c.analyticsRequired} />
         <Field label={`Budget (${c.currency})`} hint="Empty means no cap">
           <input name="contractValue" inputMode="decimal" defaultValue={c.budget ?? ""} placeholder="No cap" className="field" />
         </Field>

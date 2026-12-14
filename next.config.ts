@@ -6,17 +6,19 @@ const dev = process.env.NODE_ENV === "development";
  * What the browser may load. Scripts and styles come from this site only (inline is needed for
  * Next's own bootstrap and the lite-mode script; nonces would make every page dynamic). Images may
  * come from any https host, for Discord avatars and video thumbnails. The contact form posts to
- * formsubmit.co. No site may put these pages in a frame, and no plugins run.
+ * formsubmit.co. Clip analytics upload to and play from Cloudflare R2 (signed links). No site may put
+ * these pages in a frame, and no plugins run.
  */
+const R2 = "https://*.r2.cloudflarestorage.com";
 const csp = [
   "default-src 'self'",
   // In development Vercel Analytics loads its debug script from its CDN; in production it's served from this site.
   `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval' https://va.vercel-scripts.com" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
-  "media-src 'self' blob:",
+  `media-src 'self' blob: ${R2}`,
   "font-src 'self' data:",
-  `connect-src 'self' https://formsubmit.co${dev ? " ws: wss:" : ""}`,
+  `connect-src 'self' https://formsubmit.co ${R2}${dev ? " ws: wss:" : ""}`,
   "frame-src 'none'",
   "object-src 'none'",
   "base-uri 'self'",

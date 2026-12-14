@@ -5,7 +5,9 @@ import { requireAdmin } from "@/lib/server/auth";
 import { CLIPPER_CAMPAIGNS_SINCE } from "@/lib/server/campaigns";
 import { adminCampaign, adminCampaignInsight, adminSubmissions, campaignClippers } from "@/lib/server/admin";
 import { clientsForCampaign } from "@/lib/server/clients";
-import { campaignStatusAction, reviewApplicationAction } from "@/app/actions/admin";
+import { campaignStatusAction, reviewApplicationAction, stopAnalyticsAction } from "@/app/actions/admin";
+import { analyticsCampaigns } from "@/lib/server/clipAnalytics";
+import { COLLECTING_ANALYTICS } from "@/lib/clipAnalytics";
 import { PageTitle, Panel, Stat } from "@/components/app/Shell";
 import { ActionButton } from "@/components/admin/ActionButton";
 import { CampaignQuickEdit } from "@/components/admin/CampaignQuickEdit";
@@ -27,11 +29,55 @@ export const instant = false;
 
 export const metadata = { title: "Campaign" };
 
+/** How far the campaign's clippers are with their analytics, with the way to review or stop asking. */
+function AnalyticsPanel({ id, a }: { id: string; a: Awaited<ReturnType<typeof analyticsCampaigns>>[number] }) {
+  const rows = [
+    { l: "To review", v: a.pending },
+    { l: "Approved", v: a.approved },
+    { l: "Sent back", v: a.rejected },
+    { l: "Not uploaded", v: a.missing },
+  ];
+  return (
+    <Panel
+      title="Clip analytics"
+      className="mb-4"
+      action={
+        <ActionButton action={stopAnalyticsAction} fields={{ id }} confirm="Stop asking for analytics? Clippers' earnings here can then be paid without them.">
+          Stop asking
+        </ActionButton>
+      }
+    >
+      <p className="text-[0.9375rem] text-mute">
+        Clippers upload screenshots or a screen recording for each approved clip. Their earnings here are paid once all of theirs are approved.
+      </p>
+      <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {rows.map((r) => (
+          <div key={r.l} className="rounded-xl border border-line px-4 py-3">
+            <dt className="text-[0.85rem] text-mute">{r.l}</dt>
+            <dd className="mt-1 text-[1.4rem] tabular-nums text-bone">{whole(r.v)}</dd>
+          </div>
+        ))}
+      </dl>
+      <Link href={`/admin/analytics?campaign=${id}`} className="mt-4 inline-flex h-10 items-center rounded-full bg-signal px-5 text-[0.9375rem] font-medium text-ink hover:bg-ember">
+        Review analytics
+      </Link>
+    </Panel>
+  );
+}
+
 export default async function AdminCampaign({ params }: PageProps<"/admin/campaigns/[id]">) {
   await requireAdmin();
   const { id } = await params;
-  const [c, x, clients, clips, clippers] = await Promise.all([adminCampaign(id), adminCampaignInsight(id), clientsForCampaign(id), adminSubmissions({ campaign: id }), campaignClippers(id)]);
+  const [c, x, clients, clips, clippers, analyticsList] = await Promise.all([
+    adminCampaign(id),
+    adminCampaignInsight(id),
+    clientsForCampaign(id),
+    adminSubmissions({ campaign: id }),
+    campaignClippers(id),
+    analyticsCampaigns(),
+  ]);
   if (!c || !x) notFound();
+  const analytics = analyticsList.find((a) => a.id === c.id);
   const rate = rateLine(c);
   const reviewed = x.approved + x.rejected;
 
@@ -45,6 +91,7 @@ export default async function AdminCampaign({ params }: PageProps<"/admin/campai
         sub={
           <span className="flex flex-wrap items-center gap-2">
             <StatusPill status={c.status} />
+            {c.analyticsRequired && <Pill tone="warn">Analytics needed</Pill>}
             {c.createdAt < CLIPPER_CAMPAIGNS_SINCE && <Pill>Hidden from clippers</Pill>}
             <span>
               {c.brandName || "No brand set"}, {rate.big} {rate.small}, {c.applicationMode === "MANUAL" ? "accounts reviewed by the team" : c.requireAccounts ? "accounts approved instantly" : "no accounts needed"}, {c.timeLeft.toLowerCase()}.
@@ -66,6 +113,16 @@ export default async function AdminCampaign({ params }: PageProps<"/admin/campai
             {(c.status === "ACTIVE" || c.status === "PAUSED") && (
               <ActionButton action={campaignStatusAction} fields={{ id: c.id, status: "CLOSED" }} variant="danger" small={false} confirm={`End "${c.name}"? It stops taking clips.`}>
                 End
+              </ActionButton>
+            )}
+            {!c.analyticsRequired && c.status !== "DRAFT" && (
+              <ActionButton
+                action={campaignStatusAction}
+                fields={{ id: c.id, status: COLLECTING_ANALYTICS }}
+                small={false}
+                confirm={`Pause "${c.name}" and ask its clippers for analytics? Everyone with approved clips at or over the minimum views gets a Discord DM and a notice on the website, and their earnings here wait until you approve their analytics.`}
+              >
+                Collect analytics
               </ActionButton>
             )}
             <Link href={`/admin/campaigns/${c.id}/edit`} className="inline-flex h-11 items-center rounded-full bg-signal px-5 text-[0.9375rem] font-medium text-ink hover:bg-ember">
@@ -94,6 +151,7 @@ export default async function AdminCampaign({ params }: PageProps<"/admin/campai
             id: c.id,
             name: c.name,
             status: c.status,
+            analyticsRequired: c.analyticsRequired,
             currency: c.currency,
             budget: c.budget,
             cpm: c.cpm,
@@ -106,6 +164,8 @@ export default async function AdminCampaign({ params }: PageProps<"/admin/campai
           }}
         />
       </Panel>
+
+      {analytics && <AnalyticsPanel id={c.id} a={analytics} />}
 
       <div className="rounded-[18px] border border-line bg-panel p-5">
         <div className="flex flex-wrap items-end justify-between gap-4">
