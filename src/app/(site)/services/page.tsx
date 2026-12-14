@@ -56,7 +56,7 @@ export default function ServicesPage() {
       </Container>
 
       {services.map((s, i) => (
-        <section key={s.id} id={s.id} className="scroll-mt-24 border-t border-line py-20 sm:py-28">
+        <section key={s.id} id={s.id} className="scroll-mt-24 border-t border-line py-14 sm:py-20 lg:py-28">
           <Container>
             <div className="grid gap-12 lg:grid-cols-12 lg:items-center">
               <div className={`lg:col-span-6 ${i % 2 ? "lg:order-2 lg:col-start-7" : ""}`}>
@@ -118,7 +118,7 @@ export default function ServicesPage() {
         </section>
       ))}
 
-      <section className="border-t border-line bg-ink-2 py-24 sm:py-32">
+      <section className="border-t border-line bg-ink-2 py-16 sm:py-24 lg:py-32">
         <Container>
           <div className="grid gap-14 lg:grid-cols-12">
             <div className="lg:sticky lg:top-28 lg:col-span-4 lg:self-start">

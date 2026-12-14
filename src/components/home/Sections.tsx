@@ -21,7 +21,7 @@ export function ServicesOverview() {
       n: "01",
       href: "/services/short-form-clipping",
       title: "Short-form clipping",
-      body: "Podcasts, interviews, YouTube videos and raw footage, cut into short-form clips built for Reels, TikTok and Shorts.",
+      body: "Long videos, cut into short clips made for Reels, TikTok and Shorts.",
       points: ["Hooks that hold", "Captions & subtitles", "Many variations", "Platform-specific edits"],
       visual: <ClippingLoop />,
     },
@@ -29,13 +29,13 @@ export function ServicesOverview() {
       n: "02",
       href: "/services/content-distribution",
       title: "Content distribution",
-      body: "Your clips go out across a network of independent clipper pages — many audiences, multiple platforms, at once.",
+      body: "Your clips, posted on hundreds of clipper pages at once.",
       points: ["1,000+ clippers", "Multi-platform", "Campaign coordination", "Performance tracking"],
       visual: <DistributionLoop />,
     },
   ];
   return (
-    <section className="relative border-t border-line py-24 sm:py-32">
+    <section className="relative border-t border-line py-16 sm:py-24 lg:py-32">
       <Container>
         <SectionHeading
           align="split"
@@ -46,7 +46,7 @@ export function ServicesOverview() {
               Two services. <span className="text-mute">One goal: reach.</span>
             </>
           }
-          intro="Clip it, distribute it, or both. Every Viralytics campaign is built from these two capabilities and shaped around what your content needs."
+          intro="Clip it, share it, or both."
         />
         <div className="mt-16 grid gap-16 border-t border-line pt-12 lg:grid-cols-2 lg:gap-0 lg:pt-14">
           {services.map((s, i) => (
@@ -89,7 +89,7 @@ export function ServicesOverview() {
 export function PortfolioSection() {
   const study = publishedCaseStudies[0];
   return (
-    <section id="portfolio" className="border-t border-line py-24 sm:py-32">
+    <section id="portfolio" className="border-t border-line py-16 sm:py-24 lg:py-32">
       <Container>
         <SectionHeading
           align="split"
@@ -114,7 +114,7 @@ export function PortfolioSection() {
               <span className="flex items-center justify-between gap-4 text-mute">
                 <span>
                   {study.headline.label} for {study.client}
-                  {study.videos ? `, from ${study.videos} clips` : ""}
+                  {study.videos ? `, from ${study.videos.toLocaleString("en-US")} clips` : ""}
                 </span>
                 <ArrowUpRight className="h-5 w-5 shrink-0 text-dim transition-all duration-300 group-hover:rotate-45 group-hover:text-signal" />
               </span>
@@ -138,7 +138,7 @@ export function PortfolioSection() {
 /* ─────────────── Network ─────────────── */
 export function NetworkSection() {
   return (
-    <section className="relative overflow-hidden border-y border-line bg-ink-2 py-24 sm:py-32">
+    <section className="relative overflow-hidden border-y border-line bg-ink-2 py-16 sm:py-24 lg:py-32">
       <Container>
         <div className="grid gap-12 lg:grid-cols-12 lg:items-end">
           <Reveal className="lg:col-span-7">
@@ -150,8 +150,7 @@ export function NetworkSection() {
           </Reveal>
           <Reveal delay={0.1} className="lg:col-span-4 lg:col-start-9">
             <p className="text-pretty text-lg leading-relaxed text-mute">
-              One original video becomes many clips. Those clips travel through a creator-powered network and land on
-              pages with audiences of their own — at a scale a single account can&apos;t reach.
+              One video becomes many clips, posted on pages with audiences of their own.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Button href={site.bookingUrl}>Put the network to work</Button>
@@ -213,7 +212,7 @@ export function PerformanceSection() {
     { t: "Eligible or excluded", d: "Views that can't be verified don't count toward the campaign." },
   ];
   return (
-    <section className="relative border-y border-line bg-ink-2 py-24 sm:py-32">
+    <section className="relative border-y border-line bg-ink-2 py-16 sm:py-24 lg:py-32">
       <Container>
         <div className="grid gap-14 lg:grid-cols-12">
           <div className="lg:col-span-5">
@@ -225,7 +224,7 @@ export function PerformanceSection() {
                   Measured, <span className="text-signal">not promised.</span>
                 </>
               }
-              intro="Campaigns are structured around measurable distribution. Depending on the model, we evaluate eligible views, published submissions, platform distribution and engagement — tracked through campaign dashboards and review workflows."
+              intro="We only count what we can verify: every clip, every view, checked at the source."
             />
             <Reveal delay={0.1}>
               <ul className="mt-10 space-y-5">
@@ -254,14 +253,14 @@ export function PerformanceSection() {
 /* ─────────────── Who we work with ─────────────── */
 export function AudiencesSection() {
   return (
-    <section className="py-24 sm:py-32">
+    <section className="py-16 sm:py-24 lg:py-32">
       <Container>
         <SectionHeading
           align="split"
           tc="08"
           eyebrow="Who we work with"
           title="If it's worth watching, it's worth distributing."
-          intro="Viralytics works with anyone who has content and wants it to travel further — from brands to independent creators. Pick yours to see how we'd approach it."
+          intro="Pick yours to see how we'd do it."
         />
         <ol className="mt-16 border-t border-line-2">
           {solutions.map((a, i) => (
@@ -300,7 +299,7 @@ export function DifferentiatorsSection() {
     { t: "Performance-focused", d: "Built around measurable distribution and verified eligible views, not promises." },
   ];
   return (
-    <section className="border-t border-line py-24 sm:py-32">
+    <section className="border-t border-line py-16 sm:py-24 lg:py-32">
       <Container>
         <SectionHeading
           align="split"
@@ -332,7 +331,7 @@ export function DifferentiatorsSection() {
 /* ─────────────── Final CTA ─────────────── */
 export function FinalCTA({
   title = "Your content has more places to go.",
-  body = "Tell us what you're working with. We'll show you how it could travel — which campaign model fits, which platforms to run and what to measure.",
+  body = "Tell us what you're working with. We'll show you how far it can go.",
   cta = "Let's build your campaign",
 }: {
   title?: string;

@@ -55,7 +55,7 @@ export default async function PlatformPage({ params }: PageProps<"/platforms/[sl
         aside={<PortfolioGrid reels={showcase} columns="grid-cols-3" label="icon" sizes="(min-width: 1024px) 170px, 30vw" />}
       />
 
-      <section className="py-20 sm:py-28">
+      <section className="py-14 sm:py-20 lg:py-28">
         <Container>
           <SectionHeading tc="01" eyebrow="How we plan for it" title={`What makes ${p.name} work.`} />
           <div className="mt-14 grid border-t border-line-2 md:grid-cols-3">

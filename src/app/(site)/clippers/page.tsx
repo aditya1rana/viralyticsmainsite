@@ -97,7 +97,7 @@ export default function ClippersPage() {
         }
       />
 
-      <section className="py-20 sm:py-28">
+      <section className="py-14 sm:py-20 lg:py-28">
         <Container>
           <SectionHeading tc="01" eyebrow="How it works" title="Four steps from brief to payout." />
           <ol className="mt-16 grid gap-x-10 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
@@ -120,7 +120,7 @@ export default function ClippersPage() {
         </Container>
       </section>
 
-      <section className="border-y border-line bg-ink-2 py-20 sm:py-28">
+      <section className="border-y border-line bg-ink-2 py-14 sm:py-20 lg:py-28">
         <Container>
           <div className="grid gap-12 lg:grid-cols-12">
             <div className="lg:col-span-5">
@@ -145,7 +145,7 @@ export default function ClippersPage() {
         </Container>
       </section>
 
-      <section className="py-20 sm:py-28">
+      <section className="py-14 sm:py-20 lg:py-28">
         <Container>
           <div className="grid gap-12 lg:grid-cols-12">
             <div className="lg:col-span-4">

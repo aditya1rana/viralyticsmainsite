@@ -15,6 +15,8 @@ export type CampaignModel = {
   flow: { title: string; body: string }[];
   idealFor: string[];
   bestWhen: string;
+  /** The model's one big idea, shown large on its page. */
+  statement?: { lead: string; body: string };
 };
 
 export const campaigns: CampaignModel[] = [
@@ -25,9 +27,9 @@ export const campaigns: CampaignModel[] = [
     short: "Reposting",
     tagline: "Your approved edits. A thousand more places to live.",
     summary:
-      "You supply finished short-form clips, or approved editors prepare them for you. Once the edits are signed off, they go to our clipping network and are published exactly as approved, following the campaign's posting instructions.",
+      "You approve the edits. Our clippers post them exactly as made, across hundreds of pages.",
     whyItWorks:
-      "Every clip that goes out is one you have already seen and approved, so your brand identity stays intact. Nobody improvises a new edit, caption style or message on your behalf. You get the scale of a distributed network with the consistency of a single in-house channel.",
+      "Every clip is one you signed off, so your brand looks and sounds the same everywhere it shows up.",
     whoEdits: "You, or approved editors, before launch",
     brandControl: 3,
     creativeRange: 1,
@@ -57,6 +59,10 @@ export const campaigns: CampaignModel[] = [
       "Businesses that need large-scale, on-message distribution",
     ],
     bestWhen: "Brand consistency matters more than creative variety.",
+    statement: {
+      lead: "Repetition builds recall.",
+      body: "The goal isn't to reach 1 million people once. It's to become the first brand 1,000 people remember when they need you.",
+    },
   },
   {
     slug: "creative-clipping",
@@ -65,9 +71,9 @@ export const campaigns: CampaignModel[] = [
     short: "Creative clipping",
     tagline: "Raw footage in. A thousand different takes out.",
     summary:
-      "Clippers receive your source footage or long-form videos and create their own short-form edits, within the campaign's guidelines. Each clipper finds the moments they think will land and cuts them in a way that feels native to their page and platform.",
+      "Send us footage. Clippers cut their own takes, inside your guidelines.",
     whyItWorks:
-      "Different editors spot different moments and try different hooks, captions, pacing and formats. That spread of creative angles gives your content far more chances to find the audience it resonates with than a single edit ever could.",
+      "More editors means more hooks and more angles: more chances to find the clip that takes off.",
     whoEdits: "Clippers, within your guidelines",
     brandControl: 2,
     creativeRange: 3,
@@ -104,9 +110,9 @@ export const campaigns: CampaignModel[] = [
     short: "End-to-end",
     tagline: "Hand us the content. We run the whole thing.",
     summary:
-      "Viralytics coordinates the full process, from collecting source content and producing clips to briefing the network, publishing across platforms, monitoring performance and reporting back. The exact scope is shaped around each campaign.",
+      "We collect the content, make the clips, run the network and report back.",
     whyItWorks:
-      "One team owns the campaign from first footage to final report, so nothing falls between an editor, a distributor and a spreadsheet. You stay in the loop on decisions without carrying the operational load.",
+      "One team owns it from first footage to final report. You make the calls; we do the work.",
     whoEdits: "Viralytics editors and clippers, as scoped",
     brandControl: 3,
     creativeRange: 2,

@@ -24,7 +24,7 @@ import {
   setSubmissionViews,
 } from "@/lib/server/admin";
 import { revokeLogin } from "@/lib/server/logins";
-import { accountDeclined, analyticsReviewed, reportError } from "@/lib/server/notify";
+import { accountApproved, accountDeclined, analyticsReviewed, reportError } from "@/lib/server/notify";
 import { reviewAnalytics } from "@/lib/server/clipAnalytics";
 import { COLLECTING_ANALYTICS } from "@/lib/clipAnalytics";
 import { setInquiryHandled } from "@/lib/server/inquiries";
@@ -175,7 +175,8 @@ export async function reviewApplicationAction(_: unknown, form: FormData): Promi
     const note = String(form.get("note") ?? "").trim().slice(0, 500);
     const row = await reviewApplicationAccount(String(form.get("id")), approve, admin.id, note);
     updateTag(`campaign:${row.application.campaignId}`);
-    if (!approve) accountDeclined(row.application.userId, row.application.campaignId, row.application.campaign.name, row.account.platform, row.account.handle, note);
+    if (approve) accountApproved(row.application.userId, row.application.campaignId, row.application.campaign.name, row.account.platform, row.account.handle);
+    else accountDeclined(row.application.userId, row.application.campaignId, row.application.campaign.name, row.account.platform, row.account.handle, note);
     return { ok: true, message: approve ? "Approved." : "Declined." };
   });
 }

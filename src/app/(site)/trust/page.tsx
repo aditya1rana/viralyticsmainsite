@@ -40,7 +40,7 @@ export default function TrustPage() {
         intro="Distribution only works when the reach is real. Here's how we run campaigns, handle information and keep our promises honest."
         crumbs={[{ label: "Trust center", href: "/trust" }]}
       />
-      <section className="py-20 sm:py-28">
+      <section className="py-14 sm:py-20 lg:py-28">
         <Container>
           <SectionHeading tc="01" eyebrow="Our commitments" title="What you can hold us to." />
           <div className="mt-16 grid gap-x-12 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
@@ -62,7 +62,7 @@ export default function TrustPage() {
         </Container>
       </section>
 
-      <section className="border-y border-line bg-ink-2 py-20 sm:py-28">
+      <section className="border-y border-line bg-ink-2 py-14 sm:py-20 lg:py-28">
         <Container>
           <div className="grid gap-12 lg:grid-cols-12 [&>*]:min-w-0">
             <div className="lg:col-span-5">
@@ -100,7 +100,7 @@ export default function TrustPage() {
         </Container>
       </section>
 
-      <section className="py-20 sm:py-28">
+      <section className="py-14 sm:py-20 lg:py-28">
         <Container>
           <SectionHeading tc="03" eyebrow="Policies" title="Read the details." />
           <div className="mt-12 grid gap-x-10 border-t border-line sm:grid-cols-2 lg:grid-cols-3">

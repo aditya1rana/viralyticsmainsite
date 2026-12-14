@@ -65,12 +65,19 @@ export default async function CampaignPage({ params }: PageProps<"/campaigns/[sl
         aside={visuals[c.slug]}
       />
 
-      <section className="py-20 sm:py-28">
+      <section className="py-14 sm:py-20 lg:py-28">
         <Container>
           <div className="grid gap-12 lg:grid-cols-12">
             <Reveal className="lg:col-span-5">
               <Eyebrow tc="01">Overview</Eyebrow>
-              <p className="display text-balance mt-6 text-[clamp(1.6rem,2.8vw,2.4rem)] leading-[1.05]">{c.bestWhen}</p>
+              {c.statement ? (
+                <>
+                  <p className="display text-balance mt-6 text-[clamp(2rem,4vw,3.4rem)] leading-[1] text-signal">{c.statement.lead}</p>
+                  <p className="display text-balance mt-5 text-[clamp(1.3rem,2.2vw,1.9rem)] leading-[1.15]">{c.statement.body}</p>
+                </>
+              ) : (
+                <p className="display text-balance mt-6 text-[clamp(1.6rem,2.8vw,2.4rem)] leading-[1.05]">{c.bestWhen}</p>
+              )}
             </Reveal>
             <Reveal delay={0.1} className="space-y-6 lg:col-span-6 lg:col-start-7">
               <p className="text-pretty text-lg leading-relaxed text-mute">{c.summary}</p>
@@ -84,10 +91,10 @@ export default async function CampaignPage({ params }: PageProps<"/campaigns/[sl
         </Container>
       </section>
 
-      <section className="border-y border-line bg-ink-2 py-20 sm:py-28">
+      <section className="border-y border-line bg-ink-2 py-14 sm:py-20 lg:py-28">
         <Container>
           <SectionHeading tc="02" eyebrow="Workflow" title="How it runs." />
-          <ol className="mt-16 grid gap-x-10 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
+          <ol className="mt-12 grid grid-cols-2 gap-x-6 gap-y-10 sm:mt-16 sm:gap-x-10 sm:gap-y-12 lg:grid-cols-4">
             {c.flow.map((s, i) => (
               <Reveal as="li" key={s.title} delay={i * 0.08} className="group relative pt-9">
                 <span aria-hidden className="absolute inset-x-0 top-0 h-px bg-line-2" />
@@ -96,10 +103,10 @@ export default async function CampaignPage({ params }: PageProps<"/campaigns/[sl
                   className="absolute inset-x-0 top-0 h-px origin-left scale-x-0 bg-signal transition-transform duration-700 ease-[var(--ease-out-expo)] group-hover:scale-x-100"
                 />
                 <span aria-hidden className="absolute -top-[6px] left-0 h-[13px] w-[13px] rounded-full border-2 border-signal bg-ink-2 transition-colors duration-300 group-hover:bg-signal" />
-                <span className="display text-[3.2rem] leading-none text-signal/90 transition-transform duration-500 ease-[var(--ease-out-expo)] group-hover:-translate-y-1">
+                <span className="display text-[2.4rem] leading-none text-signal/90 transition-transform duration-500 ease-[var(--ease-out-expo)] group-hover:-translate-y-1 sm:text-[3.2rem]">
                   {String(i + 1).padStart(2, "0")}
                 </span>
-                <p className="wide mt-6 text-xl font-bold">{s.title}</p>
+                <p className="wide mt-4 text-lg font-bold sm:mt-6 sm:text-xl">{s.title}</p>
                 <p className="mt-3 text-pretty leading-relaxed text-mute">{s.body}</p>
               </Reveal>
             ))}
@@ -107,7 +114,7 @@ export default async function CampaignPage({ params }: PageProps<"/campaigns/[sl
         </Container>
       </section>
 
-      <section className="py-20 sm:py-28">
+      <section className="py-14 sm:py-20 lg:py-28">
         <Container>
           <div className="grid gap-x-12 gap-y-14 lg:grid-cols-3">
             {[

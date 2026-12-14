@@ -38,14 +38,9 @@ export default function Home() {
                 text="One piece of content shouldn't be limited to one upload or one platform. We give it more places to go, more audiences to meet and more chances to be seen."
                 accent={["one", "upload", "platform."]}
               />
-              <Reveal delay={0.1} className="mt-12 grid gap-8 sm:grid-cols-2">
+              <Reveal delay={0.1} className="mt-10 max-w-2xl">
                 <p className="text-pretty text-lg leading-relaxed text-mute">
-                  Viralytics is a creator-powered clipping and distribution company. We help brands, creators,
-                  businesses, artists, podcasters and startups turn long-form video into short-form content that travels.
-                </p>
-                <p className="text-pretty text-lg leading-relaxed text-mute">
-                  Rather than depending entirely on advertising, we put your content in the hands of a distributed
-                  network of clippers who publish it to audiences of their own across the platforms where attention lives.
+                  We turn long videos into short clips, and our clippers post them to audiences of their own.
                 </p>
               </Reveal>
             </div>
@@ -57,7 +52,7 @@ export default function Home() {
       <ServicesOverview />
 
       {/* Campaign models */}
-      <section id="campaigns" className="border-t border-line py-24 sm:py-32">
+      <section id="campaigns" className="border-t border-line py-16 sm:py-24 lg:py-32">
         <Container>
           <SectionHeading
             align="split"
@@ -68,7 +63,7 @@ export default function Home() {
                 Choose how much you <span className="text-signal">control.</span>
               </>
             }
-            intro="Keep every edit on-brand with reposting, unlock a thousand creative takes with creative clipping, or hand us the whole thing end-to-end."
+            intro="Approve every edit, let clippers get creative, or hand us the whole thing."
           />
           <div className="mt-16">
             <CampaignSwitcher />
@@ -79,7 +74,7 @@ export default function Home() {
       <NetworkSection />
 
       {/* Process */}
-      <section className="border-t border-line py-24 sm:py-32">
+      <section className="border-t border-line py-16 sm:py-24 lg:py-32">
         <Container>
           <div className="grid gap-14 lg:grid-cols-12">
             <div className="lg:sticky lg:top-28 lg:col-span-4 lg:self-start">
@@ -105,7 +100,7 @@ export default function Home() {
       <DifferentiatorsSection />
 
       {/* FAQ */}
-      <section className="border-t border-line py-24 sm:py-32">
+      <section className="border-t border-line py-16 sm:py-24 lg:py-32">
         <Container>
           <div className="grid gap-14 lg:grid-cols-12">
             <div className="lg:col-span-4">

@@ -45,7 +45,7 @@ export default function WorkPage() {
         </Container>
       </section>
 
-      <section className="py-20 sm:py-28">
+      <section className="py-14 sm:py-20 lg:py-28">
         <Container>
           <SectionHeading
             align="split"
@@ -61,7 +61,7 @@ export default function WorkPage() {
       </section>
 
       {publishedCaseStudies.length > 0 && (
-        <section className="border-t border-line py-20 sm:py-28">
+        <section className="border-t border-line py-14 sm:py-20 lg:py-28">
           <Container>
             <SectionHeading tc="02" eyebrow="Campaign results" title="Tracked, video by video." />
             <div className="mt-12 border-t border-line-2">

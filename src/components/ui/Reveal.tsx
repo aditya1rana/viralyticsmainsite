@@ -16,6 +16,8 @@ export function useScrollReveal<T extends Element>(
   arm: (el: T) => void,
   show: (el: T) => void,
   margin: `${number}px ${number}px ${number}${"px" | "%"} ${number}px` = "0px 0px -60px 0px",
+  /** How far below the screen an element must start to be armed; nearer ones just stay as they are. */
+  armBelow = 0,
 ) {
   const reduce = useReducedMotion();
   const armed = useRef(false);
@@ -24,7 +26,7 @@ export function useScrollReveal<T extends Element>(
   useEffect(() => {
     const el = ref.current;
     if (reduce || !el || armed.current) return;
-    if (el.getBoundingClientRect().top > window.innerHeight) {
+    if (el.getBoundingClientRect().top > window.innerHeight + armBelow) {
       armed.current = true;
       arm(el);
     }

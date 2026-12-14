@@ -21,7 +21,7 @@ export function Manifesto({ text, accent = [] }: { text: string; accent?: string
 
   if (reduce) {
     return (
-      <p className="display text-balance text-[clamp(1.9rem,4.6vw,4rem)] leading-[1.02]">
+      <p className="display text-balance text-[clamp(1.55rem,4.6vw,4rem)] leading-[1.02]">
         {words.map((w, i) => (
           <span key={i} className={accent.includes(w) ? "text-signal" : undefined}>
             {w}{" "}
@@ -32,7 +32,7 @@ export function Manifesto({ text, accent = [] }: { text: string; accent?: string
   }
 
   return (
-    <p ref={ref} className="display text-balance text-[clamp(1.9rem,4.6vw,4rem)] leading-[1.02]">
+    <p ref={ref} className="display text-balance text-[clamp(1.55rem,4.6vw,4rem)] leading-[1.02]">
       {words.map((w, i) => (
         <Word
           key={i}

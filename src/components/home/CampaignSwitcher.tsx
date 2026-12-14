@@ -13,6 +13,13 @@ import { useLite } from "@/lib/lite";
 /* ── Model diagrams: each one shows what actually happens to the content ── */
 
 const CYCLE = 4.8;
+/**
+ * With motion off (phones, slow devices, reduced motion) every piece is set to its resting, visible state.
+ * Leaving `animate` empty there would strand pieces in the first frame the server drew, which is invisible.
+ */
+const REST = { opacity: 1, scale: 1, y: 0 };
+const INSTANT = { duration: 0 };
+
 const loop = (delay: number, reduce: boolean) =>
   reduce ? { duration: 0 } : { duration: CYCLE, delay, repeat: Infinity, ease: "easeInOut" as const };
 
@@ -21,8 +28,8 @@ function RepostingDiagram({ reduce }: { reduce: boolean }) {
     <div className="flex h-full flex-col items-center gap-5 sm:grid sm:grid-cols-[1fr_44px_auto_44px_1.7fr] sm:gap-3">
       <div className="flex w-24 flex-col items-center sm:w-auto">
         <motion.div
-          animate={reduce ? undefined : { y: [0, -8, 0] }}
-          transition={reduce ? undefined : { duration: 3.2, repeat: Infinity, ease: "easeInOut" }}
+          animate={reduce ? REST : { y: [0, -8, 0] }}
+          transition={reduce ? INSTANT : { duration: 3.2, repeat: Infinity, ease: "easeInOut" }}
           className="w-full max-w-[118px]"
         >
           <ClipPoster reel={reels[2]} sizes="118px" />
@@ -32,8 +39,8 @@ function RepostingDiagram({ reduce }: { reduce: boolean }) {
       <div className="flow-x hidden sm:block" aria-hidden />
       <div className="flex flex-col items-center gap-2 sm:gap-3">
         <motion.span
-          animate={reduce ? undefined : { scale: [0.85, 1, 1, 0.85], opacity: [0, 1, 1, 0] }}
-          transition={reduce ? undefined : { duration: CYCLE, times: [0, 0.1, 0.88, 1], repeat: Infinity, ease: "easeOut" }}
+          animate={reduce ? REST : { scale: [0.85, 1, 1, 0.85], opacity: [0, 1, 1, 0] }}
+          transition={reduce ? INSTANT : { duration: CYCLE, times: [0, 0.1, 0.88, 1], repeat: Infinity, ease: "easeOut" }}
           className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-signal px-3 py-1.5 text-[0.8rem] font-semibold text-ink"
         >
           <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden />
@@ -47,8 +54,8 @@ function RepostingDiagram({ reduce }: { reduce: boolean }) {
           {Array.from({ length: 8 }).map((_, i) => (
             <motion.div
               key={i}
-              animate={reduce ? undefined : { opacity: [0, 1, 1, 0], scale: [0.5, 1, 1, 0.92], y: [14, 0, 0, 0] }}
-              transition={reduce ? undefined : { ...loop(0.5 + i * 0.12, reduce), times: [0, 0.14, 0.86, 1] }}
+              animate={reduce ? REST : { opacity: [0, 1, 1, 0], scale: [0.5, 1, 1, 0.92], y: [14, 0, 0, 0] }}
+              transition={reduce ? INSTANT : { ...loop(0.5 + i * 0.12, reduce), times: [0, 0.14, 0.86, 1] }}
             >
               <ClipPoster reel={reels[2]} platform={(["instagram", "tiktok", "shorts"] as const)[i % 3]} sizes="64px" />
             </motion.div>
@@ -92,8 +99,8 @@ function CreativeDiagram({ reduce }: { reduce: boolean }) {
           {takes.map((reel, i) => (
             <motion.div
               key={reel.id}
-              animate={reduce ? undefined : { opacity: [0, 1, 1, 0], y: [16, 0, 0, -6] }}
-              transition={reduce ? undefined : { ...loop(0.3 + i * 0.16, reduce), times: [0, 0.16, 0.84, 1] }}
+              animate={reduce ? REST : { opacity: [0, 1, 1, 0], y: [16, 0, 0, -6] }}
+              transition={reduce ? INSTANT : { ...loop(0.3 + i * 0.16, reduce), times: [0, 0.16, 0.84, 1] }}
             >
               <ClipPoster reel={reel} platform="own" sizes="64px" />
             </motion.div>
@@ -115,15 +122,15 @@ function EndToEndDiagram({ reduce, steps }: { reduce: boolean; steps: string[] }
         {steps.map((s, i) => (
           <motion.li
             key={s}
-            animate={reduce ? undefined : { opacity: [0.3, 1, 1, 0.3] }}
-            transition={reduce ? undefined : { duration: total, delay: i * per, times: [0, 0.08, 0.7, 1], repeat: Infinity }}
+            animate={reduce ? REST : { opacity: [0.3, 1, 1, 0.3] }}
+            transition={reduce ? INSTANT : { duration: total, delay: i * per, times: [0, 0.08, 0.7, 1], repeat: Infinity }}
             className="flex items-center gap-4"
           >
             <span className="relative z-10 grid h-[23px] w-[23px] shrink-0 place-items-center rounded-full border border-signal bg-ink">
               <motion.span
                 className="h-2 w-2 rounded-full bg-signal"
-                animate={reduce ? undefined : { scale: [0.4, 1.4, 1, 0.4] }}
-                transition={reduce ? undefined : { duration: total, delay: i * per, times: [0, 0.08, 0.2, 1], repeat: Infinity }}
+                animate={reduce ? REST : { scale: [0.4, 1.4, 1, 0.4] }}
+                transition={reduce ? INSTANT : { duration: total, delay: i * per, times: [0, 0.08, 0.2, 1], repeat: Infinity }}
               />
             </span>
             <span className="text-[1.02rem] text-bone">{s}</span>

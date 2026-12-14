@@ -46,7 +46,7 @@ export default function AboutPage() {
         crumbs={[{ label: "About", href: "/about" }]}
       />
 
-      <section className="py-24 sm:py-32">
+      <section className="py-16 sm:py-24 lg:py-32">
         <Container>
           <div className="grid gap-12 lg:grid-cols-12">
             <Reveal className="lg:col-span-3">
@@ -62,7 +62,7 @@ export default function AboutPage() {
         </Container>
       </section>
 
-      <section className="border-y border-line bg-ink-2 py-24 sm:py-32">
+      <section className="border-y border-line bg-ink-2 py-16 sm:py-24 lg:py-32">
         <Container>
           <div className="grid gap-12 lg:grid-cols-2">
             <Reveal>
@@ -86,7 +86,7 @@ export default function AboutPage() {
         </Container>
       </section>
 
-      <section className="py-24 sm:py-32">
+      <section className="py-16 sm:py-24 lg:py-32">
         <Container>
           <SectionHeading tc="03" eyebrow="Our approach" title="How we think about distribution." />
           <div className="mt-16 grid gap-x-14 gap-y-14 sm:grid-cols-2">
@@ -108,7 +108,7 @@ export default function AboutPage() {
         </Container>
       </section>
 
-      <section className="border-y border-line bg-ink-2 py-24 sm:py-32">
+      <section className="border-y border-line bg-ink-2 py-16 sm:py-24 lg:py-32">
         <Container>
           <div className="grid gap-12 lg:grid-cols-12 lg:items-center">
             <Reveal className="lg:col-span-6">
@@ -144,7 +144,7 @@ export default function AboutPage() {
         </Container>
       </section>
 
-      <section className="py-24 sm:py-32">
+      <section className="py-16 sm:py-24 lg:py-32">
         <Container>
           <SectionHeading
             align="split"

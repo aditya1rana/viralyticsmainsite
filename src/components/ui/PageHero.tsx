@@ -24,11 +24,11 @@ export function PageHero({
   aside?: ReactNode;
 }) {
   return (
-    <section className="relative isolate overflow-hidden border-b border-line pb-16 pt-[140px] sm:pb-24 sm:pt-[170px]">
+    <section className="relative isolate overflow-hidden border-b border-line pb-12 pt-[108px] sm:pb-24 sm:pt-[170px]">
       <div aria-hidden className="absolute -top-40 left-[10%] -z-10 h-[420px] w-[720px] rounded-full bg-signal/[0.11] blur-[120px]" />
       <Container>
         {crumbs && (
-          <nav aria-label="Breadcrumb" className="mb-8">
+          <nav aria-label="Breadcrumb" className="mb-6 sm:mb-8">
             <ol className="label flex flex-wrap items-center gap-2 text-dim">
               <li>
                 <Link href="/" className="hover:text-bone">

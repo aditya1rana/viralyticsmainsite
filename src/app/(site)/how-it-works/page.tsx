@@ -28,14 +28,14 @@ export default function HowItWorksPage() {
           </Button>
         }
       />
-      <section className="py-20 sm:py-28">
+      <section className="py-14 sm:py-20 lg:py-28">
         <Container>
           <div className="mx-auto max-w-4xl">
             <ProcessTimeline />
           </div>
         </Container>
       </section>
-      <section className="border-t border-line py-20 sm:py-28">
+      <section className="border-t border-line py-14 sm:py-20 lg:py-28">
         <Container>
           <SectionHeading tc="02" eyebrow="Campaign models" title="Step three depends on the model you choose." />
           <div className="mt-14">

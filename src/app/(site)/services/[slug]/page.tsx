@@ -59,7 +59,7 @@ export default async function ServicePage({ params }: PageProps<"/services/[slug
         aside={visuals[s.visual]}
       />
 
-      <section className="py-20 sm:py-28">
+      <section className="py-14 sm:py-20 lg:py-28">
         <Container>
           <div className="grid gap-12 lg:grid-cols-12">
             <Reveal className="lg:col-span-5">
@@ -73,7 +73,7 @@ export default async function ServicePage({ params }: PageProps<"/services/[slug
         </Container>
       </section>
 
-      <section className="border-y border-line bg-ink-2 py-20 sm:py-28">
+      <section className="border-y border-line bg-ink-2 py-14 sm:py-20 lg:py-28">
         <Container>
           <div className="grid gap-14 lg:grid-cols-3">
             {[
@@ -97,7 +97,7 @@ export default async function ServicePage({ params }: PageProps<"/services/[slug
         </Container>
       </section>
 
-      <section className="py-20 sm:py-28">
+      <section className="py-14 sm:py-20 lg:py-28">
         <Container>
           <SectionHeading tc="02" eyebrow="Run it as a campaign" title="Pick the structure that fits." />
           <div className="mt-12 grid border-t border-line-2 md:grid-cols-3">

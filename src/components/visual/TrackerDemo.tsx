@@ -33,7 +33,8 @@ export function TrackerDemo() {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { margin: "-80px" });
   const reduce = useReducedMotion();
-  const [tick, setTick] = useState(0);
+  // Starts on the finished board, so a phone (or anyone mid-scroll) never meets an empty tracker.
+  const [tick, setTick] = useState(LOOP - 1);
 
   useEffect(() => {
     if (!inView || reduce) return;

@@ -78,7 +78,7 @@ export default function CampaignsPage() {
       />
 
       {/* The three models */}
-      <section className="py-20 sm:py-28">
+      <section className="py-14 sm:py-20 lg:py-28">
         <Container>
           <div className="grid gap-x-12 gap-y-16 lg:grid-cols-3">
             {campaigns.map((c, i) => (
@@ -113,7 +113,7 @@ export default function CampaignsPage() {
       </section>
 
       {/* Brand identity callout */}
-      <section className="border-y border-line bg-ink-2 py-20 sm:py-28">
+      <section className="border-y border-line bg-ink-2 py-14 sm:py-20 lg:py-28">
         <Container>
           <div className="grid gap-14 lg:grid-cols-12 lg:items-center">
             <div className="lg:col-span-6">
@@ -122,10 +122,10 @@ export default function CampaignsPage() {
                 eyebrow="Why reposting exists"
                 title={
                   <>
-                    Scale without losing <span className="text-signal">your voice.</span>
+                    Repetition builds <span className="text-signal">recall.</span>
                   </>
                 }
-                intro="Some brands can't have a thousand strangers improvising their message. In a reposting campaign, edits are made by you or approved editors and shown to you first. Only once you approve them do they go to our clippers, who publish them exactly as supplied."
+                intro="The goal isn't to reach 1 million people once. It's to become the first brand 1,000 people remember when they need you."
               />
             </div>
             <Reveal delay={0.1} className="lg:col-span-6">
@@ -154,7 +154,7 @@ export default function CampaignsPage() {
       </section>
 
       {/* Comparison */}
-      <section className="py-20 sm:py-28">
+      <section className="py-14 sm:py-20 lg:py-28">
         <Container>
           <SectionHeading tc="VS" eyebrow="Compare" title="Side by side." />
           <Reveal delay={0.1} className="-mx-4 mt-12 overflow-x-auto px-4 sm:mx-0 sm:px-0">
@@ -195,7 +195,7 @@ export default function CampaignsPage() {
       </section>
 
       {/* Finder */}
-      <section id="finder" className="scroll-mt-24 border-t border-line py-20 sm:py-28">
+      <section id="finder" className="scroll-mt-24 border-t border-line py-14 sm:py-20 lg:py-28">
         <Container>
           <div className="grid gap-12 lg:grid-cols-12">
             <div className="lg:col-span-5">
@@ -213,7 +213,7 @@ export default function CampaignsPage() {
         </Container>
       </section>
 
-      <section className="border-t border-line py-20 sm:py-28">
+      <section className="border-t border-line py-14 sm:py-20 lg:py-28">
         <Container>
           <div className="grid gap-12 lg:grid-cols-12">
             <div className="lg:col-span-4">

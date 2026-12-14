@@ -69,6 +69,15 @@ export async function GET(req: NextRequest) {
     create: { id, username: handleFrom(me), globalName, avatarUrl, accountCreatedAt: new Date() },
   });
 
+  // Where updates go for a member without Discord (approvals, clip reviews, payouts). Never blocks sign-in:
+  // if the address can't be saved, they simply get no emails until next time.
+  if (me.email) {
+    const email = me.email.trim().toLowerCase();
+    await db.userEmail
+      .upsert({ where: { userId: id }, update: { email }, create: { userId: id, email } })
+      .catch((err) => console.warn("[auth] couldn't save the Google email", err));
+  }
+
   await startSession(id, req.headers);
   const res = NextResponse.redirect(new URL(safeNext(saved.next), req.url));
   res.cookies.delete({ name: "vx_oauth", path: "/api/auth" });

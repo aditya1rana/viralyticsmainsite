@@ -69,7 +69,7 @@ export default async function SolutionPage({ params }: PageProps<"/solutions/[sl
         }
       />
 
-      <section className="py-20 sm:py-28">
+      <section className="py-14 sm:py-20 lg:py-28">
         <Container>
           <div className="grid gap-14 lg:grid-cols-2">
             <Reveal>
@@ -96,7 +96,7 @@ export default async function SolutionPage({ params }: PageProps<"/solutions/[sl
         </Container>
       </section>
 
-      <section className="border-y border-line bg-ink-2 py-20 sm:py-28">
+      <section className="border-y border-line bg-ink-2 py-14 sm:py-20 lg:py-28">
         <Container>
           <SectionHeading tc="03" eyebrow="Our approach" title={`How we work with ${s.title.toLowerCase()}.`} />
           <div className="mt-14 grid border-t border-line-2 md:grid-cols-3">
@@ -111,7 +111,7 @@ export default async function SolutionPage({ params }: PageProps<"/solutions/[sl
         </Container>
       </section>
 
-      <section className="py-20 sm:py-28">
+      <section className="py-14 sm:py-20 lg:py-28">
         <Container>
           <SectionHeading tc="04" eyebrow="Recommended campaigns" title="Where we'd usually start." intro="A starting point — we'll confirm the right structure once we've seen your content." />
           <div className="mt-14 grid gap-x-12 gap-y-12 md:grid-cols-2">
@@ -134,7 +134,7 @@ export default async function SolutionPage({ params }: PageProps<"/solutions/[sl
         </Container>
       </section>
 
-      <section className="border-t border-line py-20 sm:py-28">
+      <section className="border-t border-line py-14 sm:py-20 lg:py-28">
         <Container>
           <div className="grid gap-14 lg:grid-cols-12">
             <div className="lg:sticky lg:top-28 lg:col-span-4 lg:self-start">

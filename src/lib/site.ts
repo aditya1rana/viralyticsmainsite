@@ -27,7 +27,7 @@ export const site = {
   postsPublishedLabel: "50,000+",
   accounts: 4000,
   accountsLabel: "4,000+",
-  email: "viralytics.gg@gmail.com",
+  email: "viralyticsofficial@gmail.com",
   bookingUrl: "https://cal.com/viralytics-oaw1jf",
   discordUrl: "https://discord.com/invite/gCgdjB86RP",
   discordInviteCode: "gCgdjB86RP",

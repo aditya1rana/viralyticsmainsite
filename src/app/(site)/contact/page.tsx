@@ -27,7 +27,7 @@ export default function ContactPage() {
         crumbs={[{ label: "Contact", href: "/contact" }]}
       />
 
-      <section className="py-16 sm:py-24">
+      <section className="py-12 sm:py-16 lg:py-24">
         <Container>
           <div className="grid gap-14 lg:grid-cols-12 lg:gap-12">
             <div className="space-y-6 lg:col-span-5">

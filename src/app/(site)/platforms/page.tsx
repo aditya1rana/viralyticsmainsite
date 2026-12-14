@@ -24,7 +24,7 @@ export default function PlatformsIndex() {
         intro="Instagram Reels, TikTok and YouTube Shorts are our core platforms. X is added when a campaign calls for it."
         crumbs={[{ label: "Platforms", href: "/platforms" }]}
       />
-      <section className="py-16 sm:py-24">
+      <section className="py-12 sm:py-16 lg:py-24">
         <Container>
           <ul className="border-t border-line-2">
             {platforms.map((p, i) => (

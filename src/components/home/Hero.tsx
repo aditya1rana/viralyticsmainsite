@@ -79,8 +79,8 @@ export function Hero() {
 
           <Reveal delay={0.45} className="mt-8 max-w-xl" load>
             <p className="text-pretty text-[1.075rem] leading-relaxed text-mute sm:text-xl">
-              Viralytics helps brands, creators and businesses scale their reach through short-form clipping and
-              creator-powered distribution across Instagram, TikTok and YouTube.
+              We cut your videos into short clips and get them posted on hundreds of creator pages across Instagram,
+              TikTok and YouTube.
             </p>
           </Reveal>
 

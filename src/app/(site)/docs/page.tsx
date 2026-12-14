@@ -24,7 +24,7 @@ export default function DocsIndex() {
         intro="Practical guides for brands and clippers — from preparing your content to understanding eligible views."
         crumbs={[{ label: "Docs", href: "/docs" }]}
       />
-      <section className="py-16 sm:py-24">
+      <section className="py-12 sm:py-16 lg:py-24">
         <Container>
           <div className="space-y-16">
             {categories.map((cat) => (

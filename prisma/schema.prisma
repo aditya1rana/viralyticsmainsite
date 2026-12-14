@@ -994,6 +994,16 @@ model CampaignApplicationAccount {
 //  WEBSITE SIGN-INS
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
+/// Where the website can email a member who signed in with Google: they have no Discord to DM. Saved at
+/// each Google sign-in (Google's verified address). A table of its own, so nothing else reads or needs it.
+model UserEmail {
+  userId    String   @id // "google-<sub>", the User id
+  email     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+
 /// One sign-in to the website with Discord, and the sign-in cookie it set. The website writes these;
 /// the bot doesn't use them.
 model WebLogin {

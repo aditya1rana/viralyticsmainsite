@@ -38,7 +38,7 @@ export default async function CaseStudyPage({ params }: PageProps<"/case-studies
     { label: "Client", value: s.client },
     { label: "Category", value: s.category },
     { label: "Platforms", value: s.platforms.join(", ") },
-    { label: "Clips", value: s.videos ? String(s.videos) : undefined },
+    { label: "Clips", value: s.videos ? s.videos.toLocaleString("en-US") : undefined },
     { label: "Period", value: s.period },
     { label: "Figures as of", value: s.asOf },
   ];
@@ -63,7 +63,7 @@ export default async function CaseStudyPage({ params }: PageProps<"/case-studies
         }
       />
 
-      <section className="py-20 sm:py-28">
+      <section className="py-14 sm:py-20 lg:py-28">
         <Container>
           <div className="grid border-t border-line-2 sm:grid-cols-2 [&>*]:min-w-0">
             {s.metrics.map((m, i) => (

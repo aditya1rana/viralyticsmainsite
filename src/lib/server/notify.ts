@@ -9,6 +9,7 @@ import { site } from "@/lib/site";
 import { compact, money } from "@/lib/format";
 import { platformInfo, type PlatformKey } from "@/lib/platforms";
 import { isGoogleId } from "@/lib/identity";
+import { emailFromMessage, sendEmail } from "./email";
 
 /**
  * Discord notifications for things that happen on the website. Each one runs after the response is
@@ -85,6 +86,19 @@ export async function reportError(where: string, err: unknown, userId?: string |
 function clipperTag(id: string, name: string | null | undefined) {
   if (isGoogleId(id)) return `${name || "A clipper"} (Google account, no Discord)`;
   return `<@${id}>${name ? ` (${name})` : ""}`;
+}
+
+/**
+ * Sends a clipper an update where they can see it: a Discord DM for members who signed in with Discord,
+ * an email for those who signed in with Google (to the address saved at their last Google sign-in).
+ * Same message either way. Returns whether it went out.
+ */
+async function tellClipper(userId: string, message: DiscordMessage) {
+  if (!isGoogleId(userId)) return sendDm(userId, message);
+  const saved = await db.userEmail.findUnique({ where: { userId }, select: { email: true } }).catch(() => null);
+  if (!saved?.email) return false;
+  const { subject, html, text } = emailFromMessage(message);
+  return sendEmail(saved.email, subject, html, text);
 }
 
 export function clipsSubmitted(submissionIds: string[]) {
@@ -186,10 +200,27 @@ export function accountsApplied(campaignId: string, userId: string, accountIds: 
   });
 }
 
+/** Tells a clipper one of their accounts was accepted in a campaign, so they can start posting with it. */
+export function accountApproved(userId: string, campaignId: string, campaignName: string, platform: string, handle: string) {
+  later(async () => {
+    await tellClipper(userId, {
+      embeds: [
+        {
+          title: `You're in: ${campaignName}`,
+          url: app(`/app/campaigns/${campaignId}`),
+          color: COLORS.good,
+          description: `@${handle} (${platformInfo[platform as PlatformKey]?.label ?? platform}) was approved for ${campaignName}. You can post with it and submit your clips now.`,
+          footer: { text: "The brief and rules are on the campaign's page on viralytics.online" },
+        },
+      ],
+    });
+  });
+}
+
 /** Tells a clipper one of their accounts wasn't accepted in a campaign, with the reason staff gave. */
 export function accountDeclined(userId: string, campaignId: string, campaignName: string, platform: string, handle: string, note: string) {
   later(async () => {
-    await sendDm(userId, {
+    await tellClipper(userId, {
       embeds: [
         {
           title: "An account wasn't accepted",
@@ -222,7 +253,7 @@ export function clipsReviewed(ids: string[], status: "APPROVED" | "REJECTED" | s
       [...byUser].map(([userId, clips]) => {
         // Campaigns that ask for analytics want them as soon as a clip is approved.
         const asked = ok ? clips.filter((c) => c.campaign.analyticsRequired).length : 0;
-        return sendDm(userId, {
+        return tellClipper(userId, {
           embeds: [
             {
               title: ok ? (clips.length === 1 ? "Your clip was approved" : `${clips.length} of your clips were approved`) : clips.length === 1 ? "Your clip wasn't approved" : `${clips.length} of your clips weren't approved`,
@@ -260,7 +291,7 @@ export function analyticsRequested(campaignId: string) {
     const perUser = Map.groupBy(clips, (s) => s.userId);
     for (const [userId, mine] of perUser) {
       const n = mine.length;
-      await sendDm(userId, {
+      await tellClipper(userId, {
         embeds: [
           {
             title: `Upload your analytics for ${c.name}`,
@@ -283,7 +314,7 @@ export function analyticsReviewed(reportId: string) {
     });
     if (!r || r.status === "PENDING") return;
     const ok = r.status === "APPROVED";
-    await sendDm(r.userId, {
+    await tellClipper(r.userId, {
       embeds: [
         {
           title: ok ? "Your analytics were approved" : "Your analytics need another look",
@@ -308,7 +339,7 @@ export function payoutUpdated(payoutId: string) {
     const p = await db.payout.findUnique({ where: { id: payoutId }, select: { userId: true, amount: true, currency: true, status: true, transactionId: true } });
     if (!p || (p.status !== "COMPLETED" && p.status !== "FAILED")) return;
     const amount = money(Number(p.amount), p.currency, { cents: true });
-    await sendDm(p.userId, {
+    await tellClipper(p.userId, {
       embeds: [
         {
           title: p.status === "COMPLETED" ? `Your payout of ${amount} was sent` : `Your payout of ${amount} didn't go through`,

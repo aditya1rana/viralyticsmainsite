@@ -28,6 +28,27 @@ export type CaseStudy = {
 
 export const caseStudies: CaseStudy[] = [
   {
+    // Clips uploaded and clippers are the owner's figures (2026-12-14). The views stay at the 15M+ published before;
+    // the database's approved clips alone had 16,662,340 views and 239,189 likes on that day (Instagram Reels).
+    slug: "zarna-garg",
+    published: true,
+    client: "Zarna Garg",
+    title: "Zarna Garg on Instagram Reels",
+    category: "Comedy · Personal brand",
+    platforms: ["Instagram Reels"],
+    headline: { value: "15M+", label: "Instagram Reels views" },
+    metrics: [
+      { value: "15M+", label: "Instagram Reels views" },
+      { value: "1,563", label: "Clips uploaded" },
+      { value: "300+", label: "Clippers" },
+      { value: "239K+", label: "Likes" },
+    ],
+    videos: 1563,
+    period: "4 Aug – 11 Dec 2026",
+    summary:
+      "300+ clippers uploaded 1,563 clips of comedian Zarna Garg to Instagram Reels, reaching more than 15 million views.",
+  },
+  {
     // Database, 14 Dec 2026: 6 approved clips, 5,090,426 views, 284,409 likes, all Instagram Reels, 2 clippers.
     slug: "somesome",
     // Hidden at the owner's request (2026-12-14); kept for the record.
@@ -92,24 +113,6 @@ export const caseStudies: CaseStudy[] = [
     reel: "london-blackjack",
     summary:
       "A creative clipping campaign that is running now: clippers cut best plays, funny moments, reactions and highlights into short clips for their own pages. The first 4 approved clips have reached 91,900 views, with 93 more in review.",
-  },
-  {
-    slug: "zarna-garg",
-    // Hidden at the owner's request (2026-12-14); kept for the record.
-    published: false,
-    client: "Zarna Garg",
-    title: "Zarna Garg on Instagram Reels",
-    category: "Comedy · Personal brand",
-    platforms: ["Instagram Reels"],
-    headline: { value: "15M+", label: "Instagram Reels views" },
-    metrics: [
-      { value: "15M+", label: "Instagram Reels views" },
-      { value: "92", label: "Tracked videos" },
-    ],
-    videos: 92,
-    summary:
-      "A short-form distribution campaign for comedian Zarna Garg, with clips published across our clipper network on Instagram Reels and tracked video by video.",
-    screenshots: [],
   },
 ];
 

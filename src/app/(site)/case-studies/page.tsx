@@ -28,7 +28,7 @@ export default function CaseStudiesPage() {
         crumbs={[{ label: "Case studies", href: "/case-studies" }]}
       />
 
-      <section className="py-20 sm:py-28">
+      <section className="py-14 sm:py-20 lg:py-28">
         <Container>
           {publishedCaseStudies.length > 0 && (
             <div className="border-t border-line-2">

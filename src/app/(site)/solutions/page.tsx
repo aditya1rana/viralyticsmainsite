@@ -26,7 +26,7 @@ export default function SolutionsIndex() {
         crumbs={[{ label: "Solutions", href: "/solutions" }]}
         actions={<Button href={site.bookingUrl} size="lg">Book a strategy call</Button>}
       />
-      <section className="py-16 sm:py-24">
+      <section className="py-12 sm:py-16 lg:py-24">
         <Container>
           <div className="grid border-t border-line-2 md:grid-cols-2">
             {solutions.map((s, i) => (
