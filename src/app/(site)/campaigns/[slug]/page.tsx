@@ -67,27 +67,25 @@ export default async function CampaignPage({ params }: PageProps<"/campaigns/[sl
 
       <section className="py-14 sm:py-20 lg:py-28">
         <Container>
-          <div className="grid gap-12 lg:grid-cols-12">
-            <Reveal className="lg:col-span-5">
-              <Eyebrow tc="01">Overview</Eyebrow>
-              {c.statement ? (
-                <>
-                  <p className="display text-balance mt-6 text-[clamp(2rem,4vw,3.4rem)] leading-[1] text-signal">{c.statement.lead}</p>
-                  <p className="display text-balance mt-5 text-[clamp(1.3rem,2.2vw,1.9rem)] leading-[1.15]">{c.statement.body}</p>
-                </>
-              ) : (
-                <p className="display text-balance mt-6 text-[clamp(1.6rem,2.8vw,2.4rem)] leading-[1.05]">{c.bestWhen}</p>
-              )}
-            </Reveal>
-            <Reveal delay={0.1} className="space-y-6 lg:col-span-6 lg:col-start-7">
-              <p className="text-pretty text-lg leading-relaxed text-mute">{c.summary}</p>
-              <p className="text-pretty text-lg leading-relaxed text-mute">{c.whyItWorks}</p>
-              <dl className="flex flex-wrap items-baseline gap-x-4 gap-y-1 border-t border-line pt-5">
-                <dt className="label text-dim">Edited by</dt>
-                <dd className="text-bone">{c.whoEdits}</dd>
-              </dl>
-            </Reveal>
-          </div>
+          <Reveal>
+            <Eyebrow tc="01">Overview</Eyebrow>
+            <p className="display text-balance mt-8 max-w-5xl text-[clamp(2.5rem,6.2vw,5.6rem)] leading-[0.95] text-signal">
+              {c.statement?.lead ?? c.bestWhen}
+            </p>
+            {c.statement && (
+              <p className="mt-6 max-w-3xl text-pretty text-[clamp(1.2rem,2vw,1.6rem)] leading-[1.45] text-bone/85 sm:mt-8">
+                {c.statement.body}
+              </p>
+            )}
+          </Reveal>
+          <Reveal delay={0.1} className="mt-12 grid gap-x-12 gap-y-6 border-t border-line pt-8 sm:mt-16 sm:grid-cols-2 lg:grid-cols-3">
+            <p className="text-pretty text-lg leading-relaxed text-mute">{c.summary}</p>
+            <p className="text-pretty text-lg leading-relaxed text-mute">{c.whyItWorks}</p>
+            <dl>
+              <dt className="label text-dim">Edited by</dt>
+              <dd className="mt-2 text-lg text-bone">{c.whoEdits}</dd>
+            </dl>
+          </Reveal>
         </Container>
       </section>
 

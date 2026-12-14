@@ -73,7 +73,7 @@ export const campaigns: CampaignModel[] = [
     summary:
       "Send us footage. Clippers cut their own takes, inside your guidelines.",
     whyItWorks:
-      "More editors means more hooks and more angles: more chances to find the clip that takes off.",
+      "Different editors spot different moments, and try different hooks and formats.",
     whoEdits: "Clippers, within your guidelines",
     brandControl: 2,
     creativeRange: 3,
@@ -102,6 +102,10 @@ export const campaigns: CampaignModel[] = [
       "Brands with large libraries of existing footage",
     ],
     bestWhen: "You want maximum creative angles and volume from the same source.",
+    statement: {
+      lead: "Volume finds the winner.",
+      body: "Nobody can predict which clip takes off. So we don't guess: a hundred clippers cut a hundred takes, and your audience picks the winner.",
+    },
   },
   {
     slug: "end-to-end",
@@ -112,7 +116,7 @@ export const campaigns: CampaignModel[] = [
     summary:
       "We collect the content, make the clips, run the network and report back.",
     whyItWorks:
-      "One team owns it from first footage to final report. You make the calls; we do the work.",
+      "One point of contact, one plan, and one report at the end.",
     whoEdits: "Viralytics editors and clippers, as scoped",
     brandControl: 3,
     creativeRange: 2,
@@ -140,6 +144,10 @@ export const campaigns: CampaignModel[] = [
       "Anyone who wants one accountable partner",
     ],
     bestWhen: "You want results without managing the moving parts.",
+    statement: {
+      lead: "You make the calls. We do the work.",
+      body: "No editors to hire, no clippers to manage, no spreadsheets to chase. One team, from first footage to final report.",
+    },
   },
 ];
 
