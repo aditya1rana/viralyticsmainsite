@@ -4,6 +4,7 @@ import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { motion } from "motion/react";
+import { lastSeen, SEEN_EVENT } from "@/components/app/NewSince";
 import {
   House, Compass, Trophy, Megaphone, Clapperboard, Wallet, BadgeCheck, UserRound, BookOpen,
   LayoutGrid, Users, Inbox, Briefcase, UsersRound, LifeBuoy, ScrollText, Tag, Server, Settings2, LogIn, Activity, Mail, Globe, type LucideIcon,
@@ -104,19 +105,30 @@ type Waiting = { applications: number; clips: number };
 /** Admin menu items that show how much is waiting for staff. */
 const WAITING: Record<string, keyof Waiting> = { "/admin/applications": "applications", "/admin/clips": "clips" };
 
+type Fresh = { accounts: number; logins: number; clippers: number };
+
+/** Admin menu items that count what's new since this browser last opened the page (see SeenNow). */
+const FRESH: Record<string, keyof Fresh> = { "/admin/accounts": "accounts", "/admin/logins": "logins", "/admin/website-clippers": "clippers" };
+const FRESH_KEYS: (keyof Fresh)[] = ["accounts", "logins", "clippers"];
+
 /**
- * What's waiting for staff, checked when the admin menu loads, on every page change, every 2 minutes
- * while the tab is open and whenever the admin comes back to it.
+ * What's waiting for staff and what's new, checked when the admin menu loads, on every page change,
+ * every 5 minutes while the tab is open, whenever the admin comes back to it and when a page is seen.
  */
 function useWaiting(on: boolean, pathname: string) {
-  const [waiting, setWaiting] = useState<Waiting | null>(null);
+  const [waiting, setWaiting] = useState<(Waiting & Fresh) | null>(null);
   useEffect(() => {
     if (!on) return;
     let stopped = false;
     const load = () => {
       if (document.visibilityState !== "visible") return;
-      fetch("/api/admin/pending", { cache: "no-store" })
-        .then((r) => (r.ok ? (r.json() as Promise<Waiting>) : null))
+      const seen = new URLSearchParams();
+      for (const k of FRESH_KEYS) {
+        const at = lastSeen(`admin-${k}`);
+        if (at) seen.set(k, String(at));
+      }
+      fetch(`/api/admin/pending?${seen}`, { cache: "no-store" })
+        .then((r) => (r.ok ? (r.json() as Promise<Waiting & Fresh>) : null))
         .then((w) => {
           if (!stopped && w) setWaiting(w);
         })
@@ -125,10 +137,12 @@ function useWaiting(on: boolean, pathname: string) {
     load();
     const timer = setInterval(load, 300_000);
     document.addEventListener("visibilitychange", load);
+    window.addEventListener(SEEN_EVENT, load);
     return () => {
       stopped = true;
       clearInterval(timer);
       document.removeEventListener("visibilitychange", load);
+      window.removeEventListener(SEEN_EVENT, load);
     };
   }, [on, pathname]);
   return waiting;
@@ -148,7 +162,9 @@ export function NavLinks({ menu, vertical = false }: { menu: "app" | "admin"; ve
           {g.items.map((i) => {
             const on = active(i);
             const Icon = i.icon;
-            const count = waiting && WAITING[i.href] ? waiting[WAITING[i.href]] : 0;
+            const fresh = FRESH[i.href];
+            // A "new" count clears on the page itself: you're looking at what's new.
+            const count = !waiting ? 0 : WAITING[i.href] ? waiting[WAITING[i.href]] : fresh && !on ? waiting[fresh] : 0;
             return (
               <Link
                 key={i.href}
@@ -160,7 +176,7 @@ export function NavLinks({ menu, vertical = false }: { menu: "app" | "admin"; ve
                 <Icon className={`relative h-[17px] w-[17px] ${on ? "text-signal" : ""}`} strokeWidth={1.8} aria-hidden />
                 <span className="relative whitespace-nowrap">{i.label}</span>
                 {count > 0 && (
-                  <span className="relative ml-auto rounded-full bg-signal px-2 py-0.5 text-[0.75rem] font-medium leading-none tabular-nums text-ink" aria-label={`${count} waiting`}>
+                  <span className="relative ml-auto rounded-full bg-signal px-2 py-0.5 text-[0.75rem] font-medium leading-none tabular-nums text-ink" aria-label={fresh ? `${count} new` : `${count} waiting`}>
                     {count > 99 ? "99+" : count}
                   </span>
                 )}

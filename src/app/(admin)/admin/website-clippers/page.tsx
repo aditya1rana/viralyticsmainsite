@@ -7,6 +7,7 @@ import { Avatar, Pill, PlatformGlyph, StatusPill } from "@/components/earn/bits"
 import { ago, compact, count, money, shortDate, whole } from "@/lib/format";
 import { countryName } from "@/lib/countries";
 import { accountLabel, isGoogleId } from "@/lib/identity";
+import { NewMark, SeenNow } from "@/components/app/NewSince";
 
 // Per-user page: it renders on request, so it opts out of instant-navigation checks.
 export const instant = false;
@@ -38,6 +39,7 @@ function Clipper({ c }: { c: WebsiteClipper }) {
               {name}
             </Link>
             <span className="text-[0.85rem] text-dim">@{c.username}</span>
+            <NewMark seenKey="admin-clippers" at={c.first} />
             {isGoogleId(c.id) ? <Pill>Google sign-in</Pill> : c.joined == null ? <Pill>Not in the server</Pill> : c.hasLeft ? <Pill tone="bad">Left the server</Pill> : <Pill tone="live">In the server</Pill>}
             {c.signedIn && (
               <Pill tone="live" dot>
@@ -132,6 +134,7 @@ export default async function WebsiteClippers({ searchParams }: PageProps<"/admi
   const query = { q: sp.q, filter: data.filter === "all" ? undefined : data.filter, sort: data.sort === "newest" ? undefined : data.sort };
   return (
     <>
+      <SeenNow seenKey="admin-clippers" />
       <PageTitle
         title="Website clippers"
         sub="Everyone who has signed in to the site with Discord or Google: when and from what, every account they've connected, the campaigns they're in, and their clips and earnings."

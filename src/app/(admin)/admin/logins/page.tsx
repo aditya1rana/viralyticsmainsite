@@ -10,6 +10,7 @@ import { PageTitle, Pager, Panel, Stat } from "@/components/app/Shell";
 import { Bars, DailyColumns } from "@/components/charts/Charts";
 import { Tabs, qs } from "@/components/admin/Filters";
 import { Avatar, Pill } from "@/components/earn/bits";
+import { NewMark, SeenNow } from "@/components/app/NewSince";
 import { ago, count, plural, shortDate, whole } from "@/lib/format";
 import { countryName } from "@/lib/countries";
 
@@ -41,7 +42,7 @@ const COOKIES = [
 ];
 
 export default async function Logins({ searchParams }: PageProps<"/admin/logins">) {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const sp = (await searchParams) as { view?: string; q?: string; page?: string; state?: string; user?: string };
   const view = sp.view === "log" ? "log" : "people";
   const page = Number(sp.page) || 1;
@@ -55,6 +56,7 @@ export default async function Logins({ searchParams }: PageProps<"/admin/logins"
 
   return (
     <>
+      <SeenNow seenKey="admin-logins" />
       <PageTitle title="Website logins" sub="Everyone who has signed in to the site with Discord or Google, when and from what, and whether their sign-in cookie still works." />
 
       {!o || !perDay ? (
@@ -101,7 +103,7 @@ export default async function Logins({ searchParams }: PageProps<"/admin/logins"
             </form>
           </div>
 
-          {view === "people" ? <People q={sp.q} page={page} /> : <Log q={sp.q} page={page} state={sp.state} user={sp.user} />}
+          {view === "people" ? <People q={sp.q} page={page} me={admin.id} /> : <Log q={sp.q} page={page} state={sp.state} user={sp.user} me={admin.id} />}
         </>
       )}
 
@@ -137,7 +139,8 @@ export default async function Logins({ searchParams }: PageProps<"/admin/logins"
   );
 }
 
-async function People({ q, page }: { q?: string; page: number }) {
+// `me` is the admin looking: their own sign-ins aren't marked new, the same as in the menu count.
+async function People({ q, page, me }: { q?: string; page: number; me: string }) {
   const data = await loginPeople({ q, page });
   const active = await lastActive(data.rows.map((r) => r.id));
   return (
@@ -165,6 +168,7 @@ async function People({ q, page }: { q?: string; page: number }) {
                       <span className="block truncate">{r.globalName || r.username}</span>
                       <span className="block text-[0.8rem] text-dim">@{r.username}</span>
                     </span>
+                    {r.id !== me && <NewMark seenKey="admin-logins" at={r.last} label="Signed in" firstAt={r.first} firstLabel="First time" />}
                   </Link>
                 </td>
                 <td className="whitespace-nowrap text-mute" title={new Date(r.last).toISOString()}>
@@ -196,7 +200,7 @@ async function People({ q, page }: { q?: string; page: number }) {
   );
 }
 
-async function Log({ q, page, state, user }: { q?: string; page: number; state?: string; user?: string }) {
+async function Log({ q, page, state, user, me }: { q?: string; page: number; state?: string; user?: string; me: string }) {
   const data = await loginLog({ q, page, state, user });
   const now = new Date();
   const query = { view: "log", q, user, state: data.state === "all" ? undefined : data.state };
@@ -239,6 +243,7 @@ async function Log({ q, page, state, user }: { q?: string; page: number; state?:
                         <span className="block truncate">{r.user.globalName || r.user.username}</span>
                         <span className="block text-[0.8rem] text-dim">@{r.user.username}</span>
                       </span>
+                      {r.user.id !== me && <NewMark seenKey="admin-logins" at={r.createdAt} />}
                     </Link>
                   </td>
                   <td className="whitespace-nowrap" title={r.createdAt.toISOString()}>
