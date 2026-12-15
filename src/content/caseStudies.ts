@@ -41,7 +41,6 @@ export const caseStudies: CaseStudy[] = [
       { value: "15M+", label: "Instagram Reels views" },
       { value: "1,563", label: "Clips uploaded" },
       { value: "300+", label: "Clippers" },
-      { value: "239K+", label: "Likes" },
     ],
     videos: 1563,
     period: "4 Aug – 11 Dec 2026",
