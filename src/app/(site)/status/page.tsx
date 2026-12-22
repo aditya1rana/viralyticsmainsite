@@ -108,7 +108,7 @@ export default function StatusPage() {
         eyebrow="System status"
         tc="SYS"
         title="Live service status."
-        intro="Automated server-side checks of the services you rely on when working with us. Results refresh every few minutes."
+        intro="Automated server-side checks of the services you rely on when working with us. Results refresh about once an hour."
         crumbs={[{ label: "Status", href: "/status" }]}
       />
       <section className="py-16 sm:py-20">
