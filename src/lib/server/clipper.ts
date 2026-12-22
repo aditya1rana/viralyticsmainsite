@@ -498,8 +498,15 @@ export async function requestPayout(userId: string, paymentMethod: string) {
   const state = await payoutRequestState(userId);
   if (state.waiting) throw new UserError("You already have a payout request waiting. The team will process it soon.");
   if (state.unpaid < MIN_PAYOUT_REQUEST) throw new UserError(`You can request a payout once you have at least $${MIN_PAYOUT_REQUEST} unpaid.`);
-  const p = await db.payout.create({
-    data: { guildId: guildId(), userId, amount: state.unpaid.toFixed(2), currency: "USD", paymentMethod: method, note: REQUEST_NOTE, status: "PENDING" },
+  // Two requests sent at the same moment both pass the check above. The lock makes them take turns for this
+  // clipper, and the second one finds the first's row, so one balance can never be asked for twice.
+  const p = await db.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`payout-request:${userId}`}, 0))`;
+    const already = await tx.payout.findFirst({ where: { userId, guildId: guildId(), status: "PENDING", note: REQUEST_NOTE }, select: { id: true } });
+    if (already) throw new UserError("You already have a payout request waiting. The team will process it soon.");
+    return tx.payout.create({
+      data: { guildId: guildId(), userId, amount: state.unpaid.toFixed(2), currency: "USD", paymentMethod: method, note: REQUEST_NOTE, status: "PENDING" },
+    });
   });
   payoutRequested(p.id);
   return Number(p.amount);

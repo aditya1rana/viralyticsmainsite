@@ -62,7 +62,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
   // Proves ownership to Google Search Console and Bing Webmaster Tools (paste each tool's HTML-tag
   // code into these settings in Vercel), and to ChatGPT for the site's business profile. Every page
-  // inherits these, including the viralytics.online homepage.
+  // inherits these.
   verification: {
     google: process.env.GOOGLE_SITE_VERIFICATION || undefined,
     other: {
@@ -86,13 +86,13 @@ const orgJsonLd = {
   description: site.description,
   logo: `${site.url}/icon.svg`,
   founder: site.founders.map((name) => ({ "@type": "Person", name })),
-  sameAs: [site.discordUrl, site.earnUrl],
+  sameAs: [site.discordUrl],
   knowsAbout: ["content clipping", "short-form video", "TikTok", "Instagram Reels", "YouTube Shorts", "creator marketing", "clipping campaigns"],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${archivo.variable} ${instrument.variable} ${geistMono.variable} antialiased`}>
+    <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning className={`${archivo.variable} ${instrument.variable} ${geistMono.variable} antialiased`}>
       <body className="grain flex min-h-dvh flex-col">
         {/* Decide lite mode before first paint so phones never start the heavy effects. */}
         <script dangerouslySetInnerHTML={{ __html: LITE_SCRIPT }} />

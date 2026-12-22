@@ -88,13 +88,13 @@ export function NetworkCanvas({ nodes = 1000, className = "" }: { nodes?: number
         const heat = d.heat;
         if (heat > 0.02) {
           ctx.fillStyle = `rgba(255,${Math.round(90 + 60 * (1 - heat))},31,${0.35 + heat * 0.65})`;
-          const s = 1.4 + heat * 1.8;
+          const s = 1.6 + heat * 2.6;
           ctx.beginPath();
           ctx.roundRect(d.x - s, d.y - s * 1.7, s * 2, s * 3.4, 1);
           ctx.fill();
         } else {
-          ctx.fillStyle = "rgba(243,239,232,0.22)";
-          ctx.fillRect(d.x - 0.8, d.y - 0.8, 1.6, 1.6);
+          ctx.fillStyle = "rgba(243,239,232,0.42)";
+          ctx.fillRect(d.x - 1, d.y - 1.7, 2, 3.4);
         }
       }
       // clippers as small person glyphs
@@ -154,11 +154,11 @@ export function NetworkCanvas({ nodes = 1000, className = "" }: { nodes?: number
       const dt = Math.min((now - last) / 16.67, 3);
       last = now;
       acc += dt;
-      while (acc > 0.55) {
+      while (acc > 0.4) {
         spawn();
-        acc -= 0.55;
+        acc -= 0.4;
       }
-      for (const d of dots) if (d.heat > 0) d.heat = Math.max(0, d.heat - 0.012 * dt);
+      for (const d of dots) if (d.heat > 0) d.heat = Math.max(0, d.heat - 0.006 * dt);
       drawStatic();
 
       for (let i = pulses.length - 1; i >= 0; i--) {

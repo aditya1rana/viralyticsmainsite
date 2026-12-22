@@ -1,7 +1,6 @@
 import { site } from "@/lib/site";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
-import { DiscordLive } from "@/components/DiscordLive";
 import { NotFoundContent } from "@/components/NotFoundContent";
 
 // Addresses no route matches: only the root layout is around this, so it brings the brand header and
@@ -9,7 +8,7 @@ import { NotFoundContent } from "@/components/NotFoundContent";
 export default function NotFound() {
   return (
     <>
-      <Header discord={<DiscordLive />} />
+      <Header side="brands" />
       <main id="main" className="flex-1 pt-[68px]">
         <NotFoundContent
           primary={{ href: "/", label: "Back to home" }}

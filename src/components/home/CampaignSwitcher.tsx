@@ -73,21 +73,18 @@ function CreativeDiagram({ reduce }: { reduce: boolean }) {
   return (
     <div className="flex h-full flex-col gap-6 sm:grid sm:grid-cols-[1fr_44px_1.6fr] sm:items-center sm:gap-3">
       <div>
-        <div className="relative aspect-video overflow-hidden rounded-xl bg-ink">
-          <div className="absolute inset-x-[8%] bottom-[22%] top-[25%] flex items-end gap-[3%]" aria-hidden>
-            {Array.from({ length: 18 }).map((_, i) => (
-              <span key={i} className="wave-bar flex-1 rounded-full bg-bone/25" style={{ height: `${25 + ((i * 47) % 70)}%`, animationDelay: `${(i % 6) * 0.1}s` }} />
-            ))}
-          </div>
+        <div className="relative aspect-video overflow-hidden rounded-xl bg-panel-2">
+          {/* Real footage: the frames of one clip, stepped through. */}
+          <span aria-hidden className="footage absolute inset-0 bg-[url(/reels/strip-1.webp)] bg-[length:400%_600%]" />
           {!reduce && (
             <motion.span
               aria-hidden
-              className="absolute inset-y-0 w-1/4 bg-gradient-to-r from-transparent via-signal/25 to-transparent"
+              className="absolute inset-y-0 w-1/4 bg-gradient-to-r from-transparent via-signal/40 to-transparent"
               animate={{ left: ["-25%", "100%"] }}
               transition={{ duration: 2.4, repeat: Infinity, ease: "linear" }}
             />
           )}
-          <span className="absolute inset-x-[6%] bottom-[10%] h-1 rounded-full bg-bone/10">
+          <span className="absolute inset-x-[6%] bottom-[10%] h-1 rounded-full bg-bone/30">
             <span className="playhead absolute -top-1 h-3 w-0.5 bg-signal" />
           </span>
         </div>
@@ -153,14 +150,45 @@ function Diagram({ model }: { model: CampaignModel }) {
 
 const level = { 1: "Low", 2: "Medium", 3: "High" } as const;
 
+/** Low, medium or high as a bar that slides to its length when the model changes. */
+function Level({ name, value }: { name: string; value: 1 | 2 | 3 }) {
+  return (
+    <div>
+      <dt className="label text-mute">{name}</dt>
+      <dd className="mt-2">
+        <span className="relative block h-[3px] overflow-hidden rounded-full bg-bone/10">
+          <motion.span
+            className="absolute inset-0 origin-left rounded-full bg-signal"
+            initial={{ scaleX: 0 }}
+            animate={{ scaleX: value / 3 }}
+            transition={{ duration: 0.8, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
+          />
+        </span>
+        <span className="mt-2 block font-medium text-bone">{level[value]}</span>
+      </dd>
+    </div>
+  );
+}
+
 export function CampaignSwitcher() {
   const [active, setActive] = useState(0);
   const c = campaigns[active];
 
   return (
     <div>
-      {/* Selector: three large typographic options on a shared rule */}
-      <div role="tablist" aria-label="Campaign models" className="grid border-t border-line-2 sm:grid-cols-3">
+      {/* Selector: three large typographic options on a shared rule. Arrow keys move between them. */}
+      <div
+        role="tablist"
+        aria-label="Campaign models"
+        className="grid grid-cols-3 border-t border-line-2"
+        onKeyDown={(e) => {
+          const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+          if (!step) return;
+          const to = (active + step + campaigns.length) % campaigns.length;
+          setActive(to);
+          document.getElementById(`tab-${campaigns[to].slug}`)?.focus();
+        }}
+      >
         {campaigns.map((m, i) => {
           const on = i === active;
           return (
@@ -169,20 +197,21 @@ export function CampaignSwitcher() {
               role="tab"
               id={`tab-${m.slug}`}
               aria-selected={on}
-              aria-controls={`panel-${m.slug}`}
+              aria-controls={on ? `panel-${m.slug}` : undefined}
+              tabIndex={on ? 0 : -1}
               onClick={() => setActive(i)}
-              className={`group relative border-b border-line py-6 text-left transition-colors sm:border-b-0 sm:py-8 sm:pr-6 ${i ? "sm:border-l sm:pl-6" : ""}`}
+              className={`group relative border-line py-5 pr-2 text-left transition-colors sm:py-8 sm:pr-6 ${i ? "border-l pl-3 sm:pl-6" : ""}`}
             >
               <span aria-hidden className="absolute -top-px left-0 right-0 h-[2px] overflow-hidden">
                 {on && <motion.span layoutId="model-rule" className="block h-full bg-signal" transition={{ type: "spring", stiffness: 300, damping: 34 }} />}
               </span>
-              <span className={`display block text-[0.95rem] transition-colors ${on ? "text-signal" : "text-dim group-hover:text-mute"}`}>
+              <span className={`display hidden text-[0.95rem] transition-colors sm:block ${on ? "text-signal" : "text-dim group-hover:text-mute"}`}>
                 Model {m.code}
               </span>
-              <span className={`display mt-3 block text-[clamp(1.6rem,2.6vw,2.3rem)] transition-colors ${on ? "text-bone" : "text-bone/35 group-hover:text-bone/70"}`}>
+              <span className={`display block text-[clamp(0.84rem,3.7vw,1.2rem)] leading-[1.05] transition-colors sm:mt-3 sm:text-[clamp(1.4rem,2.6vw,2.3rem)] ${on ? "text-bone" : "text-bone/45 group-hover:text-bone/75"}`}>
                 {m.short}
               </span>
-              <span className={`mt-2 block text-pretty text-[0.95rem] transition-colors ${on ? "text-mute" : "text-dim"}`}>{m.tagline}</span>
+              <span className={`mt-2 hidden text-pretty text-[0.95rem] transition-colors sm:block ${on ? "text-mute" : "text-dim"}`}>{m.tagline}</span>
             </button>
           );
         })}
@@ -198,11 +227,11 @@ export function CampaignSwitcher() {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.3 }}
-          className="mt-10 grid gap-10 lg:grid-cols-12 lg:gap-14"
+          className="grid gap-8 border-t border-line pt-8 sm:pt-12 lg:grid-cols-12 lg:gap-14"
         >
           {/* Diagram stage */}
           <div className="lg:col-span-7">
-            <div className="relative flex min-h-[340px] items-center overflow-hidden rounded-2xl bg-panel p-6 sm:min-h-[380px] sm:p-10">
+            <div className="relative flex items-center sm:min-h-[400px] lg:pr-6">
               <div className="relative w-full">
                 <Diagram model={c} />
               </div>
@@ -212,26 +241,27 @@ export function CampaignSwitcher() {
           {/* Explanation */}
           <div className="lg:col-span-5">
             <h3 className="display text-[clamp(1.8rem,3vw,2.6rem)]">{c.name}</h3>
-            <p className="mt-5 text-pretty text-lg leading-relaxed text-mute">{c.summary}</p>
-            <p className="mt-4 text-pretty leading-relaxed text-mute">{c.whyItWorks}</p>
+            <p className="mt-4 text-pretty text-lg leading-relaxed text-mute sm:mt-5">{c.summary}</p>
 
+            <dl className="mt-8 grid grid-cols-3 gap-5">
+              <Level name="Brand control" value={c.brandControl} />
+              <Level name="Creative range" value={c.creativeRange} />
+              <Level name="Your time" value={c.involvement} />
+            </dl>
             <dl className="mt-8 border-t border-line">
               {[
                 ["Who edits", c.whoEdits],
-                ["Brand control", level[c.brandControl]],
-                ["Creative range", level[c.creativeRange]],
-                ["Your involvement", level[c.involvement]],
                 ["Best when", c.bestWhen],
               ].map(([k, v]) => (
-                <div key={k} className="grid grid-cols-[140px_1fr] gap-4 border-b border-line py-3">
-                  <dt className="text-dim">{k}</dt>
+                <div key={k} className="grid grid-cols-[96px_1fr] gap-4 border-b border-line py-3 sm:grid-cols-[140px_1fr]">
+                  <dt className="text-mute">{k}</dt>
                   <dd className="text-bone">{v}</dd>
                 </div>
               ))}
             </dl>
 
-            <Link href={`/campaigns/${c.slug}`} className="group mt-8 inline-flex items-center gap-2 font-medium text-bone hover:text-ember">
-              Everything about {c.short.toLowerCase()}
+            <Link href={`/campaigns/${c.slug}`} className="group mt-5 inline-flex min-h-11 items-center gap-2 font-medium text-bone hover:text-ember">
+              <span className="link-u">Everything about {c.short.toLowerCase()}</span>
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
             </Link>
           </div>

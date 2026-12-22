@@ -28,16 +28,15 @@ export function ProcessTimeline() {
             as="li"
             key={s.title}
             y={30}
-            className="relative grid grid-cols-[40px_1fr] gap-5 py-6 md:grid-cols-2 md:gap-16"
+            className="relative grid grid-cols-[40px_1fr] gap-4 py-4 md:grid-cols-2 md:gap-16 md:py-6"
           >
-            <span className="peer relative z-10 grid h-10 w-10 place-items-center rounded-full border border-signal/60 bg-ink transition-colors duration-300 hover:bg-signal md:absolute md:left-1/2 md:top-6 md:-translate-x-1/2">
-              <span className="label text-signal">0{i + 1}</span>
+            <span className="relative z-10 grid h-10 w-10 place-items-center rounded-full border border-signal/60 bg-ink transition-colors duration-300 hover:bg-signal md:absolute md:left-1/2 md:top-6 md:-translate-x-1/2">
+              <span className="label text-signal transition-colors">{i + 1}</span>
             </span>
             <div className={`${right ? "md:col-start-2" : "md:col-start-1 md:text-right"}`}>
               <div className="group pb-2 pt-1.5">
-                <p className="label text-dim transition-colors group-hover:text-signal">Step 0{i + 1}</p>
-                <h3 className="wide mt-3 text-2xl font-bold tracking-[-0.02em] transition-colors group-hover:text-ember">{s.title}</h3>
-                <p className="mt-3 text-pretty leading-relaxed text-mute">{s.body}</p>
+                <h3 className="wide text-xl font-bold md:text-2xl tracking-[-0.02em] transition-colors group-hover:text-ember">{s.title}</h3>
+                <p className="mt-2 text-pretty leading-relaxed text-mute">{s.body}</p>
               </div>
             </div>
           </Reveal>

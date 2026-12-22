@@ -20,8 +20,8 @@ const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
 
 /**
  * The landing page's one big moment: a phone plays real clips from the network while its view
- * count climbs, and the pay beside it climbs with it at an example rate. Bursts of views fly from
- * the phone into the pay. One small video at a time, and nothing runs off screen.
+ * count climbs, and the pay beside it climbs with it at an example rate. New views float up the phone
+ * like reactions on a live, clear of the numbers. One small video at a time, and nothing runs off screen.
  */
 export function ViewsToMoney({ reels }: { reels: Reel[] }) {
   const reduce = useReducedMotion();
@@ -44,7 +44,8 @@ export function ViewsToMoney({ reels }: { reels: Reel[] }) {
     let lastBurst = 0;
     let lastPaint = 0;
     const tick = (now: number) => {
-      const t = Math.min(1, (now - start) / CLIMB_MS);
+      // The first frame can carry a time from just before `start`; never count below zero.
+      const t = Math.min(1, Math.max(0, (now - start) / CLIMB_MS));
       // About 20 updates a second is smooth for a counter and far cheaper than every frame.
       if (now - lastPaint > 50 || t === 1) {
         lastPaint = now;
@@ -81,11 +82,11 @@ export function ViewsToMoney({ reels }: { reels: Reel[] }) {
   const earned = (count / 1000) * RATE;
 
   return (
-    <div ref={root} className="relative mx-auto w-full max-w-[460px] select-none" aria-label="Example: a clip's views and what they pay" role="img">
+    <div ref={root} className="relative mx-auto w-full max-w-[540px] select-none" aria-label="Example: a clip's views and what they pay" role="img">
       {/* Glow behind the phone */}
       <div aria-hidden className="absolute left-[18%] top-[10%] h-[70%] w-[64%] rounded-full bg-signal/20 blur-[90px]" />
 
-      <div className="relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 sm:gap-6">
+      <div className="relative grid grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] items-center gap-5 sm:gap-8">
         {/* Phone */}
         <div className="relative aspect-[9/19] w-full max-w-[250px] justify-self-end rounded-[38px] border border-line-2 bg-ink p-[7px] shadow-[0_50px_120px_-40px_rgba(0,0,0,0.95)]">
           <div className="relative h-full w-full overflow-hidden rounded-[31px] bg-panel">
@@ -136,16 +137,16 @@ export function ViewsToMoney({ reels }: { reels: Reel[] }) {
             </div>
           </div>
 
-          {/* Bursts of views leaving the phone */}
-          <div aria-hidden className="pointer-events-none absolute right-[-6px] top-[38%]">
+          {/* New views, floating up the side of the clip */}
+          <div aria-hidden className="pointer-events-none absolute bottom-[27%] right-4">
             <AnimatePresence>
-              {bursts.map((b) => (
+              {bursts.map((b, i) => (
                 <motion.span
                   key={b.id}
-                  className="absolute right-0 whitespace-nowrap rounded-full bg-signal px-2.5 py-1 text-[0.75rem] font-semibold tabular-nums text-ink"
-                  initial={{ opacity: 0, x: 0, y: 0, scale: 0.7 }}
-                  animate={{ opacity: [0, 1, 1, 0], x: [0, 40, 90, 120], y: [0, -26, -10, 14], scale: [0.7, 1, 1, 0.8] }}
-                  transition={{ duration: 1.3, ease: "easeOut", times: [0, 0.25, 0.75, 1] }}
+                  className="absolute bottom-0 right-0 whitespace-nowrap rounded-full bg-signal px-2.5 py-1 text-[0.75rem] font-semibold tabular-nums text-ink"
+                  initial={{ opacity: 0, y: 0, scale: 0.6 }}
+                  animate={{ opacity: [0, 1, 1, 0], y: -170, x: [0, i % 2 ? -14 : -4, i % 2 ? 2 : -12, -6], scale: 1 }}
+                  transition={{ duration: 1.9, ease: "easeOut", opacity: { duration: 1.9, times: [0, 0.12, 0.6, 1] } }}
                   onAnimationComplete={() => setBursts((all) => all.filter((x) => x.id !== b.id))}
                 >
                   +{views(b.n)}
@@ -156,25 +157,13 @@ export function ViewsToMoney({ reels }: { reels: Reel[] }) {
         </div>
 
         {/* Pay */}
-        <div className="w-[min(46vw,190px)] space-y-3">
-          <div className="rounded-[22px] border border-line-2 bg-panel/90 p-4">
-            <p className="text-[0.78rem] text-mute">You earn</p>
-            <p className="display mt-1 text-[clamp(1.7rem,4.4vw,2.35rem)] leading-none tabular-nums text-signal">{dollars(earned)}</p>
-            <p className="mt-2 text-[0.75rem] leading-snug text-dim">{dollars(RATE)} per 1,000 approved views</p>
-          </div>
-          {/* Phones skip this one: the clip strip right below shows the same covers. */}
-          <div className="hidden rounded-[22px] border border-line bg-panel/70 p-4 sm:block">
-            <p className="text-[0.78rem] text-mute">Clips posted by the network</p>
-            <div className="mt-2 flex -space-x-2">
-              {reels.slice(0, 5).map((r) => (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img key={r.id} src={reelSrc(r).poster} alt="" loading="lazy" className="h-9 w-7 rounded-md border-2 border-panel object-cover" />
-              ))}
-            </div>
-          </div>
+        <div className="relative">
+          <p className="text-mute">You earn</p>
+          <p className="display mt-2 text-[clamp(2.1rem,9.4vw,2.9rem)] leading-none tabular-nums text-signal sm:text-[3.6rem]">{dollars(earned)}</p>
+          <p className="mt-3 text-[0.9rem] leading-snug text-mute">{dollars(RATE)} per 1,000 approved views</p>
         </div>
       </div>
-      <p className="mt-5 text-center text-[0.78rem] text-dim">Example numbers. Every campaign sets its own rate and budget.</p>
+      <p className="mt-6 text-center text-[0.8125rem] text-mute">Example numbers. Every campaign sets its own rate and budget.</p>
     </div>
   );
 }

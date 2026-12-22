@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { Check } from "lucide-react";
 import { Accordion } from "@/components/ui/Accordion";
+import { ArrowLink } from "@/components/ui/Open";
 import { Container } from "@/components/ui/Section";
+import { SideBand } from "@/components/layout/SideBand";
 import { PlatformIcon, platformNames, type Platform } from "@/components/brand/PlatformIcon";
 import { AuthCta, AuthCtaFallback } from "@/components/earn/ViewerChip";
 import { CampaignCard } from "@/components/earn/CampaignCard";
@@ -21,20 +24,27 @@ export const metadata: Metadata = {
   description:
     "Viralytics Earn is a clipping platform: join paid campaigns, post short clips on your own TikTok, Instagram Reels and YouTube Shorts pages, and get paid for the views. Free to join.",
   keywords: ["get paid to clip", "clipping jobs", "clipping platform", "paid clipping campaigns", "content clipping", "clipper", "make money clipping", "TikTok clipping", "YouTube Shorts clipping", "Instagram Reels clipping"],
-  alternates: { canonical: "/" },
+  alternates: { canonical: "/earn" },
 };
 
 const earnJsonLd = {
   "@context": "https://schema.org",
-  "@type": "WebSite",
+  "@type": "WebPage",
   name: "Viralytics Earn",
-  alternateName: "Viralytics",
   url: site.earnUrl,
   description: "A clipping platform where clippers join paid campaigns, post short clips on their own TikTok, Instagram Reels and YouTube Shorts pages, and get paid for the views.",
   publisher: { "@type": "Organization", name: site.name, url: site.url },
 };
 
 const PLATFORMS: Platform[] = ["instagram", "tiktok", "shorts"];
+
+const RULES = [
+  "Follow the brief: content, captions and tags.",
+  "Post where the campaign allows, while it's live.",
+  "No bought views, bots or engagement pods.",
+  "Don't change approved edits in reposting campaigns.",
+  "Respect the platforms and the people you clip for.",
+];
 
 
 function Cta({ size = "md" }: { size?: "md" | "lg" }) {
@@ -57,13 +67,19 @@ async function JoinDiscordLink() {
 
 /** Live campaigns, when there are any: three with the most budget left. Hidden when there are none. */
 async function LiveNow() {
-  const live = (await getLiveCampaigns()).slice(0, 3);
+  // The page must still open when the database can't be reached; it just leaves this section out.
+  const live = (
+    await getLiveCampaigns().catch((e) => {
+      console.error("[earn] live campaigns unavailable", e);
+      return [];
+    })
+  ).slice(0, 3);
   if (!live.length) return null;
   return (
-    <section className="border-t border-line py-20">
+    <section className="border-t border-line py-16 sm:py-24">
       <Container>
         <div className="flex flex-wrap items-end justify-between gap-4">
-          <h2 className="display text-[clamp(2rem,4.5vw,3.2rem)]">Paying right now</h2>
+          <h2 className="display text-[clamp(2.4rem,6vw,5rem)]">Paying right now.</h2>
           <p className="text-mute">Sign in to join one and get the full brief.</p>
         </div>
         <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -83,22 +99,25 @@ export default function EarnPage() {
     <>
       <JsonLd data={earnJsonLd} />
       <JsonLd data={faqJsonLd(earnFaq)} />
-      <section className="relative overflow-hidden pb-16 pt-12 sm:pt-20">
-        <div aria-hidden className="vx-banner absolute inset-0 -z-10 opacity-40 [mask-image:radial-gradient(ellipse_at_70%_30%,black_10%,transparent_70%)]" />
+      <section className="relative isolate overflow-hidden pb-14 pt-9 sm:pt-16 lg:flex lg:min-h-[calc(100svh-68px)] lg:items-center lg:pt-10">
+        <div aria-hidden className="absolute inset-0 -z-10 bg-[radial-gradient(55%_60%_at_78%_45%,rgba(255,90,31,0.17),transparent_100%)]" />
         <Container>
-          <div className="grid grid-cols-1 gap-14 lg:grid-cols-12 lg:items-center lg:gap-10">
+          <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-center">
             <div className="lg:col-span-6">
-              <h1 className="display earn-rise text-[clamp(2.8rem,7vw,5.6rem)] text-balance">Clip it. Post it. Get paid for the views.</h1>
+              <h1 className="display earn-rise text-[clamp(2.9rem,12.6vw,4.4rem)] leading-[0.9] lg:text-[clamp(3.6rem,6.5vw,6rem)]">
+                <span className="block">Clip it. Post it.</span>
+                <span className="block text-signal">Get paid for the views.</span>
+              </h1>
               <p className="earn-rise mt-6 max-w-xl text-lg leading-relaxed text-mute [animation-delay:80ms]">
-                Join a campaign, post clips on your own pages, and earn for every thousand approved views they get.
+                Post clips on your own pages. Earn for every thousand approved views.
               </p>
-              <div className="earn-rise mt-9 flex flex-col items-start gap-4 [animation-delay:160ms] sm:flex-row sm:items-center">
+              <div className="earn-rise mt-8 flex flex-col items-start gap-4 [animation-delay:160ms] sm:flex-row sm:items-center">
                 <Cta size="lg" />
                 <Suspense fallback={null}>
                   <JoinDiscordLink />
                 </Suspense>
               </div>
-              <ul className="earn-rise mt-12 flex flex-wrap gap-x-6 gap-y-3 [animation-delay:240ms]" aria-label="Platforms you can post on">
+              <ul className="earn-rise mt-9 flex flex-wrap gap-x-6 gap-y-3 [animation-delay:240ms]" aria-label="Platforms you can post on">
                 {PLATFORMS.map((p) => (
                   <li key={p} className="flex items-center gap-2.5 text-[0.9375rem] text-mute">
                     <PlatformIcon name={p} className="h-[18px] w-[18px] text-bone" />
@@ -114,14 +133,16 @@ export default function EarnPage() {
         </Container>
       </section>
 
-      <section aria-label="Clips from the network" className="pb-20 pt-4">
+      <section aria-label="Clips from the network" className="pb-16 sm:pb-20">
         <ReelStrip reels={reels} />
       </section>
 
-      <section id="how" className="scroll-mt-24 border-t border-line py-20 sm:py-24">
+      <section id="how" className="scroll-mt-16 border-t border-line py-16 sm:py-24 lg:py-32">
         <Container>
-          <h2 className="display max-w-2xl text-[clamp(2rem,4.5vw,3.2rem)] text-balance">From Discord to paid in four steps</h2>
-          <div className="mt-12">
+          <h2 className="display text-[clamp(2.4rem,6vw,5rem)] text-balance">
+            Paid in <span className="text-signal">four steps.</span>
+          </h2>
+          <div className="mt-6 sm:mt-12">
             <StepsPlayer />
           </div>
         </Container>
@@ -131,11 +152,11 @@ export default function EarnPage() {
         <LiveNow />
       </Suspense>
 
-      <section id="pay" className="scroll-mt-24 border-t border-line py-20 sm:py-24">
+      <section id="pay" className="scroll-mt-16 border-t border-line py-16 sm:py-24 lg:py-32">
         <Container>
           <div className="flex flex-wrap items-end justify-between gap-4">
-            <h2 className="display max-w-2xl text-[clamp(2rem,4.5vw,3.2rem)] text-balance">Work out what you could make</h2>
-            <p className="max-w-sm text-mute">Move the sliders. Pay is approved views times the campaign&apos;s rate.</p>
+            <h2 className="display max-w-4xl text-[clamp(2.4rem,6vw,5rem)] text-balance">What could you make?</h2>
+            <p className="max-w-sm text-lg text-mute">Move the sliders.</p>
           </div>
           <div className="mt-10">
             <PayCalculator />
@@ -143,25 +164,54 @@ export default function EarnPage() {
         </Container>
       </section>
 
-      <section id="questions" className="scroll-mt-24 border-t border-line py-20">
+      <section className="border-t border-line py-16 sm:py-24 lg:py-32">
+        <Container className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+          <div className="lg:col-span-5">
+            <h2 className="display text-[clamp(2.4rem,6vw,5rem)] text-balance">
+              Real views <span className="text-signal">only.</span>
+            </h2>
+            <ArrowLink href="/docs/for-clippers" tone="mute" className="mt-6 min-h-11">
+              Read the clipper guide
+            </ArrowLink>
+          </div>
+          <ul className="border-t border-line-2 lg:col-span-7">
+            {RULES.map((r) => (
+              <li key={r} className="group flex items-baseline gap-4 border-b border-line py-4 text-lg text-bone/90 sm:text-xl">
+                <Check aria-hidden strokeWidth={3} className="h-4 w-4 shrink-0 text-signal transition-transform duration-300 group-hover:scale-125" />
+                <span className="transition-transform duration-500 ease-[var(--ease-out-expo)] group-hover:translate-x-1">{r}</span>
+              </li>
+            ))}
+          </ul>
+        </Container>
+      </section>
+
+      <section id="questions" className="scroll-mt-16 border-t border-line py-16 sm:py-24">
         <Container className="grid grid-cols-1 gap-10 lg:grid-cols-12">
-          <h2 className="display text-[clamp(2rem,4.5vw,3.2rem)] lg:col-span-4">Questions</h2>
+          <h2 className="display text-[clamp(2.4rem,6vw,4.4rem)] lg:col-span-4">Questions</h2>
           <div className="lg:col-span-8">
             <Accordion items={earnFaq} defaultOpen={null} />
           </div>
         </Container>
       </section>
 
-      <section className="relative overflow-hidden border-t border-line py-24 sm:py-32">
-        <div aria-hidden className="absolute left-1/2 top-full h-[60vmin] w-[90vmin] -translate-x-1/2 -translate-y-1/2 rounded-full bg-signal/20 blur-[110px]" />
-        <Container className="relative flex flex-col items-center text-center">
-          <h2 className="display max-w-3xl text-[clamp(2.4rem,6vw,4.6rem)] text-balance">Your first clip can go out today.</h2>
-          <p className="mt-5 max-w-lg text-lg text-mute">Campaigns, briefs and payouts all live in your dashboard once you sign in.</p>
+      <section className="relative isolate overflow-hidden border-t border-line py-24 sm:py-40">
+        {/* The network's clips drifting by behind the last call */}
+        <div aria-hidden className="absolute inset-0 -z-10 flex -rotate-3 scale-110 flex-col justify-center gap-1">
+          <ReelStrip reels={reels} />
+          <ReelStrip reels={[...reels].reverse()} back />
+        </div>
+        <div aria-hidden className="absolute inset-0 -z-10 bg-[radial-gradient(70%_60%_at_50%_50%,rgba(8,8,8,0.95)_0%,rgba(8,8,8,0.84)_55%,rgba(8,8,8,0.62)_100%)]" />
+        <Container className="flex flex-col items-center text-center">
+          <h2 className="display max-w-4xl text-[clamp(2.9rem,8vw,7rem)] leading-[0.9] text-balance">
+            Your first clip can go out <span className="text-signal">today.</span>
+          </h2>
           <div className="mt-10">
             <Cta size="lg" />
           </div>
         </Container>
       </section>
+
+      <SideBand to="brands" title="Got videos of your own?" body="Our clippers cut and post them for you." />
     </>
   );
 }

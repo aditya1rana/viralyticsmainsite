@@ -66,8 +66,19 @@ export async function endSession() {
   jar.delete(COOKIE);
 }
 
-/** Only same-site paths are allowed as a post-login destination. */
+/**
+ * Only same-site paths are allowed as a post-login destination. The value is resolved the way the browser
+ * will resolve it and must stay on this site: checking the text alone isn't enough, because URL parsing drops
+ * tabs and new lines, so "/<tab>/evil.com" reads as a path here and as another site there.
+ */
 export function safeNext(value: unknown, fallback = "/app") {
-  const s = typeof value === "string" ? value : "";
-  return s.startsWith("/") && !s.startsWith("//") && !s.startsWith("/\\") ? s : fallback;
+  if (typeof value !== "string" || !value.startsWith("/")) return fallback;
+  const base = "https://same-site.invalid";
+  try {
+    const url = new URL(value, base);
+    if (url.origin !== base || url.pathname.startsWith("//")) return fallback;
+    return url.pathname + url.search + url.hash;
+  } catch {
+    return fallback;
+  }
 }

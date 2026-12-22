@@ -177,7 +177,10 @@ export function ReelDeck({ reels, className = "" }: { reels: Reel[]; className?:
       </div>
 
       <p className="mt-6 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-center text-sm text-mute">
-        Cross-posted by our clippers on
+        <span>
+          <span className="sm:hidden">Posted on</span>
+          <span className="max-sm:hidden">Cross-posted by our clippers on</span>
+        </span>
         <span className="inline-flex items-center gap-1.5 text-bone">
           <PlatformIcon name="instagram" className="h-3.5 w-3.5" /> Reels
         </span>

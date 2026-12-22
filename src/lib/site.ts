@@ -3,18 +3,19 @@
 
 export const site = {
   name: "Viralytics",
-  // The brand site (services, campaigns for brands, case studies) lives on its own subdomain.
-  url: "https://brands.viralytics.online",
-  // The clipper side (earn page, dashboard, admin, sign-in) is the main domain.
-  earnUrl: "https://www.viralytics.online",
-  // Each brand address has matching clipper addresses: the live domains, and the vercel.app pair
-  // used before the domain is connected. The proxy routes between the two halves of a pair; the
-  // first address on each side is where the other side sends people.
-  hostPairs: [
-    { brand: ["brands.viralytics.online"], earn: ["www.viralytics.online", "viralytics.online"] },
-  ],
+  // One address for everyone: brands and creators at "/", clippers at "/earn". The switch in the
+  // header moves between the two.
+  url: "https://www.viralytics.online",
+  earnUrl: "https://www.viralytics.online/earn",
+  // Addresses that serve this site (a visit coming from one of them isn't counted as a referral).
+  hosts: ["www.viralytics.online", "viralytics.online", "viralyticsmainsite.vercel.app"] as string[],
   // Retired addresses: every page redirects to the same path on the new address, so old links work.
-  movedHosts: { "earn.viralytics.online": "www.viralytics.online" } as Record<string, string>,
+  // `home` is where that address's front page lives now.
+  movedHosts: {
+    "brands.viralytics.online": { to: "www.viralytics.online", home: "/" },
+    "earn.viralytics.online": { to: "www.viralytics.online", home: "/earn" },
+    "viralytics-earn.vercel.app": { to: "www.viralytics.online", home: "/earn" },
+  } as Record<string, { to: string; home: string }>,
   tagline: "Your content. Everywhere.",
   description:
     "Viralytics turns long-form video into short-form clips and distributes them through a network of 1,000+ clippers across Instagram Reels, TikTok and YouTube Shorts.",
@@ -46,6 +47,13 @@ export const primaryNav: NavItem[] = [
   { label: "About", href: "/about" },
 ];
 
+/** The clipper side's own places. */
+export const clipperNav: NavItem[] = [
+  { label: "How it works", href: "/earn#how" },
+  { label: "Your pay", href: "/earn#pay" },
+  { label: "Questions", href: "/earn#questions" },
+];
+
 export const footerNav: { title: string; items: (NavItem & { external?: boolean })[] }[] = [
   {
     title: "Solutions",
@@ -66,7 +74,7 @@ export const footerNav: { title: string; items: (NavItem & { external?: boolean 
       { label: "Who we work with", href: "/solutions" },
       { label: "Portfolio", href: "/work" },
       { label: "Case studies", href: "/case-studies" },
-      { label: "For clippers", href: "/clippers" },
+      { label: "For clippers", href: "/earn" },
       { label: "Contact", href: "/contact" },
     ],
   },

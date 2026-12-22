@@ -34,8 +34,8 @@ export function PayCalculator() {
   const perMonth = perWeek * 4.33;
 
   return (
-    <div className="grid grid-cols-1 overflow-hidden rounded-[28px] border border-line bg-panel lg:grid-cols-12">
-      <div className="space-y-8 p-6 sm:p-9 lg:col-span-7">
+    <div className="grid grid-cols-1 border-t border-line-2 lg:grid-cols-12">
+      <div className="space-y-9 pb-10 pt-8 lg:col-span-6 lg:py-12 lg:pr-14">
         <div>
           <div className="flex items-baseline justify-between gap-4">
             <label htmlFor={`${id}-views`} className="text-[0.9375rem] text-mute">
@@ -81,15 +81,15 @@ export function PayCalculator() {
 
         <fieldset>
           <legend className="text-[0.9375rem] text-mute">Campaign rate per 1,000 views</legend>
-          <div className="mt-3 flex flex-wrap gap-2">
+          <div className="mt-3 grid grid-cols-5 gap-1.5 sm:flex sm:gap-2">
             {RATES.map((r) => (
               <button
                 key={r}
                 type="button"
                 aria-pressed={rate === r}
                 onClick={() => setRate(r)}
-                className={`h-10 rounded-full px-4 text-[0.9375rem] tabular-nums transition-colors ${
-                  rate === r ? "bg-bone text-ink" : "border border-line-2 text-mute hover:border-bone/40 hover:text-bone"
+                className={`h-11 rounded-full text-[0.9375rem] sm:px-4 tabular-nums transition-[background-color,color,scale] duration-300 active:scale-95 ${
+                  rate === r ? "bg-bone text-ink" : "bg-bone/[0.07] text-mute hover:bg-bone/15 hover:text-bone"
                 }`}
               >
                 ${r.toFixed(2)}
@@ -99,29 +99,24 @@ export function PayCalculator() {
         </fieldset>
       </div>
 
-      <div className="relative flex flex-col justify-between gap-8 border-t border-line bg-ink/40 p-6 sm:p-9 lg:col-span-5 lg:border-l lg:border-t-0">
-        <div aria-hidden className="absolute -right-24 -top-24 h-64 w-64 rounded-full bg-signal/15 blur-[80px]" />
-        <div className="relative" aria-live="polite">
-          <p className="text-[0.9375rem] text-mute">A month at this pace</p>
-          <Rolling value={perMonth} className="display mt-2 block text-[clamp(2.8rem,6vw,4.2rem)] leading-none text-signal" />
-          <dl className="mt-8 grid grid-cols-2 gap-4">
-            <div className="rounded-2xl border border-line p-4">
-              <dt className="text-[0.8125rem] text-mute">Per clip</dt>
-              <dd className="mt-1 text-[1.25rem] text-bone">
-                <Rolling value={perClip} />
-              </dd>
-            </div>
-            <div className="rounded-2xl border border-line p-4">
-              <dt className="text-[0.8125rem] text-mute">Per week</dt>
-              <dd className="mt-1 text-[1.25rem] text-bone">
-                <Rolling value={perWeek} />
-              </dd>
-            </div>
-          </dl>
-        </div>
-        <p className="relative text-[0.8125rem] leading-relaxed text-dim">
-          An example, not a promise. Only views on approved clips count, and a campaign stops paying when its budget runs out.
-        </p>
+      <div className="flex flex-col justify-center border-t border-line-2 py-9 lg:col-span-6 lg:border-l lg:border-t-0 lg:py-12 lg:pl-14" aria-live="polite">
+        <p className="text-lg text-mute">A month at this pace</p>
+        <Rolling value={perMonth} className="display mt-3 block text-[clamp(3.6rem,17vw,7.4rem)] leading-[0.85] text-signal lg:text-[clamp(4.4rem,8.4vw,7.4rem)]" />
+        <dl className="mt-9 flex gap-10">
+          <div>
+            <dt className="text-mute">Per clip</dt>
+            <dd className="display mt-1.5 text-[1.7rem] text-bone">
+              <Rolling value={perClip} />
+            </dd>
+          </div>
+          <div className="border-l border-line-2 pl-10">
+            <dt className="text-mute">Per week</dt>
+            <dd className="display mt-1.5 text-[1.7rem] text-bone">
+              <Rolling value={perWeek} />
+            </dd>
+          </div>
+        </dl>
+        <p className="mt-8 max-w-sm text-[0.9rem] text-mute">Only an estimate. Real pay depends on approved views, the campaign&apos;s rate and its budget.</p>
       </div>
     </div>
   );

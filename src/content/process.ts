@@ -1,26 +1,26 @@
 export const processSteps = [
   {
     title: "Discovery",
-    body: "We get to know your brand, objectives, audience and content, and the requirements the campaign has to meet.",
+    body: "We learn your brand, your audience and what the campaign has to hit.",
   },
   {
     title: "Campaign planning",
-    body: "We agree the campaign structure, platforms, content strategy, distribution requirements and guidelines.",
+    body: "We agree the structure, the platforms and the guidelines.",
   },
   {
     title: "Content creation",
-    body: "Editors and clippers turn your source material into short-form videos, depending on the campaign model.",
+    body: "Editors and clippers turn your footage into short clips.",
   },
   {
     title: "Distribution",
-    body: "Our network of 1,000+ clippers publishes the content across the relevant social platforms.",
+    body: "Our network of 1,000+ clippers posts them on their own pages.",
   },
   {
     title: "Performance tracking",
-    body: "We monitor the campaign against the metrics and reporting requirements agreed up front.",
+    body: "Every clip is tracked against the numbers we agreed.",
   },
   {
     title: "Optimization",
-    body: "We review what performed, and find ways to improve the content, the distribution and the results.",
+    body: "We do more of what works and change what doesn't.",
   },
 ];

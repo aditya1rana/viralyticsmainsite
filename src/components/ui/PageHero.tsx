@@ -31,7 +31,7 @@ export function PageHero({
           <nav aria-label="Breadcrumb" className="mb-6 sm:mb-8">
             <ol className="label flex flex-wrap items-center gap-2 text-dim">
               <li>
-                <Link href="/" className="hover:text-bone">
+                <Link href="/" className="-my-3 inline-flex min-h-11 items-center pr-1 transition-colors hover:text-bone">
                   Home
                 </Link>
               </li>
@@ -43,7 +43,7 @@ export function PageHero({
                       {c.label}
                     </span>
                   ) : (
-                    <Link href={c.href} className="hover:text-bone">
+                    <Link href={c.href} className="-my-3 inline-flex min-h-11 items-center px-1 transition-colors hover:text-bone">
                       {c.label}
                     </Link>
                   )}

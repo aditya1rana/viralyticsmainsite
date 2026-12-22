@@ -48,12 +48,12 @@ export function DocPage({
               {toc.length > 0 && (
                 <nav aria-label="On this page">
                   <p className="label text-dim">On this page</p>
-                  <ol className="mt-4 space-y-2.5 border-l border-line">
+                  <ol className="mt-4 border-l border-line">
                     {toc.map((t) => (
                       <li key={t.id}>
                         <a
                           href={`#${t.id}`}
-                          className="-ml-px block border-l border-transparent pl-4 text-[0.92rem] text-mute transition-colors hover:border-signal hover:text-bone"
+                          className="-ml-px flex min-h-11 items-center border-l border-transparent pl-4 text-[0.95rem] lg:min-h-8 lg:text-[0.92rem] text-mute transition-colors hover:border-signal hover:text-bone"
                         >
                           {t.label}
                         </a>
@@ -65,11 +65,11 @@ export function DocPage({
               {related && related.length > 0 && (
                 <div className="mt-10">
                   <p className="label text-dim">Related</p>
-                  <ul className="mt-4 space-y-2.5">
+                  <ul className="mt-2">
                     {related.map((r) => (
                       <li key={r.href}>
-                        <Link href={r.href} className="link-u text-[0.92rem] text-mute hover:text-bone">
-                          {r.label}
+                        <Link href={r.href} className="group inline-flex min-h-11 items-center text-[0.95rem] text-mute transition-colors hover:text-bone lg:min-h-8 lg:text-[0.92rem]">
+                          <span className="link-u">{r.label}</span>
                         </Link>
                       </li>
                     ))}

@@ -25,6 +25,7 @@ export function Button({
   size = "md",
   arrow = true,
   className = "",
+  transitionTypes,
 }: {
   href: string;
   children: ReactNode;
@@ -32,6 +33,8 @@ export function Button({
   size?: keyof typeof sizes;
   arrow?: boolean;
   className?: string;
+  /** For links to the other side of the site: SIDES[side].swipe plays the page swipe. */
+  transitionTypes?: string[];
 }) {
   const external = /^https?:\/\//.test(href) || href.startsWith("mailto:");
   const cls = `${base} ${variants[variant]} ${sizes[size]} ${className}`;
@@ -59,7 +62,7 @@ export function Button({
     );
   }
   return (
-    <Link href={href} className={cls} data-magnetic>
+    <Link href={href} className={cls} data-magnetic transitionTypes={transitionTypes}>
       {inner}
     </Link>
   );

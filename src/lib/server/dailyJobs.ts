@@ -11,7 +11,7 @@ import { compact, money, whole } from "@/lib/format";
 // Jobs Vercel runs once a day (vercel.json crons; the free plan allows daily). Each one is cheap: a
 // few counts and at most one Discord message, so the daily run stays well inside the free tier.
 
-const admin = (path: string) => `${site.earnUrl}${path}`;
+const admin = (path: string) => `${site.url}${path}`;
 const DAY = 86_400_000;
 /** Clips older than this and still pending get a reminder. */
 const PENDING_REMIND_HOURS = 48;

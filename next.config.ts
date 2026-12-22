@@ -33,7 +33,7 @@ const securityHeaders = [
   { key: "X-Frame-Options", value: "DENY" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
 ];
 
@@ -76,6 +76,8 @@ const nextConfig: NextConfig = {
       { source: "/book-a-campaign/:path*", destination: "/contact", permanent: true },
       { source: "/media-kit.html", destination: "/services", permanent: true },
       { source: "/index.html", destination: "/", permanent: true },
+      // The brand site's page for clippers is now the clipper side itself.
+      { source: "/clippers", destination: "/earn", permanent: true },
       // Admin "Clippers" became "Users" (everyone, not only people with clips).
       { source: "/admin/clippers", destination: "/admin/users", permanent: true },
       { source: "/admin/clippers/:id", destination: "/admin/users/:id", permanent: true },

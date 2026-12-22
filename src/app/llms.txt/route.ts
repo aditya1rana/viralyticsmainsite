@@ -1,12 +1,12 @@
 import { campaigns } from "@/content/campaigns";
-import { homeFaq } from "@/content/faq";
+import { earnFaq, homeFaq } from "@/content/faq";
 import { docs } from "@/content/docs";
 import { platforms } from "@/content/platforms";
 import { services } from "@/content/services";
 import { solutions } from "@/content/solutions";
 import { site } from "@/lib/site";
 
-// llms.txt (llmstxt.org): a plain summary of the brand site for AI assistants and answer engines,
+// llms.txt (llmstxt.org): a plain summary of the site for AI assistants and answer engines, both sides,
 // built from the same content the pages show.
 export function GET() {
   const u = (path: string) => `${site.url}${path}`;
@@ -31,6 +31,14 @@ export function GET() {
     "",
     "## Questions",
     ...homeFaq.flatMap((f) => [`### ${f.q}`, f.a, ""]),
+    "## For clippers: Viralytics Earn",
+    `Clippers join paid campaigns at ${site.earnUrl}, post short clips on their own TikTok, Instagram Reels and YouTube Shorts pages, and get paid for the views. Each campaign has a brief, a rate (usually per 1,000 views) and a shared budget. Joining is free.`,
+    "1. Sign in with Discord (joining the Viralytics Discord) or with Google.",
+    "2. Connect and verify your TikTok, Instagram or YouTube accounts.",
+    "3. Join a live campaign and read its brief.",
+    "4. Post clips on your own pages and submit the links. Approved views are paid at the campaign's rate.",
+    "",
+    ...earnFaq.flatMap((f) => [`### ${f.q}`, f.a, ""]),
     "## Docs",
     ...docs.map((d) => `- [${d.title}](${u(`/docs/${d.slug}`)}): ${d.description}`),
     "",

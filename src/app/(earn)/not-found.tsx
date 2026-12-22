@@ -5,7 +5,7 @@ import { NotFoundContent } from "@/components/NotFoundContent";
 export default function EarnNotFound() {
   return (
     <NotFoundContent
-      primary={{ href: "/", label: "See live campaigns" }}
+      primary={{ href: "/earn", label: "See live campaigns" }}
       secondary={{ href: site.discordUrl, label: "Ask in the Discord", external: true }}
     />
   );

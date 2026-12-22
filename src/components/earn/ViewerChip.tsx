@@ -9,9 +9,9 @@ const SIZES = { md: "h-11 px-4.5 text-[0.9375rem]", lg: "h-13 px-6 text-base" } 
 const BUTTON = "inline-flex items-center justify-center gap-2.5 whitespace-nowrap rounded-full font-medium transition-[background,transform] duration-300 active:scale-[0.98]";
 
 /** Opens the sign-in page, where clippers pick Discord or Google. */
-export function SignInButton({ next = "/app", label = "Sign in", size = "md" }: { next?: string; label?: string; size?: keyof typeof SIZES }) {
+export function SignInButton({ next = "/app", label = "Sign in", size = "md", className = "" }: { next?: string; label?: string; size?: keyof typeof SIZES; className?: string }) {
   return (
-    <Link href={`/login?next=${encodeURIComponent(next)}`} className={`${BUTTON} bg-bone text-ink hover:bg-white ${SIZES[size]}`}>
+    <Link href={`/login?next=${encodeURIComponent(next)}`} data-magnetic className={`${BUTTON} bg-signal text-ink hover:bg-ember ${SIZES[size]} ${className}`}>
       {label}
     </Link>
   );
@@ -68,11 +68,13 @@ export function AuthCtaFallback({ size = "md" }: { size?: keyof typeof SIZES }) 
 /** Header slot: the signed-in clipper's avatar and a dashboard link, or the sign-in button. */
 export async function ViewerChip() {
   const viewer = await getViewer();
-  if (!viewer) return <SignInButton label="Sign in" />;
+  // On the narrowest phones the switch needs the room; signing in is the hero's button and in the menu.
+  if (!viewer) return <SignInButton label="Sign in" className="max-[379px]:hidden" />;
   return (
     <Link
       href="/app"
-      className="inline-flex h-11 items-center gap-2.5 rounded-full border border-line-2 pl-1.5 pr-4 text-[0.9375rem] text-bone transition-colors hover:border-bone/40"
+      aria-label="Go to dashboard"
+      className="inline-flex h-11 shrink-0 items-center gap-2.5 rounded-full p-1.5 text-[0.9375rem] text-bone transition-colors hover:bg-bone/15 sm:bg-bone/[0.08] sm:pr-4"
     >
       <Avatar src={viewer.avatarUrl} name={viewer.name} size={32} />
       <span className="hidden whitespace-nowrap sm:inline">Go to dashboard</span>
@@ -81,5 +83,5 @@ export async function ViewerChip() {
 }
 
 export function ViewerChipFallback() {
-  return <span className="inline-block h-11 w-28 rounded-full border border-line" aria-hidden />;
+  return <span className="inline-block h-11 w-[5.4rem] rounded-full bg-bone/[0.08] max-[379px]:hidden" aria-hidden />;
 }

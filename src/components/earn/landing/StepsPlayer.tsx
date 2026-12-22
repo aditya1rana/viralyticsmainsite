@@ -4,15 +4,16 @@ import { AnimatePresence, motion, useInView, useReducedMotion } from "motion/rea
 import { useEffect, useRef, useState } from "react";
 import { BadgeCheck, Check, Link2, MousePointer2 } from "lucide-react";
 import { PlatformIcon } from "@/components/brand/PlatformIcon";
+import { reelSrc, reels } from "@/content/reels";
 
 const STEP_MS = 4600;
 const ease = [0.16, 1, 0.3, 1] as const;
 
 const STEPS = [
-  { t: "Sign in with Discord", d: "Your Viralytics account is your Discord account. Not in the server yet? Join it first." },
-  { t: "Connect your pages", d: "Type your handle, put the short code we give you in your bio, and we confirm the page is yours." },
-  { t: "Post clips from a campaign", d: "Pick a live campaign, read the brief, and post your clips on your connected pages." },
-  { t: "Submit the link, get paid", d: "Paste each video link. Approved views are tracked and paid at the campaign's rate." },
+  { t: "Sign in", d: "With Discord or Google. It's free." },
+  { t: "Connect your pages", d: "Put our short code in your bio. We check the page is yours." },
+  { t: "Post clips from a campaign", d: "Pick one, read the brief, post on your own pages." },
+  { t: "Submit the link, get paid", d: "Paste the link. Approved views are paid at the campaign's rate." },
 ];
 
 /**
@@ -34,8 +35,8 @@ export function StepsPlayer() {
   }, [auto, step]);
 
   return (
-    <div ref={root} className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-center lg:gap-14">
-      <ol className="space-y-2 lg:col-span-5">
+    <div ref={root} className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-center lg:gap-14">
+      <ol className="border-t border-line lg:col-span-5">
         {STEPS.map((s, i) => {
           const on = i === step;
           return (
@@ -47,12 +48,12 @@ export function StepsPlayer() {
                   setHeld(true);
                 }}
                 aria-current={on ? "step" : undefined}
-                className={`relative w-full overflow-hidden rounded-[20px] px-5 py-4 text-left transition-colors duration-300 ${on ? "bg-panel-2" : "hover:bg-panel"}`}
+                className="group relative w-full border-b border-line py-4 text-left sm:py-5"
               >
                 <div className="flex items-baseline gap-4">
-                  <span className={`display text-[1.4rem] tabular-nums transition-colors ${on ? "text-signal" : "text-dim"}`}>{i + 1}</span>
+                  <span className={`display w-6 text-[1.4rem] tabular-nums transition-colors ${on ? "text-signal" : "text-dim group-hover:text-mute"}`}>{i + 1}</span>
                   <div>
-                    <h3 className={`text-[1.0625rem] font-medium transition-colors ${on ? "text-bone" : "text-mute"}`}>{s.t}</h3>
+                    <h3 className={`wide text-[1.25rem] font-semibold transition-[color,translate] duration-300 sm:text-[1.5rem] ${on ? "text-bone" : "text-mute group-hover:translate-x-1 group-hover:text-bone"}`}>{s.t}</h3>
                     <AnimatePresence initial={false}>
                       {on && (
                         <motion.p
@@ -60,7 +61,7 @@ export function StepsPlayer() {
                           animate={{ height: "auto", opacity: 1 }}
                           exit={{ height: 0, opacity: 0 }}
                           transition={{ duration: 0.35, ease }}
-                          className="overflow-hidden text-[0.9375rem] leading-relaxed text-mute"
+                          className="overflow-hidden leading-relaxed text-mute"
                         >
                           <span className="block pt-1.5">{s.d}</span>
                         </motion.p>
@@ -73,7 +74,7 @@ export function StepsPlayer() {
                   <motion.span
                     key={`bar-${step}`}
                     aria-hidden
-                    className="absolute inset-x-0 bottom-0 h-[2px] origin-left bg-signal"
+                    className="absolute inset-x-0 -bottom-px h-[2px] origin-left bg-signal"
                     initial={{ scaleX: 0 }}
                     animate={{ scaleX: 1 }}
                     transition={{ duration: STEP_MS / 1000, ease: "linear" }}
@@ -85,8 +86,9 @@ export function StepsPlayer() {
         })}
       </ol>
 
-      <div className="relative aspect-[4/5] overflow-hidden rounded-[28px] border border-line bg-panel sm:aspect-[5/4] lg:col-span-7">
-        <div aria-hidden className="vx-banner absolute inset-0 opacity-70" />
+      {/* Above the list on a phone, so tapping a step shows its scene without scrolling. */}
+      <div className="relative -mx-4 h-[340px] sm:mx-0 sm:h-[440px] max-lg:order-first lg:col-span-7">
+        <div aria-hidden className="absolute inset-0 bg-[radial-gradient(50%_55%_at_50%_50%,rgba(255,90,31,0.2),transparent_100%)]" />
         <AnimatePresence mode="wait">
           <motion.div
             key={step}
@@ -197,22 +199,23 @@ function VerifyScene() {
 /** One clip goes out to the three platforms. */
 function PostScene() {
   const targets = [
-    { name: "instagram", label: "Reels", x: -100, r: -10 },
+    { name: "instagram", label: "Reels", x: -112, r: -8 },
     { name: "tiktok", label: "TikTok", x: 0, r: 0 },
-    { name: "shorts", label: "Shorts", x: 100, r: 10 },
+    { name: "shorts", label: "Shorts", x: 112, r: 8 },
   ] as const;
   return (
     <div className="relative flex h-full w-full max-w-[420px] flex-col items-center justify-center">
-      <div className="relative h-[190px] w-full">
+      <div className="relative h-[224px] w-full">
         {targets.map((t, i) => (
           <motion.div
             key={t.name}
-            className="absolute left-1/2 top-0 -ml-[48px] h-[170px] w-[96px] overflow-hidden rounded-[18px] border border-line-2 bg-panel-2"
+            className="absolute left-1/2 top-0 -ml-[60px] h-[213px] w-[120px] overflow-hidden rounded-[14px] bg-panel-2"
             initial={{ x: 0, rotate: 0, y: 10, opacity: 0.6 }}
             animate={{ x: t.x, rotate: t.r, y: 0, opacity: 1 }}
             transition={{ delay: 0.25 + i * 0.12, duration: 0.8, ease }}
           >
-            <div className="vx-banner absolute inset-0" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={reelSrc(reels[3]).poster} alt="" className="absolute inset-0 h-full w-full object-cover" />
             <div className="absolute inset-x-0 bottom-0 flex items-center gap-1.5 bg-gradient-to-t from-ink/90 to-transparent p-2.5 pt-8 text-[0.78rem] text-bone">
               <PlatformIcon name={t.name} className="h-3.5 w-3.5" /> {t.label}
             </div>
@@ -227,7 +230,7 @@ function PostScene() {
           </motion.div>
         ))}
       </div>
-      <p className="mt-6 text-center text-[0.9rem] text-mute">Same clip, your own pages, three platforms.</p>
+      <p className="mt-5 text-center text-[0.95rem] text-mute">Same clip, your pages, three platforms.</p>
     </div>
   );
 }

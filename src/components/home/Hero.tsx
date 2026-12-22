@@ -63,42 +63,47 @@ export function Hero() {
       <div aria-hidden className="absolute inset-x-0 bottom-0 -z-10 h-48 bg-gradient-to-b from-transparent to-ink" />
       <div aria-hidden className="absolute inset-x-0 top-0 -z-10 h-44 bg-gradient-to-b from-ink via-ink/80 to-transparent" />
 
-      <div className="mx-auto grid w-full max-w-[1320px] flex-1 items-center gap-14 px-4 py-14 sm:px-6 lg:grid-cols-12 lg:gap-10 lg:px-10 lg:py-10">
-        <div className="lg:col-span-7">
+      <div className="mx-auto grid w-full max-w-[1320px] flex-1 items-center gap-x-10 gap-y-10 px-4 pb-14 pt-8 sm:px-6 sm:pt-14 lg:grid-cols-12 lg:grid-rows-[auto_auto] lg:gap-y-12 lg:px-10 lg:py-10">
+        <div className="lg:col-span-7 lg:self-end">
           <Reveal y={10} load>
             <p className="eyebrow flex items-center gap-3 text-mute">
               <span aria-hidden className="h-[2px] w-5 bg-signal" />
-              Short-form clipping &amp; creator-powered distribution
+              <span>
+                Short-form clipping &amp; <span className="hidden sm:inline">creator-powered </span>distribution
+              </span>
             </p>
           </Reveal>
 
-          <h1 className="display mt-7 text-[clamp(3rem,6.2vw,5.4rem)] leading-[0.9]">
+          <h1 className="display mt-5 text-[clamp(2.9rem,6.2vw,5.4rem)] leading-[0.9] sm:mt-7">
             <StaggerWords text="Your content." className="block" load />
             <StaggerWords text="Everywhere." className="block text-signal" delay={0.18} load />
           </h1>
 
-          <Reveal delay={0.45} className="mt-8 max-w-xl" load>
+          <Reveal delay={0.45} className="mt-6 max-w-xl sm:mt-8" load>
             <p className="text-pretty text-[1.075rem] leading-relaxed text-mute sm:text-xl">
-              We cut your videos into short clips and get them posted on hundreds of creator pages across Instagram,
-              TikTok and YouTube.
+              We cut your videos into short clips and post them on hundreds of creator pages.
             </p>
           </Reveal>
 
-          <Reveal delay={0.55} className="mt-10 flex flex-col gap-3 sm:flex-row" load>
+          <Reveal delay={0.55} className="mt-7 flex flex-col gap-3 sm:mt-10 sm:flex-row" load>
             <Button href={site.bookingUrl} size="lg" className="w-full sm:w-auto">
               Book a strategy call
             </Button>
-            <Button href="/contact" variant="ghost" size="lg" arrow={false} className="w-full sm:w-auto">
+            <Button href="/contact" variant="ghost" size="lg" arrow={false} className="max-sm:hidden!">
               Send an inquiry
             </Button>
           </Reveal>
-          <Reveal delay={0.6} className="mt-5" load>
-            <ArrowLink href="/services" tone="mute" className="text-[0.95rem] font-normal">
-              or explore our services
+          <Reveal delay={0.6} className="mt-2 flex justify-between sm:mt-5" load>
+            <ArrowLink href="/services" tone="mute" className="min-h-11 text-[0.95rem] font-normal">
+              Explore our services
+            </ArrowLink>
+            <ArrowLink href="/contact" tone="mute" className="min-h-11 text-[0.95rem] font-normal sm:hidden">
+              Send an inquiry
             </ArrowLink>
           </Reveal>
+        </div>
 
-          <Reveal delay={0.7} y={0} className="mt-12" load>
+        <Reveal delay={0.7} y={0} className="max-lg:order-last lg:col-span-7 lg:self-start" load>
             <dl className="grid max-w-2xl grid-cols-2 gap-y-5 border-t border-line pt-5 sm:grid-cols-4">
               {[
                 { k: "Clippers", v: <LiveClipperCount />, live: true },
@@ -118,10 +123,9 @@ export function Hero() {
                 </div>
               ))}
             </dl>
-          </Reveal>
-        </div>
+        </Reveal>
 
-        <Reveal delay={0.35} y={40} className="lg:col-span-5" load>
+        <Reveal delay={0.35} y={40} className="lg:col-span-5 lg:col-start-8 lg:row-span-2 lg:row-start-1 lg:self-center" load>
           <Parallax>
             <ReelDeck reels={reels} />
           </Parallax>

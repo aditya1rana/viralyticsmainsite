@@ -39,6 +39,8 @@ export const homeFaq: Faq[] = [
 export const earnFaq: Faq[] = [
   { q: "Who can join?", a: "Anyone in the Viralytics Discord. Some campaigns ask for connected accounts, a minimum follower count or a certain niche; the brief says so up front." },
   { q: "How is my pay worked out?", a: "Each campaign sets a rate, usually per 1,000 views. Approved views on your clips are multiplied by that rate. Budgets are shared, so when a campaign's budget runs out it stops paying for new views. Views only count while a campaign is live: once it's paused or ended, views your clips get after that aren't paid." },
+  { q: "Do I need a big following?", a: "Not for every campaign. Some are open to everyone; others ask for a minimum follower count or certain platforms. Each brief says so." },
+  { q: "What's the difference between reposting and creative campaigns?", a: "In a reposting campaign you post approved edits exactly as supplied. In a creative campaign you get source footage and make your own edits within the guidelines." },
   { q: "Why do I need a code in my bio?", a: "It proves the page is yours, so nobody can submit your videos. Once your account shows as verified you can take the code out of your bio." },
   { q: "My Instagram account can't be found.", a: "Instagram only lets us read Creator and Business accounts. Switching is free: Settings, Account type and tools, Switch to professional account." },
   { q: "When do I get paid?", a: "Payouts are sent by the Viralytics team after a campaign's review window. You can follow every payout in your dashboard." },

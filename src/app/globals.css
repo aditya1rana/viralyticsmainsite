@@ -11,7 +11,7 @@
   --line-2: rgba(243, 239, 232, 0.15);
   --bone: #f3efe8;
   --mute: #a19a90;
-  --dim: #6a645c;
+  --dim: #8a837a;
   --signal: #ff5a1f;
   --ember: #ff8a3d;
   --flare: #ffc46b;
@@ -54,7 +54,7 @@
   --line: rgba(243, 239, 232, 0.07);
   --line-2: rgba(243, 239, 232, 0.13);
   --mute: #a39d94;
-  --dim: #716b63;
+  --dim: #8a837a;
   --go: #6fd39b;
   --flare: #f0bb5f;
   background: var(--ink);
@@ -111,7 +111,6 @@ body {
 :focus-visible {
   outline: 2px solid var(--signal);
   outline-offset: 3px;
-  border-radius: 4px;
 }
 
 /* Expanded display cut of Archivo — the brand voice. */
@@ -179,6 +178,49 @@ body {
 }
 @media (prefers-reduced-motion: reduce) {
   .fade-rise, .word-rise { animation: none; }
+}
+
+/* ───────────────────────── Changing sides (components/layout/SidePage.tsx) ───────────────────────── */
+/* The header's switch moves between "Brands & creators" and "Clippers". The new page slides over the old
+   one behind an orange edge, while the old one sinks back; the header stays put on top. Only transforms
+   and opacity move, on pictures the browser has already taken, so it is as smooth on a phone. */
+.side-thumb { transition: scale 0.3s var(--ease-out-expo); }
+.side-switch:active .side-thumb { scale: 0.95; }
+@media (hover: hover) {
+  /* The thumb leans towards the side you point at. */
+  .side-switch a { transition: color 0.3s, translate 0.3s var(--ease-out-expo); }
+  .side-switch:has(a:last-child:not([aria-current]):hover) .side-thumb { translate: 3px 0; }
+  .side-switch:has(a:first-child:not([aria-current]):hover) .side-thumb { translate: -3px 0; }
+  .side-thumb { transition: scale 0.3s var(--ease-out-expo), translate 0.3s var(--ease-out-expo); }
+}
+::view-transition {
+  pointer-events: none;
+  background: var(--ink);
+}
+::view-transition-group(site-header) {
+  animation: none;
+  z-index: 100;
+}
+::view-transition-old(site-header) { display: none; }
+::view-transition-new(site-header) { animation: none; }
+::view-transition-old(.side-out-left),
+::view-transition-old(.side-out-right) { animation: side-sink 0.62s cubic-bezier(0.76, 0, 0.18, 1) both; }
+::view-transition-old(.side-out-left) { --to: -24%; }
+::view-transition-old(.side-out-right) { --to: 24%; }
+::view-transition-new(.side-in-left),
+::view-transition-new(.side-in-right) { animation: side-cover 0.62s cubic-bezier(0.76, 0, 0.18, 1) both; }
+::view-transition-new(.side-in-right) { --from: 100%; box-shadow: -10px 0 0 var(--signal), -90px 0 90px rgba(8, 8, 8, 0.7); }
+::view-transition-new(.side-in-left) { --from: -100%; box-shadow: 10px 0 0 var(--signal), 90px 0 90px rgba(8, 8, 8, 0.7); }
+@keyframes side-sink {
+  to { transform: translateX(var(--to)); opacity: 0.25; }
+}
+@keyframes side-cover {
+  from { transform: translateX(var(--from)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) { animation: none !important; }
 }
 
 /* ───────────────────────── Pointer feedback (components/ui/Pointer.tsx) ───────────────────────── */
@@ -453,12 +495,16 @@ body {
   12% { background: var(--signal); transform: scale(1.35); box-shadow: 0 0 14px rgba(255, 90, 31, 0.7); }
   40% { background: rgba(255, 90, 31, 0.35); transform: scale(1); box-shadow: none; }
 }
+/* Raw footage: the four frames of one clip in the shared frame sheet, one after another. */
+.footage { background-position: 0% 60%; animation: footage 2.8s steps(4) infinite; }
+@keyframes footage { to { background-position: 133.333% 60%; } }
+
 /* SVG paths drawing outward. */
 .path-draw { stroke-dasharray: 6 8; animation: path-draw 1.4s linear infinite; }
 @keyframes path-draw { to { stroke-dashoffset: -28; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .flow-x::after, .flow-y::after, .seg-pulse, .clip-rise, .node-ping, .path-draw { animation: none; }
+  .flow-x::after, .flow-y::after, .seg-pulse, .clip-rise, .node-ping, .path-draw, .footage { animation: none; }
   .clip-rise { opacity: 1; }
 }
 

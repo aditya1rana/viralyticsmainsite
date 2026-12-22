@@ -7,6 +7,25 @@ import { visitJourneys, visitorIdFor } from "./visits";
 
 const text = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 
+const WINDOW = 15 * 60_000;
+/** Messages accepted in one window from one sender, and from everyone together. */
+const PER_SENDER = 4;
+const OVERALL = 60;
+
+/** True when this sender, or the form as a whole, has sent enough lately. Lets messages through if it can't tell. */
+export async function tooManyInquiries(headers: Headers) {
+  const createdAt = { gte: new Date(Date.now() - WINDOW) };
+  try {
+    const [mine, all] = await Promise.all([
+      db.inquiry.count({ where: { visitorId: visitorIdFor(headers), createdAt } }),
+      db.inquiry.count({ where: { createdAt } }),
+    ]);
+    return mine >= PER_SENDER || all >= OVERALL;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Saves a contact-form message and lets the admins know on Discord, with the sender's browser and visitor
  * codes so the admin can see the visits that led to it. Returns false when it couldn't be saved

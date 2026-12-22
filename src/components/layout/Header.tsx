@@ -3,23 +3,54 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { Menu, X } from "lucide-react";
+import { ArrowRight, Menu, X } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
-import { Logo } from "@/components/brand/Logo";
+import { LogoMark } from "@/components/brand/Logo";
 import { Button } from "@/components/ui/Button";
-import { primaryNav, site } from "@/lib/site";
+import { clipperNav, primaryNav, site, type NavItem } from "@/lib/site";
+import { SIDES, type Side } from "./sides";
+import { SideSwitch } from "./SideSwitch";
 
-export function Header({ discord }: { discord: ReactNode }) {
+const EASE = [0.16, 1, 0.3, 1] as const;
+
+const MENU: Record<Side, NavItem[]> = {
+  brands: [...primaryNav, { label: "Docs", href: "/docs" }, { label: "Contact", href: "/contact" }],
+  clippers: [...clipperNav, { label: "Clipper guide", href: "/docs/for-clippers" }],
+};
+
+/** The brand side's pages, with a pill that slides to the one you're on. */
+function BrandNav() {
   const pathname = usePathname();
+  return primaryNav.map((item) => {
+    const on = pathname === item.href || pathname.startsWith(item.href + "/");
+    return (
+      <Link
+        key={item.href}
+        href={item.href}
+        aria-current={on ? "page" : undefined}
+        className={`relative flex h-11 items-center rounded-full px-3 text-[0.9rem] transition-colors ${on ? "text-bone" : "text-mute hover:text-bone"}`}
+      >
+        {on ? (
+          <motion.span
+            layoutId="nav-pill"
+            className="absolute inset-x-0 inset-y-1 rounded-full bg-bone/[0.07]"
+            transition={{ type: "spring", stiffness: 380, damping: 32 }}
+          />
+        ) : null}
+        <span className={`relative ${on ? "" : "link-u"}`}>{item.label}</span>
+      </Link>
+    );
+  });
+}
+
+/**
+ * One header for the whole site. The logo and the switch stay exactly where they are on both sides;
+ * the rest changes with the side. `viewer` is the clipper side's sign-in slot.
+ */
+export function Header({ side, viewer }: { side: Side; viewer?: ReactNode }) {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
-  const [lastPath, setLastPath] = useState(pathname);
-
-  // Close the mobile menu whenever the route changes (routes stay mounted under Activity).
-  if (pathname !== lastPath) {
-    setLastPath(pathname);
-    setOpen(false);
-  }
+  const brands = side === "brands";
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12);
@@ -28,17 +59,25 @@ export function Header({ discord }: { discord: ReactNode }) {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  // While the menu is open the page behind it neither scrolls nor takes focus. Links close it; so do
+  // Escape and the browser's back button.
   useEffect(() => {
-    document.documentElement.style.overflow = open ? "hidden" : "";
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    if (!open) return;
+    const root = document.documentElement;
+    const behind = document.querySelectorAll("#main, footer");
+    const close = () => setOpen(false);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
+    root.style.overflow = "hidden";
+    behind.forEach((el) => el.setAttribute("inert", ""));
     window.addEventListener("keydown", onKey);
+    window.addEventListener("popstate", close);
     return () => {
-      document.documentElement.style.overflow = "";
+      root.style.overflow = "";
+      behind.forEach((el) => el.removeAttribute("inert"));
       window.removeEventListener("keydown", onKey);
+      window.removeEventListener("popstate", close);
     };
   }, [open]);
-
-  const isActive = (href: string) => pathname === href || pathname.startsWith(href + "/");
 
   return (
     <>
@@ -49,55 +88,58 @@ export function Header({ discord }: { discord: ReactNode }) {
         Skip to content
       </a>
       <header
-        className={`fixed inset-x-0 top-0 z-50 transition-[background,border-color,backdrop-filter] duration-500 ${
-          scrolled || open ? "border-b border-line bg-ink/75 backdrop-blur-xl" : "border-b border-transparent"
+        style={{ viewTransitionName: "site-header" }}
+        className={`fixed inset-x-0 top-0 z-50 border-b transition-[background-color,border-color] duration-500 ${
+          open ? "border-line bg-ink" : scrolled ? "border-line bg-ink/80 backdrop-blur-xl [.lite_&]:bg-ink/95" : "border-transparent"
         }`}
       >
-        <div className="mx-auto flex h-[68px] max-w-[1320px] items-center justify-between gap-6 px-4 sm:px-6 lg:px-10">
-          <Logo />
-
-          <nav aria-label="Primary" className="hidden items-center gap-1 lg:flex">
-            {primaryNav.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-current={isActive(item.href) ? "page" : undefined}
-                className={`relative rounded-full px-3.5 py-2 text-[0.9rem] transition-colors ${
-                  isActive(item.href) ? "text-bone" : "text-mute hover:text-bone"
-                }`}
-              >
-                {isActive(item.href) && (
-                  <motion.span
-                    layoutId="nav-pill"
-                    className="absolute inset-0 rounded-full bg-bone/[0.07]"
-                    transition={{ type: "spring", stiffness: 380, damping: 32 }}
-                  />
-                )}
-                <span className="relative">{item.label}</span>
-              </Link>
-            ))}
-          </nav>
+        <div className="mx-auto flex h-[68px] max-w-[1320px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-10">
+          <div className="flex items-center gap-3 sm:gap-5" onClick={() => setOpen(false)}>
+            <Link href={SIDES[side].href} aria-label="Viralytics home" className="group -ml-1 flex h-11 items-center gap-2.5 px-1">
+              <LogoMark className="h-[26px] w-auto transition-transform duration-500 ease-[var(--ease-out-expo)] group-hover:-translate-y-0.5" />
+              <span className="display hidden text-[1.12rem] tracking-[-0.02em] text-bone md:block">VIRALYTICS</span>
+            </Link>
+            <SideSwitch side={side} />
+          </div>
 
           <div className="flex items-center gap-2">
-            {discord}
-            <Link
-              href="/contact"
-              className="hidden h-11 items-center rounded-full border border-line-2 px-4 text-[0.9rem] text-bone transition-colors hover:border-bone/40 xl:inline-flex"
-            >
-              Send an inquiry
-            </Link>
-            <div className="hidden sm:block">
-              <Button href={site.bookingUrl}>Book a call</Button>
-            </div>
+            <nav aria-label={SIDES[side].label} className="mr-1 hidden items-center xl:flex">
+              {brands ? (
+                <BrandNav />
+              ) : (
+                clipperNav.map((n) => (
+                  <Link key={n.href} href={n.href} className="group flex h-11 items-center px-3 text-[0.9rem] text-mute transition-colors hover:text-bone">
+                    <span className="link-u">{n.label}</span>
+                  </Link>
+                ))
+              )}
+            </nav>
+            {brands ? (
+              <div className="hidden sm:block">
+                <Button href={site.bookingUrl}>Book a call</Button>
+              </div>
+            ) : (
+              viewer
+            )}
             <button
               type="button"
               onClick={() => setOpen((v) => !v)}
               aria-expanded={open}
-              aria-controls="mobile-menu"
+              aria-controls="site-menu"
               aria-label={open ? "Close menu" : "Open menu"}
-              className="grid h-11 w-11 place-items-center rounded-full border border-line-2 text-bone lg:hidden"
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-bone/[0.08] text-bone transition-[background-color,transform] duration-300 hover:bg-bone/15 active:scale-95 xl:hidden"
             >
-              {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.span
+                  key={open ? "x" : "menu"}
+                  initial={{ rotate: -45, opacity: 0 }}
+                  animate={{ rotate: 0, opacity: 1 }}
+                  exit={{ rotate: 45, opacity: 0 }}
+                  transition={{ duration: 0.14 }}
+                >
+                  {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+                </motion.span>
+              </AnimatePresence>
             </button>
           </div>
         </div>
@@ -106,42 +148,58 @@ export function Header({ discord }: { discord: ReactNode }) {
       <AnimatePresence>
         {open && (
           <motion.div
-            id="mobile-menu"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.25 }}
-            className="fixed inset-0 z-40 overflow-y-auto bg-ink pt-[68px] lg:hidden"
+            id="site-menu"
+            initial={{ clipPath: "inset(0 0 100% 0)" }}
+            animate={{ clipPath: "inset(0 0 0% 0)" }}
+            exit={{ clipPath: "inset(0 0 100% 0)" }}
+            transition={{ duration: 0.45, ease: EASE }}
+            className="fixed inset-0 z-40 overflow-y-auto overscroll-contain bg-ink pt-[68px] xl:hidden"
           >
-            <nav aria-label="Mobile" className="flex flex-col px-4 pb-10 pt-6 sm:px-6">
-              {[...primaryNav, { label: "Clippers", href: "/clippers" }, { label: "Docs", href: "/docs" }, { label: "Contact", href: "/contact" }].map((item, i) => (
+            <nav aria-label="Menu" className="mx-auto flex min-h-full max-w-[1320px] flex-col px-4 pb-8 pt-4 sm:px-6 lg:px-10">
+              {MENU[side].map((item, i) => (
                 <motion.div
                   key={item.href}
-                  initial={{ opacity: 0, y: 16 }}
+                  initial={{ opacity: 0, y: 24 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.04 * i, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+                  transition={{ delay: 0.06 + 0.035 * i, duration: 0.55, ease: EASE }}
                 >
                   <Link
                     href={item.href}
                     onClick={() => setOpen(false)}
-                    className="display flex items-center justify-between border-b border-line py-5 text-[2rem]"
+                    className="display group flex items-center justify-between border-b border-line py-4 text-[clamp(1.5rem,7vw,2rem)] transition-colors active:text-signal"
                   >
-                    {item.label}
-                    <span className="label text-dim">0{i + 1}</span>
+                    <span className="transition-transform duration-300 ease-[var(--ease-out-expo)] group-hover:translate-x-1.5 group-active:translate-x-1.5">{item.label}</span>
+                    <ArrowRight aria-hidden className="h-5 w-5 text-dim transition-colors group-hover:text-signal group-active:text-signal" />
                   </Link>
                 </motion.div>
               ))}
-              <div className="mt-8 flex flex-col gap-3">
-                <Button href={site.bookingUrl} size="lg">
-                  Book a strategy call
-                </Button>
-                <Button href="/contact" variant="ghost" size="lg" arrow={false}>
-                  Send an inquiry
-                </Button>
-                <Button href={site.discordUrl} variant="ghost" size="lg">
-                  Join the clipper Discord
-                </Button>
-              </div>
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.35, duration: 0.5 }}
+                className="mt-auto flex flex-col gap-3 pt-8"
+                onClick={() => setOpen(false)}
+              >
+                {brands ? (
+                  <>
+                    <Button href={site.bookingUrl} size="lg">
+                      Book a strategy call
+                    </Button>
+                    <Button href="/contact" variant="ghost" size="lg" arrow={false}>
+                      Send an inquiry
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <Button href="/app" size="lg">
+                      Start earning
+                    </Button>
+                    <Button href={site.discordUrl} variant="ghost" size="lg">
+                      Join the Discord
+                    </Button>
+                  </>
+                )}
+              </motion.div>
             </nav>
           </motion.div>
         )}

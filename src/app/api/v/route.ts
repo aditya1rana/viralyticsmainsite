@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { type NextRequest } from "next/server";
+import { sameSite } from "@/lib/server/sameSite";
 import { readSession } from "@/lib/server/session";
 import { browserCode, RETURNING_COOKIE, recordBeacon } from "@/lib/server/visits";
 
@@ -15,6 +16,7 @@ export async function POST(req: NextRequest) {
   const browserId = browserCode(kept) ?? randomBytes(16).toString("base64url");
   if (browserId !== kept) res.headers.append("Set-Cookie", `${RETURNING_COOKIE}=${browserId}; Path=/; Max-Age=34560000; HttpOnly; Secure; SameSite=Lax`);
 
+  if (!sameSite(req) || Number(req.headers.get("content-length") ?? 0) > 2000) return res;
   const text = await req.text();
   if (text.length > 2000) return res;
   let body: unknown;

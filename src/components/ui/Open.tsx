@@ -41,7 +41,7 @@ export function ArrowLink({
   return (
     <Anchor
       href={href}
-      className={`group inline-flex items-center gap-2 font-medium transition-colors ${
+      className={`group inline-flex min-h-11 items-center gap-2 font-medium transition-colors sm:min-h-8 ${
         tone === "bone" ? "text-bone hover:text-ember" : "text-mute hover:text-bone"
       } ${className}`}
     >

@@ -24,7 +24,7 @@ const later = (task: () => Promise<unknown>) =>
     }
   });
 
-const app = (path: string) => `${site.earnUrl}${path}`;
+const app = (path: string) => `${site.url}${path}`;
 
 /** Posts a staff update in its channel, or DMs the admins when no channel is set or the post fails. */
 async function tellStaff(channelId: string | null | undefined, message: DiscordMessage) {

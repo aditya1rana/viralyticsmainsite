@@ -11,7 +11,7 @@ import { site } from "@/lib/site";
 
 // ── Recording ─────────────────────────────────────────────────────────────
 
-const OWN_HOSTS = new Set([...site.hostPairs.flatMap((p) => [...p.brand, ...p.earn]), ...Object.keys(site.movedHosts), "localhost"]);
+const OWN_HOSTS = new Set([...site.hosts, ...Object.keys(site.movedHosts), "localhost"]);
 
 /** Where a visit came from, by referring host or utm_source. AI assistants are listed first so Gemini isn't counted as Google. */
 const SOURCES: [RegExp, string][] = [

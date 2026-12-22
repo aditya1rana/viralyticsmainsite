@@ -4,8 +4,11 @@ import { LogoMark } from "@/components/brand/Logo";
 import { PlatformIcon } from "@/components/brand/PlatformIcon";
 import { DiscordLive } from "@/components/DiscordLive";
 import { Container } from "@/components/ui/Section";
+import { SIDES } from "@/components/layout/sides";
 import { footerNav, site } from "@/lib/site";
 
+/** Finger-sized rows on a phone, tight ones with a mouse. The underline sits on the words, not the row. */
+const ROW = "group inline-flex min-h-11 items-center text-[0.95rem] text-mute transition-colors hover:text-bone sm:min-h-8";
 
 export function Footer() {
   return (
@@ -21,21 +24,21 @@ export function Footer() {
               A creator-powered clipping and distribution company. We turn long-form video into short-form clips and
               put them in front of new audiences through a network of {site.clippersLabel} clippers.
             </p>
-            <div className="mt-8 flex flex-col gap-3 text-[0.95rem]">
+            <div className="mt-6 flex flex-col text-[0.95rem]">
               <a
                 href={site.bookingUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group inline-flex w-fit items-center gap-2 text-bone transition-colors hover:text-ember"
+                className="group inline-flex min-h-11 w-fit items-center gap-2 text-bone transition-colors hover:text-ember sm:min-h-9"
               >
                 <span className="link-u">Book a strategy call</span>
                 <ArrowUpRight className="h-4 w-4 transition-transform group-hover:rotate-45" />
               </a>
-              <a href={`mailto:${site.email}`} className="link-u w-fit text-mute hover:text-bone">
-                {site.email}
+              <a href={`mailto:${site.email}`} className={`${ROW} w-fit`}>
+                <span className="link-u">{site.email}</span>
               </a>
-              <a href={site.url} className="link-u w-fit text-mute hover:text-bone">
-                {site.url.replace("https://", "")}
+              <a href={site.url} className={`${ROW} w-fit`}>
+                <span className="link-u">{site.url.replace("https://", "")}</span>
               </a>
             </div>
           </div>
@@ -44,7 +47,7 @@ export function Footer() {
             {footerNav.map((col) => (
               <div key={col.title}>
                 <h2 className="label text-dim">{col.title}</h2>
-                <ul className="mt-5 space-y-3">
+                <ul className="mt-3 sm:mt-4">
                   {col.items.map((item) => (
                     <li key={item.href}>
                       {item.external ? (
@@ -52,13 +55,17 @@ export function Footer() {
                           href={item.href}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="link-u text-[0.95rem] text-mute hover:text-bone"
+                          className={ROW}
                         >
-                          {item.label}
+                          <span className="link-u">{item.label}</span>
                         </a>
                       ) : (
-                        <Link href={item.href} className="link-u text-[0.95rem] text-mute hover:text-bone">
-                          {item.label}
+                        <Link
+                          href={item.href}
+                          transitionTypes={item.href === SIDES.clippers.href ? [SIDES.clippers.swipe] : undefined}
+                          className={ROW}
+                        >
+                          <span className="link-u">{item.label}</span>
                         </Link>
                       )}
                     </li>
@@ -94,14 +101,14 @@ export function Footer() {
 
         <div className="mt-10 flex flex-col gap-4 border-t border-line pt-8 text-sm text-dim sm:flex-row sm:items-center sm:justify-between">
           <p>© 2026 Viralytics. Founded by {site.founders.join(" and ")}.</p>
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-            <Link href="/status" className="inline-flex items-center gap-2 hover:text-bone">
+          <div className="flex flex-wrap items-center gap-x-6">
+            <Link href="/status" className="inline-flex min-h-11 items-center gap-2 transition-colors hover:text-bone">
               <span className="rec-dot green" aria-hidden /> System status
             </Link>
-            <Link href="/privacy" className="hover:text-bone">
+            <Link href="/privacy" className="inline-flex min-h-11 items-center transition-colors hover:text-bone">
               Privacy
             </Link>
-            <Link href="/terms" className="hover:text-bone">
+            <Link href="/terms" className="inline-flex min-h-11 items-center transition-colors hover:text-bone">
               Terms
             </Link>
           </div>
