@@ -1,6 +1,7 @@
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { PageTitle } from "@/components/app/Shell";
-import { GuideButton } from "@/components/app/WelcomeGuide";
+import { ReplayGuide } from "@/components/app/WelcomeGuide";
 import { GUIDE_SECTIONS, GUIDE_STEPS } from "@/lib/guide";
 import { site } from "@/lib/site";
 
@@ -12,60 +13,53 @@ export const metadata = { title: "Clipper guide" };
 export default function GuidePage() {
   return (
     <>
-      <PageTitle
-        title="Clipper guide"
-        sub="Everything you need to start earning: connecting accounts, joining campaigns, getting clips approved and getting paid."
-        action={
-          <div className="flex items-center gap-3">
-            <span className="text-[0.9375rem] text-mute">Replay the walkthrough</span>
-            <GuideButton />
-          </div>
-        }
-      />
+      <PageTitle title="Clipper guide" sub="From your first account to your first payout." action={<ReplayGuide />} />
 
-      <ol className="grid gap-3 md:grid-cols-2 2xl:grid-cols-4">
+      <ol data-dm className="dm-list grid gap-x-8 gap-y-10 sm:grid-cols-2 2xl:grid-cols-4">
         {GUIDE_STEPS.map((s, i) => (
-          <li key={s.title} className="flex flex-col rounded-[22px] border border-line bg-panel p-5">
-            <span className="display text-[2.2rem] leading-none text-signal">{i + 1}</span>
-            <h2 className="mt-4 text-[1.05rem] font-medium text-bone">{s.title}</h2>
-            <p className="mt-2 flex-1 text-[0.9375rem] leading-relaxed text-mute">{s.body}</p>
-            <Link href={s.href} className="mt-5 inline-flex h-10 items-center self-start rounded-full border border-line-2 px-4 text-[0.9rem] text-bone hover:border-bone/40">
-              {s.cta}
+          <li key={s.title} className="flex flex-col">
+            <Link href={s.href} className="drule group flex flex-1 flex-col pt-4">
+              <span className="display text-[3.4rem] leading-none text-signal">{i + 1}</span>
+              <h2 className="wide mt-4 text-[1.25rem] font-semibold leading-snug text-bone">{s.title}</h2>
+              <p className="mt-2 flex-1 leading-relaxed text-mute">{s.body}</p>
+              <span className="mt-5 inline-flex items-center gap-2 text-bone transition-colors group-hover:text-signal">
+                {s.cta} <ArrowRight className="h-4 w-4 transition-transform duration-300 ease-[var(--ease-out-expo)] group-hover:translate-x-1" aria-hidden />
+              </span>
             </Link>
           </li>
         ))}
       </ol>
 
-      <div className="mt-10 grid grid-cols-1 gap-8 xl:grid-cols-12">
+      <div className="mt-16 grid grid-cols-1 gap-x-14 gap-y-8 xl:grid-cols-12">
         <nav aria-label="Guide sections" className="xl:col-span-3">
-          <ul className="space-y-1 xl:sticky xl:top-[88px]">
+          <ul className="flex flex-wrap gap-x-6 xl:sticky xl:top-[92px] xl:flex-col">
             {GUIDE_SECTIONS.map((s) => (
               <li key={s.id}>
-                <a href={`#${s.id}`} className="block rounded-xl px-3 py-2 text-[0.9375rem] text-mute transition-colors hover:bg-bone/[0.04] hover:text-bone">
+                <a href={`#${s.id}`} className="flex h-11 items-center text-[0.9688rem] text-mute transition-[color,translate] duration-300 ease-[var(--ease-out-expo)] hover:text-bone xl:hover:translate-x-1">
                   {s.title}
                 </a>
               </li>
             ))}
           </ul>
         </nav>
-        <div className="space-y-4 xl:col-span-9">
+        <div className="space-y-14 xl:col-span-9">
           {GUIDE_SECTIONS.map((s) => (
-            <section key={s.id} id={s.id} className="scroll-mt-24 rounded-[22px] border border-line bg-panel p-5 sm:p-7">
-              <h2 className="display text-[1.5rem] text-bone">{s.title}</h2>
-              <ul className="mt-4 space-y-3">
+            <section key={s.id} id={s.id} data-dm className="drule scroll-mt-20 pt-5">
+              <h2 className="display text-[clamp(1.7rem,3vw,2.2rem)] text-bone">{s.title}</h2>
+              <ul className="dm-rise mt-5 max-w-[68ch] space-y-3.5 text-[1.0313rem]">
                 {s.points.map((p) => (
-                  <li key={p} className="flex gap-3 leading-relaxed text-bone/80">
-                    <span className="mt-[0.7em] h-1 w-3 shrink-0 bg-signal" aria-hidden />
+                  <li key={p} className="flex gap-4 leading-relaxed text-bone/80">
+                    <span className="mt-[0.75em] h-[2px] w-4 shrink-0 bg-signal" aria-hidden />
                     <span>{p}</span>
                   </li>
                 ))}
               </ul>
             </section>
           ))}
-          <section className="rounded-[22px] border border-line bg-panel-2 p-5 sm:p-7">
-            <h2 className="text-[1.1rem] font-medium text-bone">Still stuck?</h2>
-            <p className="mt-2 text-mute">Open a ticket in the Discord and the team will help. Include the clip id if it&apos;s about a clip.</p>
-            <a href={site.discordUrl} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex h-11 items-center rounded-full bg-[#5865f2] px-5 text-[0.9375rem] font-medium text-white">
+          <section data-dm className="drule pt-5">
+            <h2 className="display text-[clamp(1.7rem,3vw,2.2rem)] text-bone">Still stuck?</h2>
+            <p className="mt-3 max-w-[60ch] text-mute">Open a ticket in the Discord and the team will help.</p>
+            <a href={site.discordUrl} target="_blank" rel="noopener noreferrer" className="mt-5 inline-flex h-12 items-center rounded-full bg-[#5865f2] px-6 text-[0.9688rem] font-medium text-white transition-colors hover:bg-[#4752c4]">
               Open the Discord
             </a>
           </section>

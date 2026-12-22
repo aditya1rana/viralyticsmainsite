@@ -2,7 +2,8 @@ import { requireAdmin } from "@/lib/server/auth";
 import { INQUIRY_FILTERS, listInquiries } from "@/lib/server/inquiries";
 import { inquiryHandledAction } from "@/app/actions/admin";
 import { ActionButton } from "@/components/admin/ActionButton";
-import { PageTitle, Pager, Panel } from "@/components/app/Shell";
+import { Empty, PageTitle, Pager, Panel } from "@/components/app/Shell";
+import { Fact, Facts } from "@/components/app/Rows";
 import { Tabs, qs } from "@/components/admin/Filters";
 import { Pill } from "@/components/earn/bits";
 import { ago, count, duration } from "@/lib/format";
@@ -33,7 +34,7 @@ export default async function Inquiries({ searchParams }: PageProps<"/admin/inqu
     <>
       <PageTitle
         title="Inquiries"
-        sub={data ? `${count(data.open, "message", "messages")} waiting. Everything sent through the contact and support forms, also emailed to the team.` : "Messages sent through the contact and support forms."}
+        sub={data ? `${count(data.open, "message", "messages")} waiting. Also emailed to the team.` : "Messages from the contact and support forms."}
       />
       {!data ? (
         <Panel title="Saved inquiries aren't switched on yet">
@@ -43,60 +44,58 @@ export default async function Inquiries({ searchParams }: PageProps<"/admin/inqu
         </Panel>
       ) : (
         <>
-          <div className="mb-4">
-            <Tabs
-              base="/admin/inquiries"
-              param="filter"
-              value={data.filter === "open" ? "ALL" : data.filter}
-              options={Object.entries(INQUIRY_FILTERS).map(([k, v]) => [k === "open" ? "ALL" : k, v] as const)}
-              query={{}}
-            />
-          </div>
+          <Tabs
+            base="/admin/inquiries"
+            param="filter"
+            value={data.filter === "open" ? "ALL" : data.filter}
+            options={Object.entries(INQUIRY_FILTERS).map(([k, v]) => [k === "open" ? "ALL" : k, v] as const)}
+            query={{}}
+            label="Filter messages"
+          />
           {data.rows.length ? (
-            <ul className="space-y-3">
+            <ul data-dm className="dm-list">
               {data.rows.map((i) => {
                 const extra = Object.entries((i.fields ?? {}) as Record<string, string>).filter(([k, v]) => v && !SHOWN_ELSEWHERE.has(k));
                 return (
-                  <li key={i.id} className="rounded-[18px] border border-line bg-panel p-5">
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="flex flex-wrap items-center gap-2">
-                          <span className="font-medium text-bone">{i.name}</span>
-                          {i.company && <span className="text-mute">{i.company}</span>}
-                          <Pill tone={i.kind === "support" ? "warn" : "live"}>{i.kind === "support" ? "Support" : "Inquiry"}</Pill>
-                          {i.handledAt && <Pill>Handled {ago(i.handledAt)}</Pill>}
-                        </p>
-                        <a href={`mailto:${i.email}`} className="mt-1 block text-[0.9rem] text-mute underline decoration-line-2 underline-offset-4 hover:text-bone">
-                          {i.email}
+                  <li key={i.id} className="grid gap-x-12 gap-y-5 border-b border-line py-9 last:border-b-0 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+                    <div className="min-w-0">
+                      <p className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                        <span className="wide text-[1.25rem] font-semibold leading-snug text-bone">{i.name}</span>
+                        {i.company && <span className="text-mute">{i.company}</span>}
+                        <Pill tone={i.kind === "support" ? "warn" : "live"}>{i.kind === "support" ? "Support" : "Inquiry"}</Pill>
+                      </p>
+                      <p className="mt-1 text-[0.9375rem] text-dim" title={i.createdAt.toISOString()}>
+                        {ago(i.createdAt)} on {i.host}
+                        {i.handledAt && `, handled ${ago(i.handledAt)}`}
+                      </p>
+                      <p className="mt-4 max-w-[68ch] whitespace-pre-wrap break-words leading-relaxed text-bone">{i.message}</p>
+                      <div className="mt-5 flex flex-wrap items-center gap-2">
+                        <a href={`mailto:${i.email}`} className="inline-flex h-11 max-w-full items-center rounded-full bg-bone px-5 text-[0.9375rem] font-medium text-ink transition-colors hover:bg-white">
+                          <span className="truncate">Reply to {i.email}</span>
                         </a>
-                      </div>
-                      <div className="flex items-center gap-3">
-                        <span className="text-[0.85rem] text-dim" title={i.createdAt.toISOString()}>
-                          {ago(i.createdAt)} on {i.host}
-                        </span>
                         <ActionButton action={inquiryHandledAction} fields={{ id: i.id, handled: i.handledAt ? "0" : "1" }}>
                           {i.handledAt ? "Mark as waiting" : "Mark handled"}
                         </ActionButton>
                       </div>
                     </div>
-                    <p className="mt-4 max-w-[75ch] whitespace-pre-wrap text-[0.9375rem] leading-relaxed text-bone">{i.message}</p>
-                    {data.journeys.get(i.id) && <HowTheyFoundUs j={data.journeys.get(i.id)!} />}
-                    {extra.length > 0 && (
-                      <dl className="mt-4 grid gap-x-6 gap-y-1 text-[0.85rem] sm:grid-cols-2">
-                        {extra.map(([k, v]) => (
-                          <div key={k} className="flex gap-2">
-                            <dt className="text-dim">{LABELS[k] ?? k.replace(/_/g, " ")}</dt>
-                            <dd className="min-w-0 break-words text-mute">{v}</dd>
-                          </div>
-                        ))}
-                      </dl>
-                    )}
+                    <div className="min-w-0">
+                      {extra.length > 0 && (
+                        <Facts>
+                          {extra.map(([k, v]) => (
+                            <Fact key={k} k={LABELS[k] ?? k.replace(/_/g, " ")}>
+                              {v}
+                            </Fact>
+                          ))}
+                        </Facts>
+                      )}
+                      {data.journeys.get(i.id) && <HowTheyFoundUs j={data.journeys.get(i.id)!} />}
+                    </div>
                   </li>
                 );
               })}
             </ul>
           ) : (
-            <p className="rounded-[18px] border border-dashed border-line-2 px-6 py-12 text-center text-mute">{data.filter === "open" ? "Nothing waiting." : "No messages here."}</p>
+            <Empty title={data.filter === "open" ? "Nothing waiting" : "No messages here"} />
           )}
           <Pager page={data.page} pages={data.pages} href={(p) => qs("/admin/inquiries", { filter: data.filter === "open" ? undefined : data.filter, page: p })} />
         </>
@@ -110,7 +109,7 @@ function HowTheyFoundUs({ j }: { j: Journey }) {
   const from = j.referrerUrl ?? j.referrer;
   const place = [j.city, j.region, j.country ? countryName(j.country) : null].filter(Boolean).join(", ");
   return (
-    <div className="mt-4 rounded-[12px] border border-line bg-ink/40 px-4 py-3 text-[0.85rem] leading-relaxed">
+    <div className="mt-4 text-[0.9375rem] leading-relaxed">
       <p className="flex flex-wrap items-center gap-2 text-mute">
         <span className="text-dim">Found the site through</span>
         <Pill tone={j.source === "Direct" || !j.source ? "quiet" : "live"}>{j.source ?? "Direct"}</Pill>

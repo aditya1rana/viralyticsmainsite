@@ -19,8 +19,8 @@ export function AddClipsForm({ campaignId, clippers }: { campaignId: string; cli
   return (
     <form {...form}>
       <input type="hidden" name="campaignId" value={campaignId} />
-      <div className="grid gap-4 lg:grid-cols-2">
-        <div className="space-y-3">
+      <div className="grid gap-x-10 gap-y-6 lg:grid-cols-2">
+        <div className="space-y-6">
           <Field label="Clipper">
             <select name="clipper" required value={who} onChange={(e) => setWho(e.target.value)} className="field">
               {clippers.length > 0 && (
@@ -42,13 +42,13 @@ export function AddClipsForm({ campaignId, clippers }: { campaignId: string; cli
             </Field>
           )}
           {picked && (
-            <p className="text-[0.85rem] text-mute">
+            <p className="text-[0.9375rem] text-mute">
               {picked.accounts.length
                 ? `Accounts in this campaign: ${picked.accounts.map((a) => `${platformInfo[a.platform].short} @${a.handle}`).join(", ")}`
                 : "No accounts connected to this campaign. Clips are still credited to them."}
             </p>
           )}
-          <div className="grid grid-cols-3 gap-3">
+          <div className="fgrid grid-cols-2 gap-x-4 sm:grid-cols-3 [&>:first-child]:col-span-2 sm:[&>:first-child]:col-span-1">
             <Field label="Status">
               <select name="status" defaultValue="APPROVED" className="field">
                 <option value="APPROVED">Approved</option>
@@ -69,17 +69,17 @@ export function AddClipsForm({ campaignId, clippers }: { campaignId: string; cli
             required
             rows={7}
             placeholder={"https://www.tiktok.com/@name/video/...\nhttps://www.instagram.com/reel/..."}
-            className="field !h-auto min-h-40 py-2.5"
+            className="field !h-auto min-h-48 py-3"
             autoComplete="off"
             spellCheck={false}
           />
         </Field>
       </div>
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0 flex-1 break-words">
           <Result state={state} />
         </div>
-        <Submit pendingText="Adding" pending={pending}>
+        <Submit pendingText="Adding" pending={pending} className="!h-12 !px-6">
           Add clips
         </Submit>
       </div>

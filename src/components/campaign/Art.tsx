@@ -21,7 +21,7 @@ export function CampaignArt({
   children?: React.ReactNode;
 }) {
   return (
-    <div className={`absolute inset-0 overflow-hidden ${imageUrl ? "bg-panel-2" : "vx-banner"}`}>
+    <div className={`absolute inset-0 overflow-hidden [container-type:inline-size] ${imageUrl ? "bg-panel-2" : "vx-banner"}`}>
       {imageUrl ? (
         <Image
           src={imageUrl}
@@ -33,8 +33,8 @@ export function CampaignArt({
           className="object-cover"
         />
       ) : (
-        // No photo yet: the brand's initials, large and quiet, so the overlaid name stays the headline.
-        <span aria-hidden className="display absolute inset-0 grid place-items-center pb-[12%] text-[clamp(4rem,9vw,7rem)] leading-none text-bone/[0.13]">
+        // No photo yet: the brand's initials, set large and running off the edge, under the overlaid name.
+        <span aria-hidden className="display absolute -right-[0.06em] -top-[0.12em] text-[58cqi] leading-none text-signal/25">
           {initials(name)}
         </span>
       )}

@@ -2,44 +2,43 @@
 
 import { createPayoutAction } from "@/app/actions/admin";
 import { Result, Submit, useKeptForm } from "@/components/app/ui";
+import { Field } from "./CampaignQuickEdit";
 
 export function PayoutForm({ campaigns }: { campaigns: { id: string; name: string }[] }) {
   const { state, pending, form } = useKeptForm(createPayoutAction, { resetOnSuccess: true });
   return (
-    <form {...form} className="grid gap-3 sm:grid-cols-2">
-      <label className="block sm:col-span-2">
-        <span className="label mb-1.5 block text-mute">Clipper&apos;s Discord user id</span>
-        <input name="userId" required inputMode="numeric" placeholder="e.g. 712345678901234567" className="field" />
-      </label>
-      <label className="block">
-        <span className="label mb-1.5 block text-mute">Amount</span>
-        <input name="amount" required inputMode="decimal" placeholder="120.00" className="field" />
-      </label>
-      <label className="block">
-        <span className="label mb-1.5 block text-mute">Currency</span>
-        <input name="currency" defaultValue="USD" maxLength={3} className="field uppercase" />
-      </label>
-      <label className="block sm:col-span-2">
-        <span className="label mb-1.5 block text-mute">Campaign</span>
-        <select name="campaignId" className="field" defaultValue="">
-          <option value="">General (no campaign)</option>
-          {campaigns.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="block">
-        <span className="label mb-1.5 block text-mute">Method</span>
-        <input name="paymentMethod" placeholder="PayPal, Wise, USDT" className="field" />
-      </label>
-      <label className="block">
-        <span className="label mb-1.5 block text-mute">Note</span>
-        <input name="note" className="field" />
-      </label>
-      <div className="sm:col-span-2">
-        <Submit pendingText="Adding" pending={pending}>Add payout</Submit>
+    <form {...form}>
+      <div className="fgrid grid-cols-2 gap-x-4 sm:gap-x-6 lg:grid-cols-4">
+        <Field label="Clipper's Discord user id" className="col-span-2">
+          <input name="userId" required inputMode="numeric" placeholder="e.g. 712345678901234567" className="field" />
+        </Field>
+        <Field label="Amount">
+          <input name="amount" required inputMode="decimal" placeholder="120.00" className="field" />
+        </Field>
+        <Field label="Currency">
+          <input name="currency" defaultValue="USD" maxLength={3} className="field uppercase" />
+        </Field>
+        <Field label="Campaign" className="col-span-2">
+          <select name="campaignId" className="field" defaultValue="">
+            <option value="">General (no campaign)</option>
+            {campaigns.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Method">
+          <input name="paymentMethod" placeholder="PayPal, Wise, USDT" className="field" />
+        </Field>
+        <Field label="Note">
+          <input name="note" className="field" />
+        </Field>
+      </div>
+      <div className="mt-7">
+        <Submit pendingText="Adding" pending={pending} className="!h-12 w-full !px-6 sm:w-auto">
+          Add payout
+        </Submit>
         <Result state={state} />
       </div>
     </form>

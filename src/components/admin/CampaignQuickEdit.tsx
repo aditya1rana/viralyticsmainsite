@@ -23,12 +23,12 @@ export type QuickValues = {
 
 const num = (n: number | null) => (n == null || n === 0 ? "" : String(n));
 
-export function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+export function Field({ label, hint, className = "", children }: { label: string; hint?: string; className?: string; children: React.ReactNode }) {
   return (
-    <label className="block min-w-0">
-      <span className="label mb-1.5 block truncate text-mute">{label}</span>
+    <label className={`fcell block min-w-0 ${className}`}>
+      <span className="mb-2 block text-[0.9375rem] leading-snug text-mute">{label}</span>
       {children}
-      {hint && <span className="label mt-1 block truncate text-dim">{hint}</span>}
+      {hint && <span className="mt-1.5 block text-[0.875rem] leading-snug text-dim">{hint}</span>}
     </label>
   );
 }
@@ -39,13 +39,11 @@ export function CampaignQuickEdit({ c }: { c: QuickValues }) {
   return (
     <form {...form}>
       <input type="hidden" name="id" value={c.id} />
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
-        <div className="col-span-2 md:col-span-3 xl:col-span-3">
-          <Field label="Campaign name">
-            <input name="name" required maxLength={90} defaultValue={c.name} className="field" />
-          </Field>
-        </div>
-        <StatusPicker key={`${c.status}:${c.analyticsRequired}`} status={c.status} analyticsRequired={c.analyticsRequired} />
+      <div className="fgrid grid-cols-2 gap-x-4 sm:gap-x-6 md:grid-cols-3 xl:grid-cols-4">
+        <Field label="Campaign name" className="col-span-2 xl:col-span-3">
+          <input name="name" required maxLength={90} defaultValue={c.name} className="field" />
+        </Field>
+        <StatusPicker className="col-span-2 md:col-span-1" key={`${c.status}:${c.analyticsRequired}`} status={c.status} analyticsRequired={c.analyticsRequired} />
         <Field label={`Budget (${c.currency})`} hint="Empty means no cap">
           <input name="contractValue" inputMode="decimal" defaultValue={c.budget ?? ""} placeholder="No cap" className="field" />
         </Field>
@@ -73,11 +71,11 @@ export function CampaignQuickEdit({ c }: { c: QuickValues }) {
           <input name="maxTotalSubmissions" inputMode="numeric" defaultValue={num(c.maxTotalSubmissions)} placeholder="No limit" className="field" />
         </Field>
       </div>
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+      <div className="mt-7 flex flex-wrap items-center justify-between gap-4">
         <div className="min-w-0 flex-1">
-          {state ? <Result state={state} /> : <p className="text-[0.875rem] text-dim">Everything else (brief, platforms, accounts, dates, Discord) is in the full editor.</p>}
+          {state ? <Result state={state} /> : <p className="text-[0.9375rem] text-dim">The brief, dates, accounts and Discord are in the full editor.</p>}
         </div>
-        <Submit pendingText="Saving" pending={pending}>
+        <Submit pendingText="Saving" pending={pending} className="!h-12 !px-6">
           Save changes
         </Submit>
       </div>

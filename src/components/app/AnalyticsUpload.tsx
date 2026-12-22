@@ -138,8 +138,8 @@ export function AnalyticsUpload({ submissionId, existing, note: savedNote, onDon
     });
 
   return (
-    <div className="space-y-4 rounded-2xl border border-line-2 bg-ink/40 p-4">
-      <p className="text-[0.9rem] text-mute">
+    <div className="space-y-5 border-t border-line pt-4">
+      <p className="max-w-[64ch] text-[0.9375rem] text-mute">
         Add screenshots of this clip&apos;s analytics and audience demographics (views, watch time, countries, age and gender), up to {MAX_SCREENSHOTS}. A screen recording
         scrolling through them works too.
       </p>
@@ -183,7 +183,7 @@ export function AnalyticsUpload({ submissionId, existing, note: savedNote, onDon
           type="button"
           disabled={working || images >= MAX_SCREENSHOTS}
           onClick={() => shotsInput.current?.click()}
-          className="inline-flex h-10 items-center gap-2 rounded-full border border-line-2 px-4 text-[0.9rem] text-bone hover:border-bone/40 disabled:opacity-50"
+          className="inline-flex h-11 items-center gap-2 rounded-full border border-line-2 px-4 text-[0.9375rem] text-bone hover:border-bone/40 disabled:opacity-50"
         >
           <ImagePlus className="h-4 w-4" aria-hidden /> Add screenshots
           <span className="tabular-nums text-dim">
@@ -194,12 +194,12 @@ export function AnalyticsUpload({ submissionId, existing, note: savedNote, onDon
           type="button"
           disabled={working || videos >= MAX_RECORDINGS}
           onClick={() => videoInput.current?.click()}
-          className="inline-flex h-10 items-center gap-2 rounded-full border border-line-2 px-4 text-[0.9rem] text-bone hover:border-bone/40 disabled:opacity-50"
+          className="inline-flex h-11 items-center gap-2 rounded-full border border-line-2 px-4 text-[0.9375rem] text-bone hover:border-bone/40 disabled:opacity-50"
         >
           <Video className="h-4 w-4" aria-hidden /> {videos ? "Recording added" : "Add a screen recording"}
         </button>
       </div>
-      <p className="text-[0.8rem] text-dim">
+      <p className="text-[0.875rem] text-dim">
         Screenshots: PNG, JPG or WebP, up to {megabytes(MAX_SCREENSHOT_BYTES)} each. Recording: MP4, MOV or WebM, up to {megabytes(MAX_RECORDING_BYTES)}.
       </p>
 
@@ -230,8 +230,8 @@ export function AnalyticsUpload({ submissionId, existing, note: savedNote, onDon
 
 function Thumb({ kind, src, name, fresh = false, onRemove }: { kind: AnalyticsFileKind; src: string | null; name: string; fresh?: boolean; onRemove?: () => void }) {
   return (
-    <li className="relative">
-      <div className={`flex aspect-[9/16] items-center justify-center overflow-hidden rounded-lg border bg-ink ${fresh ? "border-signal/50" : "border-line"}`}>
+    <li className="dm-rise relative">
+      <div className={`flex aspect-[9/16] items-center justify-center overflow-hidden rounded-lg bg-panel-2 ${fresh ? "ring-1 ring-signal/60" : ""}`}>
         {kind === "image" && src ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={src} alt={name} className="h-full w-full object-cover" />
@@ -247,7 +247,7 @@ function Thumb({ kind, src, name, fresh = false, onRemove }: { kind: AnalyticsFi
           type="button"
           onClick={onRemove}
           aria-label={`Remove ${name || "file"}`}
-          className="absolute -right-1.5 -top-1.5 flex h-6 w-6 items-center justify-center rounded-full border border-line-2 bg-panel text-mute hover:text-bone"
+          className="absolute -right-2 -top-2 flex h-8 w-8 items-center justify-center rounded-full bg-bone text-ink hover:bg-white"
         >
           <X className="h-3.5 w-3.5" aria-hidden />
         </button>
@@ -270,24 +270,24 @@ export function ClipAnalytics({ submissionId, report }: { submissionId: string; 
   const s = STATE[report?.status ?? "NONE"];
   const [open, setOpen] = useState(false);
   return (
-    <div className="rounded-xl border border-line px-3.5 py-3">
+    <div>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className={`text-[0.9rem] ${s.tone}`}>{s.text}</p>
+        <p className={`text-[0.9688rem] ${s.tone}`}>{s.text}</p>
         {s.button && !open && (
           <button
             type="button"
             onClick={() => setOpen(true)}
-            className={`inline-flex h-9 items-center rounded-full px-4 text-[0.875rem] font-medium transition-colors ${report ? "border border-line-2 text-bone hover:border-bone/40" : "bg-signal text-ink hover:bg-ember"}`}
+            className={`inline-flex h-11 items-center rounded-full px-5 text-[0.9375rem] font-medium transition-colors ${report ? "border border-line-2 text-bone hover:border-bone/40" : "bg-signal text-ink hover:bg-ember"}`}
           >
             {s.button}
           </button>
         )}
       </div>
-      {report?.reviewNote && <p className="mt-1 text-[0.85rem] text-mute">{report.status === "REJECTED" ? "What's missing" : "Note from the team"}: {report.reviewNote}</p>}
+      {report?.reviewNote && <p className="mt-1 text-[0.9375rem] text-mute">{report.status === "REJECTED" ? "What's missing" : "Note from the team"}: {report.reviewNote}</p>}
       {open ? (
         <div className="mt-3">
           <AnalyticsUpload submissionId={submissionId} existing={report?.files ?? []} note={report?.note ?? null} onDone={() => setOpen(false)} />
-          <button type="button" onClick={() => setOpen(false)} className="mt-2 text-[0.85rem] text-mute hover:text-bone">
+          <button type="button" onClick={() => setOpen(false)} className="mt-1 h-11 pr-4 text-[0.9375rem] text-mute hover:text-bone">
             Cancel
           </button>
         </div>

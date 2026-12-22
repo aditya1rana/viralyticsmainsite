@@ -530,6 +530,8 @@ footer {
   content-visibility: auto;
   contain-intrinsic-size: auto 900px;
 }
+/* Dashboards are data, not scenes: skipping sections there makes the page jump while it is scrolled. */
+.vx-dash section { content-visibility: visible; }
 
 /* ───────────────────────── Clipper platform ───────────────────────── */
 
@@ -571,6 +573,10 @@ footer {
   font-size: 0.9375rem;
   transition: border-color 0.2s, background 0.2s;
 }
+/* Under 16px, iPhones zoom the whole page when a field is tapped. In the base layer so it beats size utilities. */
+@layer base {
+  @media (pointer: coarse) { .field { font-size: 16px !important; } }
+}
 textarea.field { height: auto; min-height: 96px; padding: 12px 14px; line-height: 1.5; resize: vertical; }
 select.field { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23a19a90' stroke-width='1.6'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 36px; }
 .field::placeholder { color: var(--dim); }
@@ -578,14 +584,53 @@ select.field { appearance: none; background-image: url("data:image/svg+xml,%3Csv
 .field:focus { outline: none; border-color: var(--signal); background: var(--ink); }
 .field[aria-invalid="true"] { border-color: var(--blood); }
 
-/* Dashboard tables. */
-.dtable { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 0.875rem; }
-.dtable th { text-align: left; font-weight: 500; color: var(--dim); padding: 10px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+/* Dashboard tables: open rows on hairlines. When the space is narrow each row becomes its own block, the
+   first cell across the top and every other cell under its column's name (data-l), so nothing is cut off
+   or has to be scrolled sideways. The wide variant is for tables with seven columns or more. */
+.dtw { container-type: inline-size; }
+.dtable { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 0.9375rem; font-variant-numeric: tabular-nums; }
+.dtable th { text-align: left; font-weight: 400; font-size: 0.875rem; color: var(--dim); padding: 10px 14px; border-bottom: 1px solid var(--line-2); white-space: nowrap; }
 .dtable th.text-right { text-align: right; }
-.dtable td { padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: middle; }
-.dtable tbody tr { transition: background 0.15s; }
-.dtable tbody tr:hover { background: rgba(243, 239, 232, 0.025); }
-.dtable tbody tr:last-child td { border-bottom: 0; }
+.dtable td { padding: 14px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.dtable :is(th, td):first-child { padding-left: 0; }
+.dtable :is(th, td):last-child { padding-right: 0; }
+.dtable tbody tr { transition: background 0.2s; }
+@media (hover: hover) {
+  .dtable tbody tr:hover { background: linear-gradient(90deg, transparent, rgba(243, 239, 232, 0.035) 12%, rgba(243, 239, 232, 0.035) 88%, transparent); }
+}
+@container (max-width: 700px) {
+    .dtable:not(.dtable-wide), .dtable:not(.dtable-wide) tbody { display: block; }
+    .dtable:not(.dtable-wide) thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .dtable:not(.dtable-wide) tr {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(6.4rem, 44%), 1fr));
+      gap: 12px 16px;
+      padding: 18px 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .dtable:not(.dtable-wide) td { display: block; min-width: 0; max-width: none; padding: 0; border: 0; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+    .dtable:not(.dtable-wide) td::before { content: attr(data-l); display: block; margin-bottom: 2px; font-size: 0.8rem; line-height: 1.3; color: var(--dim); }
+    .dtable:not(.dtable-wide) td:not([data-l]) { grid-column: 1 / -1; }
+    .dtable:not(.dtable-wide) td:not([data-l])::before { content: none; }
+    .dtable:not(.dtable-wide) td:empty { display: none; }
+    .dtable:not(.dtable-wide) td[data-wide] { grid-column: 1 / -1; }
+}
+@container (max-width: 940px) {
+    .dtable.dtable-wide, .dtable.dtable-wide tbody { display: block; }
+    .dtable.dtable-wide thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .dtable.dtable-wide tr {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(6.4rem, 44%), 1fr));
+      gap: 12px 16px;
+      padding: 18px 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .dtable.dtable-wide td { display: block; min-width: 0; max-width: none; padding: 0; border: 0; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+    .dtable.dtable-wide td::before { content: attr(data-l); display: block; margin-bottom: 2px; font-size: 0.8rem; line-height: 1.3; color: var(--dim); }
+    .dtable.dtable-wide td:not([data-l]) { grid-column: 1 / -1; }
+    .dtable.dtable-wide td:not([data-l])::before { content: none; }
+    .dtable.dtable-wide td:empty { display: none; }
+}
 
 /* One entrance for the clipper landing hero. */
 .earn-rise { animation: earn-rise 0.9s var(--ease-out-expo, ease-out) both; }
@@ -637,11 +682,158 @@ select.field { appearance: none; background-image: url("data:image/svg+xml,%3Csv
 .vx-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 8px rgba(255, 90, 31, 0.3); }
 .vx-range:focus-visible { outline: none; }
 
-/* Stand-in artwork for a campaign without an image: a ruled panel with the signal glow. */
+/* Behind the name of a campaign that has no picture yet: warm light from one corner. */
 .vx-banner {
   background:
-    radial-gradient(120% 90% at 100% 0%, rgba(255, 90, 31, 0.16), transparent 55%),
-    repeating-linear-gradient(90deg, rgba(243, 239, 232, 0.035) 0 1px, transparent 1px 22px),
-    var(--panel);
+    radial-gradient(130% 100% at 100% 0%, rgba(255, 90, 31, 0.34), rgba(255, 90, 31, 0.06) 52%, transparent 72%),
+    #171513;
 }
 
+/* ───────────────────────── Dashboards (clipper, client, admin) ───────────────────────── */
+/* Open pages: no boxes. Sections sit on a hairline that draws itself in, numbers roll into place, bars and
+   lines draw. Everything here is CSS that ends in the plain, readable state; DashMotion.tsx only holds back
+   what starts below the screen until it is scrolled to. */
+.vx-dash { --tabbar: 0px; }
+/* A phone held sideways: keep clear of the camera cut-out. */
+.vx-dash, .tabbar { padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px); }
+@media (max-width: 1023px) {
+  .vx-dash:has(.tabbar) { --tabbar: calc(62px + env(safe-area-inset-bottom)); }
+}
+
+@keyframes dm-rise { from { opacity: 0; translate: 0 14px; } }
+@keyframes dm-lift { from { translate: 0 110%; } }
+@keyframes dm-grow-x { from { scale: 0 1; } }
+@keyframes dm-grow-y { from { scale: 1 0; } }
+@keyframes dm-wipe { from { clip-path: inset(-12px 100% -12px -12px); } to { clip-path: inset(-12px -12px -12px -12px); } }
+@keyframes dm-roll { from { translate: 0 calc(var(--n) * 1em); } }
+@keyframes dm-check { from { stroke-dashoffset: 1; } }
+
+.dm-rise { animation: dm-rise 0.7s var(--ease-out-expo) backwards; animation-delay: calc(var(--i, 0) * 50ms); }
+/* Children come in one after another; past the twelfth they come in together. */
+.dm-list > *, .dtable tbody > tr { animation: dm-rise 0.6s var(--ease-out-expo) backwards; animation-delay: 0.36s; }
+.dm-list > :nth-child(1), .dtable tbody > :nth-child(1) { animation-delay: 0s; }
+.dm-list > :nth-child(2), .dtable tbody > :nth-child(2) { animation-delay: 0.03s; }
+.dm-list > :nth-child(3), .dtable tbody > :nth-child(3) { animation-delay: 0.06s; }
+.dm-list > :nth-child(4), .dtable tbody > :nth-child(4) { animation-delay: 0.09s; }
+.dm-list > :nth-child(5), .dtable tbody > :nth-child(5) { animation-delay: 0.12s; }
+.dm-list > :nth-child(6), .dtable tbody > :nth-child(6) { animation-delay: 0.15s; }
+.dm-list > :nth-child(7), .dtable tbody > :nth-child(7) { animation-delay: 0.18s; }
+.dm-list > :nth-child(8), .dtable tbody > :nth-child(8) { animation-delay: 0.21s; }
+.dm-list > :nth-child(9), .dtable tbody > :nth-child(9) { animation-delay: 0.24s; }
+.dm-list > :nth-child(10), .dtable tbody > :nth-child(10) { animation-delay: 0.27s; }
+.dm-list > :nth-child(11), .dtable tbody > :nth-child(11) { animation-delay: 0.3s; }
+.dm-list > :nth-child(12), .dtable tbody > :nth-child(12) { animation-delay: 0.33s; }
+
+/* Bars, columns and lines. */
+.dm-x { transform-origin: 0 50%; animation: dm-grow-x 0.9s var(--ease-out-expo) backwards; animation-delay: calc(80ms + var(--i, 0) * 45ms); }
+.dm-y { transform-origin: 50% 100%; animation: dm-grow-y 0.7s var(--ease-out-expo) backwards; animation-delay: calc(80ms + var(--i, 0) * 12ms); }
+.dm-wipe { animation: dm-wipe 1.3s cubic-bezier(0.65, 0, 0.2, 1) backwards; }
+
+/* A hairline above a section or figure that draws in from the left; the lit part answers the pointer. */
+.drule { position: relative; }
+.drule::before, a.drule::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background: var(--line-2);
+  transform-origin: 0 50%;
+}
+.drule::before { animation: dm-grow-x 1s var(--ease-out-expo) backwards; animation-delay: calc(var(--i, 0) * 60ms); }
+a.drule::after { background: var(--signal); scale: 0 1; transition: scale 0.5s var(--ease-out-expo); }
+@media (hover: hover) { a.drule:hover::after { scale: 1 1; } }
+a.drule:focus-visible::after { scale: 1 1; }
+
+/* Page titles rise out of their own line. */
+.dtitle { display: block; overflow-x: visible; overflow-y: clip; padding-bottom: 0.14em; margin-bottom: -0.14em; }
+.dtitle > span { display: block; animation: dm-lift 0.9s var(--ease-out-expo) backwards; }
+
+/* Rolling numbers (Num.tsx): every digit rolls up from 0 to its value. The digit itself is ordinary text in
+   the page; the ones before it hang above, outside the window, and are drawn only by CSS. */
+.roll { display: inline-flex; line-height: 1; white-space: pre; }
+.roll > i { position: relative; display: inline-block; font-style: normal; height: 1em; overflow-y: clip; overflow-x: visible; }
+.roll > i > b { position: relative; display: block; font-weight: inherit; line-height: 1; animation: dm-roll calc(0.55s + var(--n) * 55ms) cubic-bezier(0.2, 0.9, 0.2, 1) backwards; animation-delay: calc(var(--k) * 45ms); }
+.roll > i > b::before { content: attr(data-s); position: absolute; inset-inline: 0; bottom: 100%; text-align: center; white-space: pre; }
+
+/* Links and small controls that are finger-sized without looking it. */
+@utility hit {
+  position: relative;
+  &::after { content: ""; position: absolute; inset: -11px -8px; }
+}
+
+/* A field reached with Tab, or by an error, stops clear of the phone header, the tab bar and the save bar. */
+#main .field, #main input, #main select, #main textarea { scroll-margin-block: 96px calc(var(--tabbar, 0px) + 104px); }
+
+/* A grid of form fields whose labels, boxes and hints line up across each row, however long a label runs. */
+.fgrid { display: grid; row-gap: 0; margin-bottom: -1.5rem; }
+/* A wrapper that only hides or shows its fields is display: contents, so its children are cells too. */
+.fgrid > *, .fgrid > .contents > * { padding-bottom: 1.5rem; min-width: 0; }
+.fgrid > .fcell, .fgrid > .contents > .fcell { display: grid; grid-row: span 3; grid-template-rows: subgrid; align-content: start; }
+.fgrid .fcell > :first-child { align-self: end; }
+
+/* Folded parts open and shut smoothly where the browser can; elsewhere they simply open. */
+.fold { interpolate-size: allow-keywords; }
+.fold::details-content {
+  block-size: 0;
+  overflow: clip;
+  overflow-clip-margin: 6px;
+  transition: block-size 0.5s var(--ease-out-expo), content-visibility 0.5s allow-discrete;
+}
+.fold[open]::details-content { block-size: auto; }
+@media (prefers-reduced-motion: reduce) { .fold::details-content { transition: none; } }
+
+/* Every pill-shaped control gives a little when pressed. */
+.vx-dash :is(a, button, summary)[class*="rounded-full"]:active { scale: 0.97; }
+
+/* Ticks and switches. */
+.vx-dash input[type="checkbox"]:not(.sr-only), .vx-dash input[type="radio"]:not(.sr-only) {
+  appearance: none;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  border: 1.5px solid rgba(243, 239, 232, 0.32);
+  background: transparent center / 14px no-repeat;
+  cursor: pointer;
+  transition: background-color 0.2s, border-color 0.2s, scale 0.25s var(--ease-out-expo);
+}
+.vx-dash input[type="radio"]:not(.sr-only) { border-radius: 999px; }
+.vx-dash input[type="checkbox"]:not(.sr-only):hover, .vx-dash input[type="radio"]:not(.sr-only):hover { border-color: rgba(243, 239, 232, 0.6); }
+.vx-dash input[type="checkbox"]:not(.sr-only):active, .vx-dash input[type="radio"]:not(.sr-only):active { scale: 0.86; }
+.vx-dash input[type="checkbox"]:not(.sr-only):checked {
+  border-color: var(--signal);
+  background-color: var(--signal);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='%230b0b0a' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 7.5l3 3 6-7'/%3E%3C/svg%3E");
+}
+.vx-dash input[type="checkbox"]:indeterminate { background-color: rgba(243, 239, 232, 0.3); }
+.vx-dash input[type="radio"]:not(.sr-only):checked { border-color: var(--signal); box-shadow: inset 0 0 0 4px var(--ink); background-color: var(--signal); }
+.vx-dash input:disabled { cursor: not-allowed; opacity: 0.5; }
+
+/* A click anywhere on the row with one of these in it works, so the row says so. */
+.vx-dash label:has(> input[type="checkbox"], > input[type="radio"]) { cursor: pointer; }
+
+/* Phone tab bar: steps aside while a field is being typed in, so it never sits on the keyboard. */
+.tabbar { transition: translate 0.35s var(--ease-out-expo); }
+@media (pointer: coarse) {
+  .vx-dash:has(:is(textarea, select, input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"])):focus) .tabbar { translate: 0 110%; }
+}
+
+/* Horizontal strips (tabs, rails) fade out at the edge there is more behind. */
+.edge-fade { scrollbar-width: none; overscroll-behavior-x: contain; }
+.edge-fade::-webkit-scrollbar { display: none; }
+.edge-fade[data-more~="end"] { mask-image: linear-gradient(90deg, #000 calc(100% - 44px), transparent); }
+.edge-fade[data-more~="start"] { mask-image: linear-gradient(270deg, #000 calc(100% - 44px), transparent); }
+.edge-fade[data-more="start end"] { mask-image: linear-gradient(90deg, transparent, #000 44px, #000 calc(100% - 44px), transparent); }
+
+/* Loading: a light passes along the lines where the content will be. */
+.skel { position: relative; overflow: hidden; background: rgba(243, 239, 232, 0.05); }
+.skel::after { content: ""; position: absolute; inset: 0; translate: -100% 0; background: linear-gradient(90deg, transparent, rgba(243, 239, 232, 0.09), transparent); animation: skel 1.5s ease-in-out infinite; }
+@keyframes skel { to { translate: 100% 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .dm-rise, .dm-list > *, .dtable tbody > tr, .dm-x, .dm-y, .dm-wipe, .drule::before, .dtitle > span, .roll > i > b, .skel::after { animation: none; }
+  a.drule::after, .tabbar { transition: none; }
+}
+@media print {
+  .dm-rise, .dm-list > *, .dtable tbody > tr, .dm-x, .dm-y, .dm-wipe, .drule::before, .dtitle > span, .roll > i > b { animation: none; }
+}

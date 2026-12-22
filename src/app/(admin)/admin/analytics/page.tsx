@@ -35,67 +35,69 @@ export default async function AnalyticsReview({ searchParams }: PageProps<"/admi
 
   return (
     <>
-      <PageTitle
-        title="Clip analytics"
-        sub="Screenshots and screen recordings clippers uploaded for their approved clips. A clipper's earnings in a campaign are paid once all their clips' analytics are approved."
-      />
+      <PageTitle title="Clip analytics" sub="Screenshots and recordings from clippers. Earnings in a campaign are paid once all of a clipper's analytics are approved." />
 
       {campaigns.length > 0 && (
-        <div className="mb-5 flex flex-wrap gap-2">
-          <Link
-            href={qs("/admin/analytics", { status: sp.status })}
-            className={`inline-flex h-9 items-center rounded-full border px-4 text-[0.875rem] ${!sp.campaign ? "border-bone/40 text-bone" : "border-line text-mute hover:text-bone"}`}
-          >
-            All campaigns
-          </Link>
-          {campaigns.map((c) => (
-            <Link
-              key={c.id}
-              href={qs("/admin/analytics", { status: sp.status, campaign: c.id })}
-              className={`inline-flex h-9 items-center gap-2 rounded-full border px-4 text-[0.875rem] ${sp.campaign === c.id ? "border-bone/40 text-bone" : "border-line text-mute hover:text-bone"}`}
-            >
-              {c.name}
-              <span className="tabular-nums text-dim">
-                {whole(c.approved)}/{whole(c.approvedClips)} done{c.pending ? `, ${whole(c.pending)} to review` : ""}
-              </span>
-            </Link>
-          ))}
-        </div>
+        <ul data-dm className="dm-list mb-12 grid gap-x-10 sm:grid-cols-2 xl:grid-cols-3" aria-label="Campaigns collecting analytics">
+          {campaigns.map((c, i) => {
+            const on = sp.campaign === c.id;
+            return (
+              <li key={c.id} className="border-t border-line">
+                <Link
+                  href={qs("/admin/analytics", { status: sp.status, campaign: on ? undefined : c.id })}
+                  aria-current={on ? "true" : undefined}
+                  className="group block py-4"
+                >
+                  <span className="flex items-baseline justify-between gap-4">
+                    <span className={`truncate transition-colors group-hover:text-signal ${on ? "text-signal" : "text-bone"}`}>{c.name}</span>
+                    {c.pending > 0 && <span className="shrink-0 text-[0.9rem] text-signal">{whole(c.pending)} to review</span>}
+                  </span>
+                  <span className="mt-2.5 block h-1 bg-bone/[0.07]" aria-hidden>
+                    <span className="dm-x block h-full bg-signal" style={{ width: `${c.approvedClips ? (c.approved / c.approvedClips) * 100 : 0}%`, "--i": i } as React.CSSProperties} />
+                  </span>
+                  <span className="mt-2 block text-[0.9rem] text-mute">
+                    {whole(c.approved)} of {whole(c.approvedClips)} clips done{on ? ". Showing only this one, tap to show all" : ""}
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
       )}
 
-      <div className="mb-4">
-        <Tabs base="/admin/analytics" param="status" value={data.status} options={STATUSES} query={query} />
-      </div>
+      <Tabs base="/admin/analytics" param="status" value={data.status} options={STATUSES} query={query} label="Filter analytics" />
 
       {data.rows.length ? (
-        <ul className="space-y-4">
+        <ul data-dm className="dm-list">
           {data.rows.map((r) => {
             const s = r.submission;
             const who = s.user.globalName || s.user.username;
             return (
-              <li key={r.id} className="rounded-[18px] border border-line bg-panel p-5">
-                <div className="flex flex-wrap items-start justify-between gap-3">
+              <li key={r.id} className="border-b border-line py-8 last:border-b-0">
+                <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
                   <div className="min-w-0">
-                    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-bone">
-                      <Link href={`/admin/users/${s.user.id}`} className="hover:text-signal">
+                    <p className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                      <Link href={`/admin/users/${s.user.id}`} className="hit text-[1.0938rem] font-medium text-bone transition-colors hover:text-signal">
                         {who}
-                      </Link>
-                      <span className="text-dim">in</span>
-                      <Link href={`/admin/campaigns/${s.campaign.id}`} className="hover:text-signal">
-                        {s.campaign.name}
                       </Link>
                       <StatusPill status={r.status} />
                     </p>
-                    <a href={s.originalUrl} target="_blank" rel="noopener noreferrer" className="mt-1 flex min-w-0 items-center gap-1.5 text-[0.9rem] text-mute hover:text-bone">
-                      <PlatformGlyph platform={s.platform as PlatformKey} className="h-3.5 w-3.5 shrink-0" />
-                      <span className="truncate">{s.originalUrl.replace(/^https?:\/\/(www\.)?/, "")}</span>
+                    <p className="mt-1.5 text-[0.9375rem] text-mute">
+                      <Link href={`/admin/campaigns/${s.campaign.id}`} className="hit transition-colors hover:text-bone">
+                        {s.campaign.name}
+                      </Link>
+                      , clip {s.shortId}, uploaded {ago(r.updatedAt)}
+                    </p>
+                    <p className="mt-1 text-[0.9375rem] text-mute">
+                      {compact(s.viewsCount)} views{s.uncountedViews > 0 ? ` that pay (${compact(s.viewsCount + s.uncountedViews)} now)` : ""}, {compact(s.likesCount)} likes
+                    </p>
+                    <a href={s.originalUrl} target="_blank" rel="noopener noreferrer" className="mt-2 flex min-h-9 min-w-0 items-center gap-2 text-[0.9375rem] text-bone transition-colors hover:text-signal">
+                      <PlatformGlyph platform={s.platform as PlatformKey} className="h-4 w-4 shrink-0" />
+                      Watch the clip{s.creatorHandle ? ` by @${s.creatorHandle}` : ""}
                       <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden />
                     </a>
-                    <p className="mt-1 text-[0.8rem] text-dim">
-                      Clip {s.shortId}, {compact(s.viewsCount)} views{s.uncountedViews > 0 ? ` that pay (${compact(s.viewsCount + s.uncountedViews)} now)` : ""}, {compact(s.likesCount)} likes{s.creatorHandle ? `, @${s.creatorHandle}` : ""}. Uploaded {ago(r.updatedAt)}.
-                    </p>
                   </div>
-                  <div className="flex flex-wrap items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
                     {r.status !== "APPROVED" && (
                       <ActionButton action={reviewAnalyticsAction} fields={{ id: r.id, decision: "APPROVED" }} variant="primary">
                         Approve
@@ -107,9 +109,13 @@ export default async function AnalyticsReview({ searchParams }: PageProps<"/admi
                     )}
                   </div>
                 </div>
-                {r.note && <p className="mt-3 text-[0.9rem] text-mute">From the clipper: {r.note}</p>}
-                {r.reviewNote && <p className="mt-2 text-[0.9rem] text-mute">Team note: {r.reviewNote}</p>}
-                <div className="mt-4">
+                {(r.note || r.reviewNote) && (
+                  <div className="mt-4 space-y-1.5 border-l-2 border-line-2 pl-4 text-[0.9375rem] text-mute">
+                    {r.note && <p>From the clipper: {r.note}</p>}
+                    {r.reviewNote && <p>Team note: {r.reviewNote}</p>}
+                  </div>
+                )}
+                <div className="mt-5">
                   <AnalyticsFiles files={r.viewFiles} />
                 </div>
               </li>

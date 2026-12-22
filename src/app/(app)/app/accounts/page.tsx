@@ -2,7 +2,7 @@ import { requireViewer } from "@/lib/server/auth";
 import { myAccounts } from "@/lib/server/clipper";
 import { MAX_ACCOUNTS_PER_USER } from "@/lib/server/accounts";
 import { isConnectable } from "@/lib/platforms";
-import { PageTitle } from "@/components/app/Shell";
+import { PageTitle, Panel } from "@/components/app/Shell";
 import { AccountCard, ConnectFlow, type AccountView } from "@/components/app/Accounts";
 
 // Per-user page: it renders on request, so it opts out of instant-navigation checks.
@@ -35,38 +35,34 @@ export default async function AccountsPage() {
     <>
       <PageTitle
         title="Accounts"
-        sub={`Connect the pages you post from. A verified account proves your clips are yours. You can connect up to ${MAX_ACCOUNTS_PER_USER}.`}
+        sub={`Connect the pages you post from, up to ${MAX_ACCOUNTS_PER_USER}. It proves your clips are yours.`}
       />
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+      <div className="grid grid-cols-1 gap-x-14 gap-y-14 xl:grid-cols-12">
         <div className="xl:col-span-5">
-          <div className="xl:sticky xl:top-10">
-            <ConnectFlow />
-            <p className="label mt-3 px-1 text-dim">Accounts connected here also work with the Viralytics bot in Discord, and the other way round.</p>
-          </div>
+          <ConnectFlow />
+          <p className="mt-6 text-[0.9rem] text-dim">Accounts work here and with the Viralytics bot in Discord.</p>
         </div>
-        <div className="space-y-8 xl:col-span-7">
+        <div className="space-y-14 xl:col-span-7">
           {pending.length > 0 && (
-            <section>
-              <h2 className="mb-3 font-medium text-bone">Waiting for the bio code</h2>
-              <ul className="grid gap-3">
+            <Panel title="Waiting for the bio code">
+              <ul>
                 {pending.map((a) => (
                   <AccountCard key={a.id} a={a} />
                 ))}
               </ul>
-            </section>
+            </Panel>
           )}
-          <section>
-            <h2 className="mb-3 font-medium text-bone">Verified</h2>
+          <Panel title="Verified">
             {verified.length ? (
-              <ul className="grid gap-3 sm:grid-cols-[repeat(auto-fill,minmax(380px,1fr))]">
+              <ul>
                 {verified.map((a) => (
                   <AccountCard key={a.id} a={a} />
                 ))}
               </ul>
             ) : (
-              <p className="rounded-[18px] border border-dashed border-line-2 px-6 py-10 text-center text-mute">No verified accounts yet. Connect one to join campaigns that need it.</p>
+              <p className="text-mute">None yet. Connect one to join campaigns that need it.</p>
             )}
-          </section>
+          </Panel>
         </div>
       </div>
     </>

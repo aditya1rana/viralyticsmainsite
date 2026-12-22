@@ -65,7 +65,7 @@ function visitorIdOn(day: string, ip: string, ua: string) {
   return createHash("sha256").update(salt).update(`${ip}|${ua}`).digest("base64url").slice(0, 22);
 }
 
-const clientIp = (headers: Headers) => (headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || headers.get("x-real-ip") || "unknown";
+export const clientIp = (headers: Headers) => (headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || headers.get("x-real-ip") || "unknown";
 
 /** Today's visitor id for a request, so other records (like an inquiry) can be matched to the visit. */
 export const visitorIdFor = (headers: Headers) => visitorIdOn(utcDay(), clientIp(headers), headers.get("user-agent") ?? "");
@@ -203,7 +203,7 @@ export async function recordBot(bot: string, host: string, path: string, country
 // ── Admin views ───────────────────────────────────────────────────────────
 
 const MIN = 60_000;
-export const VISIT_PAGE = 50;
+export const VISIT_PAGE = 25;
 
 const tally = (rows: [string | null, number][], unknown = "Unknown") => rows.map(([label, n]) => ({ label: label ?? unknown, n })).sort((a, b) => b.n - a.n);
 /** UTC midnight of the day `d` falls on: visitor ids, and so visits without a visit id, end there. */

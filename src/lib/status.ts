@@ -14,10 +14,18 @@ export type ServiceCheck = {
 
 export type StatusReport = { checkedAt: string; services: ServiceCheck[] };
 
-async function probe(url: string, init?: RequestInit): Promise<{ ok: boolean; status: number | null; ms: number | null; body?: unknown }> {
+type Probe = { ok: boolean; status: number | null; ms: number | null; body?: unknown };
+
+const WAIT = 6000;
+
+/** One check, given up on after six seconds even when the request itself ignores its timeout. */
+const probe = (url: string, init?: RequestInit): Promise<Probe> =>
+  Promise.race([ask(url, init), new Promise<Probe>((done) => setTimeout(() => done({ ok: false, status: null, ms: null }), WAIT + 500))]);
+
+async function ask(url: string, init?: RequestInit): Promise<Probe> {
   const t0 = performance.now();
   try {
-    const res = await fetch(url, { redirect: "follow", signal: AbortSignal.timeout(6000), ...init });
+    const res = await fetch(url, { redirect: "follow", signal: AbortSignal.timeout(WAIT), ...init });
     const ms = Math.round(performance.now() - t0);
     let body: unknown;
     if ((res.headers.get("content-type") ?? "").includes("application/json")) body = await res.json().catch(() => undefined);

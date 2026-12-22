@@ -44,6 +44,18 @@ export function shortDate(date: Date | string) {
   return new Date(date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 }
 
+/** When something runs: "Dec 1 to Dec 23, 2026", "since Dec 1, 2026", "until Dec 23, 2026", or null with no dates. */
+export function runs(start: Date | string | null, end: Date | string | null) {
+  if (!start) return end ? `until ${shortDate(end)}` : null;
+  if (!end) return `since ${shortDate(start)}`;
+  const [a, b] = [new Date(start), new Date(end)];
+  const from = a.getFullYear() === b.getFullYear() ? a.toLocaleDateString("en-US", { month: "short", day: "numeric" }) : shortDate(a);
+  return `${from} to ${shortDate(b)}`;
+}
+
+/** The parts that exist, joined with commas, starting with a capital: "Northside, until Dec 23, 2026". */
+export const line = (...parts: (string | null | undefined | false)[]) => parts.filter(Boolean).join(", ").replace(/^./, (c) => c.toUpperCase());
+
 /** Days left until a date, or null when there is no end date. */
 export function daysLeft(end: Date | string | null) {
   if (!end) return null;

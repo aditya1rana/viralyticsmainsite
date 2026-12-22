@@ -136,7 +136,7 @@ export function SyncViewsButtons({ campaignId }: { campaignId: string }) {
           type="button"
           onClick={() => start("full")}
           disabled={busy}
-          className="inline-flex h-10 items-center rounded-full border border-line-2 px-4 text-[0.9rem] text-bone hover:border-bone/40 disabled:opacity-50"
+          className="inline-flex h-11 items-center rounded-full border border-line-2 px-5 text-[0.9375rem] text-bone transition-colors hover:border-bone/40 disabled:opacity-50"
           title="Check every clip, even ones that were updated recently or have stopped growing"
         >
           Full refresh
@@ -145,17 +145,17 @@ export function SyncViewsButtons({ campaignId }: { campaignId: string }) {
           type="button"
           onClick={() => start("smart")}
           disabled={busy}
-          className="inline-flex h-10 items-center gap-2 rounded-full bg-signal px-4 text-[0.9rem] font-medium text-ink hover:opacity-90 disabled:opacity-60"
+          className="inline-flex h-11 items-center gap-2 rounded-full bg-signal px-5 text-[0.9375rem] font-medium text-ink transition-colors hover:bg-ember disabled:opacity-60"
           title="Refresh views from Instagram, TikTok, YouTube and X, skipping clips that don't need it"
         >
-          <TrendingUp className={`h-4 w-4 ${busy ? "animate-pulse" : ""}`} aria-hidden />
+          {busy ? <RefreshCw className="h-4 w-4 animate-spin" aria-hidden /> : <TrendingUp className="h-4 w-4" aria-hidden />}
           {busy ? "Syncing views…" : "Sync views"}
         </button>
       </div>
       {(busy || result) && (
         <div className="basis-full">
           {busy ? (
-            <p role="status" className="text-[0.9rem] text-mute">
+            <p role="status" className="text-[0.9375rem] text-mute">
               {waitingOn ? `YouTube is done. Waiting for ${waitingOn}, which usually takes 1 to 3 minutes. You can leave this page.` : "Reading the latest views…"}
             </p>
           ) : (
@@ -176,7 +176,7 @@ export function SyncClipButton({ campaignId, id }: { campaignId: string; id: str
       type="button"
       onClick={() => start("full", [id])}
       disabled={busy}
-      className={`grid h-7 w-7 place-items-center rounded-full hover:bg-bone/5 hover:text-bone disabled:opacity-60 ${result && !result.ok ? "text-[#ff9a80]" : "text-dim"}`}
+      className={`grid h-9 w-9 place-items-center rounded-full transition-colors hover:bg-bone/5 pointer-coarse:h-11 pointer-coarse:w-11 hover:text-bone disabled:opacity-60 ${result && !result.ok ? "text-[#ff9a80]" : "text-dim"}`}
       title={label}
     >
       <RefreshCw className={`h-3.5 w-3.5 ${busy ? "animate-spin" : ""}`} aria-hidden />

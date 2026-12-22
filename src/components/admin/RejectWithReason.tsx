@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import type { ActionResult } from "@/lib/server/result";
 import { Submit } from "@/components/app/ui";
+import { smallButton } from "./ActionButton";
 
 type Action = (prev: unknown, form: FormData) => Promise<ActionResult>;
 
@@ -42,14 +43,14 @@ export function RejectWithReason({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className={`inline-flex items-center justify-center gap-1.5 rounded-full transition-colors ${go ? "text-mute hover:text-bone" : "border border-blood/50 text-[#ff8b70] hover:bg-blood/10"} ${wide ? "h-9 w-full text-[0.875rem]" : "h-8 px-3 text-[0.8125rem]"} ${className}`}
+        className={`inline-flex items-center justify-center gap-1.5 rounded-full transition-colors ${go ? "text-mute hover:text-bone" : "border border-blood/50 text-[#ff8b70] hover:bg-blood/10"} ${wide ? "h-10 w-full text-[0.9rem] pointer-coarse:h-11" : "h-9 px-4 text-[0.9rem] pointer-coarse:h-11"} ${className}`}
       >
         {label}
       </button>
     );
   }
   return (
-    <form action={run} className={`${wide ? "col-span-full w-full" : "inline-block w-72 text-left"} space-y-2 rounded-2xl border ${go ? "border-line-2" : "border-blood/40"} bg-ink/80 p-2.5`}>
+    <form action={run} className={`dm-rise ${wide ? "col-span-full w-full" : "inline-block w-72 max-w-full text-left"} space-y-2.5 border-l-2 pl-3 ${go ? "border-go" : "border-[#ff7a5c]"}`}>
       {Object.entries(fields).map(([k, v]) => (
         <input key={k} type="hidden" name={k} value={v} />
       ))}
@@ -59,17 +60,18 @@ export function RejectWithReason({
         maxLength={500}
         autoFocus
         placeholder={placeholder}
-        className="field !h-auto min-h-[3.5rem] w-full resize-y !py-2 !text-[0.875rem]"
+        aria-label={placeholder}
+        className="field !h-auto min-h-[4.5rem] w-full resize-y !py-2.5"
       />
       <div className="flex items-center gap-2">
-        <Submit variant={go ? "primary" : "danger"} className="!h-8 !px-3 !text-[0.8125rem]">
+        <Submit variant={go ? "primary" : "danger"} className={smallButton}>
           {label}
         </Submit>
-        <button type="button" onClick={() => setOpen(false)} className="label px-1 text-mute hover:text-bone">
+        <button type="button" onClick={() => setOpen(false)} className="h-9 px-3 text-[0.9rem] text-mute hover:text-bone pointer-coarse:h-11">
           Cancel
         </button>
       </div>
-      {state && !state.ok && <p className="label text-[#ff9a80]">{state.error}</p>}
+      {state && !state.ok && <p role="alert" className="text-[0.875rem] text-[#ff9a80]">{state.error}</p>}
     </form>
   );
 }

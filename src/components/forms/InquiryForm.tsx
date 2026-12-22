@@ -63,6 +63,7 @@ export function InquiryForm({ variant = "inquiry" }: { variant?: "inquiry" | "su
       const res = await fetch(`https://formsubmit.co/ajax/${site.email}`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
+        signal: AbortSignal.timeout(15_000),
         body: JSON.stringify({
           ...data,
           _subject: `${variant === "support" ? "Support request" : "New inquiry"} — ${data.name}${data.company ? ` (${data.company})` : ""}`,
@@ -75,13 +76,17 @@ export function InquiryForm({ variant = "inquiry" }: { variant?: "inquiry" | "su
       if (!ok) throw new Error(json?.message || `Request failed (${res.status})`);
       return true;
     })();
-    const [savedOk, emailResult] = await Promise.allSettled([saved, emailed]);
-    if ((savedOk.status === "fulfilled" && savedOk.value) || emailResult.status === "fulfilled") {
+    const emailError = emailed.then(
+      () => null,
+      (err: unknown) => (err instanceof DOMException ? "The form took too long to send." : err instanceof Error ? err.message : "The form couldn't be sent."),
+    );
+    // Saved is enough: the email goes on in the background, so a slow mail service never keeps anyone waiting.
+    const problem = (await saved) ? null : await emailError;
+    if (problem === null) {
       setStatus({ kind: "sent" });
       form.reset();
     } else {
-      const err = emailResult.status === "rejected" ? emailResult.reason : null;
-      setStatus({ kind: "error", message: err instanceof Error ? err.message : "The form couldn't be sent." });
+      setStatus({ kind: "error", message: problem });
     }
   }
 

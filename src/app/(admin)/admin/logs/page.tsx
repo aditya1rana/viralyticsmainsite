@@ -1,16 +1,20 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/server/auth";
 import { botLogs } from "@/lib/server/bot";
-import { PageTitle, Pager } from "@/components/app/Shell";
-import { qs } from "@/components/admin/Filters";
-import { ago, whole } from "@/lib/format";
+import { Empty, PageTitle, Pager, Table } from "@/components/app/Shell";
+import { qs, searchButton, searchForm } from "@/components/admin/Filters";
+import { ago, count, whole } from "@/lib/format";
 
 // Per-user page: it renders on request, so it opts out of instant-navigation checks.
 export const instant = false;
 
 export const metadata = { title: "Activity log" };
 
-const words = (a: string) => a.charAt(0) + a.slice(1).toLowerCase().replace(/_/g, " ");
+/** "MOD_WARN" reads "Warn", "PAYOUT_COMPLETED" reads "Payout completed". */
+const words = (a: string) => {
+  const s = a.replace(/^MOD_/, "").toLowerCase().replace(/_/g, " ");
+  return s.charAt(0).toUpperCase() + s.slice(1);
+};
 
 /** A short, readable line from the metadata the bot stored, without dumping raw JSON. */
 function detail(meta: unknown) {
@@ -29,9 +33,9 @@ export default async function Logs({ searchParams }: PageProps<"/admin/logs">) {
   const action = sp.action && data.actions.some((a) => a.action === sp.action) ? sp.action : "ALL";
   return (
     <>
-      <PageTitle title="Activity log" sub={`${whole(data.total)} entries. Everything the bot records: verifications, moderation, clips, campaigns, payouts and settings changes.`} />
-      <form className="mb-4 flex flex-wrap gap-2" action="/admin/logs">
-        <select name="action" defaultValue={action} className="field !h-10 !w-auto" aria-label="Show">
+      <PageTitle title="Activity log" sub={`${count(data.total, "entry", "entries")}. Everything the bot records: verifications, moderation, clips, campaigns and payouts.`} />
+      <form className={`${searchForm} mb-3`} action="/admin/logs">
+        <select name="action" defaultValue={action} className="field !w-auto max-w-full flex-1 sm:flex-none" aria-label="Show">
           <option value="ALL">Everything</option>
           {data.actions.map((a) => (
             <option key={a.action} value={a.action}>
@@ -39,43 +43,38 @@ export default async function Logs({ searchParams }: PageProps<"/admin/logs">) {
             </option>
           ))}
         </select>
-        <button className="h-10 rounded-full border border-line-2 px-4 text-[0.9375rem] text-bone hover:border-bone/40">Show</button>
+        <button className={searchButton}>Show</button>
       </form>
-      <div className="overflow-x-auto rounded-[18px] border border-line bg-panel">
-        <table className="dtable">
-          <thead>
-            <tr>
-              <th>When</th>
-              <th>What</th>
-              <th>By</th>
-              <th>Target</th>
-              <th>Details</th>
+      {data.rows.length ? (
+        <Table head={["What", "By", "Target", "Details"]}>
+          {data.rows.map((r) => (
+            <tr key={r.id}>
+              <td className="text-bone" title={r.createdAt.toISOString()}>
+                {words(r.action)}
+                <span className="block text-[0.875rem] text-dim">{ago(r.createdAt)}</span>
+              </td>
+              <td data-l="By">
+                {r.actor ? (
+                  <Link href={`/admin/members/${r.actor.id}`} className="hit text-bone transition-colors hover:text-signal">
+                    {r.actor.globalName || r.actor.username}
+                  </Link>
+                ) : (
+                  <span className="text-dim">The bot</span>
+                )}
+              </td>
+              <td data-l="Target" className="text-mute">
+                {r.targetType && words(r.targetType)}
+                {r.targetId && <span className="block break-all font-mono text-[0.875rem] text-dim">{r.targetId}</span>}
+              </td>
+              <td data-l="Details" className="max-w-[420px] break-words text-mute">
+                {r.reason ?? detail(r.metadata)}
+              </td>
             </tr>
-          </thead>
-          <tbody>
-            {data.rows.map((r) => (
-              <tr key={r.id}>
-                <td className="whitespace-nowrap text-mute" title={r.createdAt.toISOString()}>
-                  {ago(r.createdAt)}
-                </td>
-                <td className="whitespace-nowrap text-bone">{words(r.action)}</td>
-                <td>
-                  {r.actor ? (
-                    <Link href={`/admin/members/${r.actor.id}`} className="text-bone hover:text-signal">
-                      {r.actor.globalName || r.actor.username}
-                    </Link>
-                  ) : (
-                    <span className="text-dim">The bot</span>
-                  )}
-                </td>
-                <td className="font-mono text-[0.8rem] text-mute">{r.targetType ? `${r.targetType.toLowerCase()} ` : ""}{r.targetId ?? ""}</td>
-                <td className="max-w-[420px] truncate text-mute">{r.reason ?? detail(r.metadata) ?? ""}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {!data.rows.length && <p className="px-5 py-10 text-center text-mute">Nothing logged.</p>}
-      </div>
+          ))}
+        </Table>
+      ) : (
+        <Empty title="Nothing logged" />
+      )}
       <Pager page={data.page} pages={data.pages} href={(p) => qs("/admin/logs", { action: action === "ALL" ? undefined : action, page: p })} />
     </>
   );

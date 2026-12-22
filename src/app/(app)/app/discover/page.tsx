@@ -16,11 +16,22 @@ export default async function Discover() {
       <PageTitle
         title="Discover"
         sub={
-          live.length
-            ? `${live.length} live campaign${live.length === 1 ? "" : "s"} with ${money(open)} of budget open. Open one to read the brief and join.`
-            : "Live campaigns show up here, with their rate and budget left."
+          live.length ? (
+            <>
+              {live.length} live {live.length === 1 ? "campaign" : "campaigns"}
+              {open > 0 && (
+                <>
+                  , <span className="text-bone">{money(open)}</span> still to earn
+                </>
+              )}
+              .
+            </>
+          ) : (
+            "Live campaigns show up here."
+          )
         }
       />
+      <h2 className="sr-only">Live campaigns</h2>
       <Board campaigns={live} hrefBase="/app/campaigns" seenKey="discover" />
     </>
   );

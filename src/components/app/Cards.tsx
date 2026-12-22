@@ -1,111 +1,96 @@
 import Link from "next/link";
 import type { Dashboard } from "@/lib/server/clipper";
-import { Avatar } from "@/components/earn/bits";
-import { compact, money, whole } from "@/lib/format";
+import { STATUS_COLORS } from "@/components/charts/Charts";
+import { compact, money } from "@/lib/format";
+import { Num } from "./Num";
 
-type Viewer = { name: string; username: string; avatarUrl: string | null };
+/** The filled action on a page. */
+export const primaryButton = "inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-signal px-6 text-[0.9688rem] font-medium text-ink transition-colors hover:bg-ember";
+/** The quieter one beside it. */
+export const ghostButton = "inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-line-2 px-6 text-[0.9688rem] text-bone transition-colors hover:border-bone/40";
 
-const since = (d: Date | null) => (d ? d.toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" }) : null);
+export type SplitPart = { word: string; value: number; color: string };
 
-/** Avatar, name, approval rate and the three account totals. Used on Home and Profile. */
-export function ProfileCard({ viewer, d, children, className = "" }: { viewer: Viewer; d: Dashboard; children?: React.ReactNode; className?: string }) {
-  const rate = d.approvalRate;
-  const tiles = [
-    { label: "Followers", value: compact(d.followers), href: "/app/accounts" },
-    { label: "Accounts", value: whole(d.verifiedAccounts), href: "/app/accounts" },
-    { label: "Campaigns", value: whole(d.campaigns), href: "/app/campaigns" },
-  ];
+/**
+ * One amount split into its parts: a thin bar that draws in, then every part named with its value, so the
+ * colours are never the only way to tell them apart.
+ */
+export function Split({ parts, format, big = false }: { parts: SplitPart[]; format: (n: number) => string; big?: boolean }) {
+  const shown = parts.filter((p) => p.value > 0);
   return (
-    <section className={`flex flex-col justify-between rounded-[22px] bg-panel p-5 ring-1 ring-line sm:p-6 ${className}`}>
-      <div className="flex flex-wrap items-center gap-4 sm:gap-5">
-        <Avatar src={viewer.avatarUrl} name={viewer.name} size={72} />
-        <div className="min-w-0 flex-1">
-          <h2 className="display truncate text-[1.5rem] leading-tight text-bone">{viewer.name}</h2>
-          <p className="mt-0.5 truncate text-[0.9375rem] text-mute">
-            @{viewer.username}
-            {d.memberSince && <span className="text-dim">, clipping since {since(d.memberSince)}</span>}
-          </p>
-        </div>
-        {children}
-      </div>
-      <p className="mt-5 text-[0.9375rem] text-mute">
-        {rate == null ? (
-          "No clips reviewed yet."
-        ) : (
-          <>
-            <span className="tabular-nums text-bone">{Math.round(rate * 1000) / 10}%</span> of your reviewed clips were approved.
-          </>
-        )}
-      </p>
-      <dl className="mt-6 grid grid-cols-3 divide-x divide-line border-t border-line pt-5">
-        {tiles.map((t, i) => (
-          <Link key={t.label} href={t.href} className={`group block ${i === 0 ? "pr-4" : "px-4"}`}>
-            <dt className="text-[0.875rem] text-mute transition-colors group-hover:text-bone">{t.label}</dt>
-            <dd className="display mt-1.5 text-[1.6rem] leading-none tabular-nums text-bone">{t.value}</dd>
-          </Link>
+    <>
+      <span className={`flex gap-[2px] ${big ? "h-2.5" : "h-1.5"} ${shown.length ? "" : "rounded-full bg-bone/[0.08]"}`} aria-hidden>
+        {shown.map((p, i) => (
+          <span key={p.word} className="dm-x min-w-[4px] rounded-[3px]" style={{ flexGrow: p.value, flexBasis: 0, background: p.color, "--i": i * 4 } as React.CSSProperties} />
         ))}
-      </dl>
-    </section>
+      </span>
+      <span className={`flex flex-wrap gap-y-1.5 text-mute ${big ? "mt-4 gap-x-8 text-[0.9688rem]" : "mt-3 gap-x-4 text-[0.875rem]"}`}>
+        {parts.map((p) => (
+          <span key={p.word} className="inline-flex items-center gap-2">
+            <span className="h-2 w-2 shrink-0 rounded-[2px]" style={{ background: p.color }} aria-hidden />
+            <span>
+              <span className="tabular-nums text-bone">{format(p.value)}</span> {p.word}
+            </span>
+          </span>
+        ))}
+      </span>
+    </>
   );
 }
 
-/** Lifetime estimate, what's still unpaid, and a way into campaigns. */
-export function EarningsCard({ d, className = "" }: { d: Dashboard; className?: string }) {
-  const rows = [
-    { label: "Not paid yet", value: d.unpaid },
-    { label: "On the way", value: d.owed },
-    { label: "Paid out", value: d.paid },
-  ];
+/** Lifetime earnings as the biggest thing on the page, and where that money is now. */
+export function Earned({ d, label, children }: { d: Pick<Dashboard, "estimated" | "unpaid" | "owed" | "paid">; label: string; children?: React.ReactNode }) {
+  const m = (n: number) => money(n, "USD", { cents: true });
+  const value = m(d.estimated);
   return (
-    <section className={`flex flex-col justify-between rounded-[22px] bg-panel p-5 ring-1 ring-line sm:p-6 ${className}`}>
-      <div>
-        <p className="text-[0.9375rem] text-mute">Total earnings</p>
-        <p className="display mt-2.5 text-[clamp(2.4rem,4vw,3.3rem)] leading-none tabular-nums text-bone">{money(d.estimated, "USD", { cents: true })}</p>
+    <section aria-label="Total earnings">
+      <div className="@container">
+        <p className="dm-rise text-[1.0313rem] text-mute">{label}</p>
+        {/* Sized by its own length, so it fills the width whether it reads $9.40 or $12,904.18. */}
+        <p className="display mt-3 text-bone" style={{ fontSize: `clamp(3rem, ${Math.round(158 / Math.max(6, value.length))}cqi, 8.5rem)`, lineHeight: 0.95 }}>
+          <Num value={value} />
+        </p>
       </div>
-      <dl className="mt-7 grid grid-cols-3 gap-3 border-t border-line pt-5 text-[0.9rem]">
-        {rows.map((r) => (
-          <div key={r.label} className="min-w-0">
-            <dt className="truncate text-mute">{r.label}</dt>
-            <dd className="mt-1 truncate tabular-nums text-bone">{money(r.value, "USD", { cents: true })}</dd>
-          </div>
-        ))}
-      </dl>
-      <Link href="/app/campaigns" className="mt-6 inline-flex h-11 w-fit items-center rounded-full bg-signal px-5 text-[0.9375rem] font-medium text-ink transition-colors hover:bg-ember">
-        My campaigns
-      </Link>
+      <div className="mt-7 flex flex-wrap items-end justify-between gap-x-10 gap-y-7">
+        <div className="min-w-0 flex-1 basis-[20rem]">
+          <Split
+            big
+            format={m}
+            parts={[
+              { word: "not paid yet", value: d.unpaid, color: "#d9d3c8" },
+              { word: "on the way", value: d.owed, color: STATUS_COLORS.waiting },
+              { word: "paid out", value: d.paid, color: STATUS_COLORS.good },
+            ]}
+          />
+        </div>
+        {children && <div className="flex flex-wrap gap-2">{children}</div>}
+      </div>
     </section>
   );
 }
 
 const PARTS = [
-  { key: "approved", word: "approved", color: "bg-go" },
-  { key: "pending", word: "in review", color: "bg-flare" },
-  { key: "rejected", word: "rejected", color: "bg-[#ef7a62]" },
+  { key: "approved", word: "approved", color: STATUS_COLORS.good },
+  { key: "pending", word: "in review", color: STATUS_COLORS.waiting },
+  { key: "rejected", word: "rejected", color: STATUS_COLORS.bad },
 ] as const;
 
-/**
- * Big number with a bar split into approved, in review and rejected. The legend names every part,
- * so the colours are never the only way to tell them apart.
- */
-export function SplitStat({ label, total, parts, format = compact, href }: { label: string; total: number; parts: Record<(typeof PARTS)[number]["key"], number>; format?: (n: number) => string; href: string }) {
-  const sum = PARTS.reduce((n, p) => n + parts[p.key], 0);
-  return (
-    <Link href={href} className="group flex flex-col rounded-[22px] bg-panel p-5 ring-1 ring-line transition-shadow hover:ring-line-2">
-      <p className="text-[0.9375rem] text-mute">{label}</p>
-      <p className="display mt-2 text-[2.2rem] leading-none tabular-nums text-bone">{format(total)}</p>
-      <div className="mt-auto pt-5">
-        <div className="flex h-1.5 gap-0.5 overflow-hidden rounded-full bg-bone/[0.06]" aria-hidden>
-          {sum > 0 && PARTS.map((p) => parts[p.key] > 0 && <span key={p.key} className={`${p.color} rounded-full`} style={{ flexGrow: parts[p.key] }} />)}
-        </div>
-        <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[0.85rem] text-mute">
-          {PARTS.map((p) => (
-            <li key={p.key} className="inline-flex items-center gap-1.5">
-              <span className={`h-2 w-2 rounded-full ${p.color}`} aria-hidden />
-              <span className="tabular-nums text-bone">{format(parts[p.key])}</span> {p.word}
-            </li>
-          ))}
-        </ul>
-      </div>
+/** A big number with how much of it is approved, in review and rejected. */
+export function SplitStat({ label, total, parts, format = compact, href }: { label: string; total: number; parts: Record<(typeof PARTS)[number]["key"], number>; format?: (n: number) => string; href?: string }) {
+  const body = (
+    <>
+      <span className="block text-[0.9375rem] text-mute">{label}</span>
+      <span className="display mb-5 mt-2.5 block text-[2.75rem] text-bone" style={{ lineHeight: 1 }}>
+        <Num value={format(total)} />
+      </span>
+      <Split format={format} parts={PARTS.map((p) => ({ word: p.word, color: p.color, value: parts[p.key] }))} />
+    </>
+  );
+  return href ? (
+    <Link href={href} className="drule block pt-4">
+      {body}
     </Link>
+  ) : (
+    <div className="drule pt-4">{body}</div>
   );
 }

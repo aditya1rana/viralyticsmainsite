@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ExternalLink } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import { requireAdmin } from "@/lib/server/auth";
 import { CLIPPER_CAMPAIGNS_SINCE } from "@/lib/server/campaigns";
 import { adminCampaign, adminCampaignInsight, adminSubmissions, campaignClippers } from "@/lib/server/admin";
@@ -8,7 +8,11 @@ import { clientsForCampaign } from "@/lib/server/clients";
 import { campaignStatusAction, reviewApplicationAction, stopAnalyticsAction } from "@/app/actions/admin";
 import { analyticsCampaigns } from "@/lib/server/clipAnalytics";
 import { COLLECTING_ANALYTICS } from "@/lib/clipAnalytics";
-import { PageTitle, Panel, Stat } from "@/components/app/Shell";
+import { PageTitle, Panel, Stat, Stats, Table } from "@/components/app/Shell";
+import { ghostButton, primaryButton } from "@/components/app/Cards";
+import { LongTable } from "@/components/app/LongTable";
+import { Num } from "@/components/app/Num";
+import { Fold } from "@/components/app/Rows";
 import { ActionButton } from "@/components/admin/ActionButton";
 import { CampaignQuickEdit } from "@/components/admin/CampaignQuickEdit";
 import { AddClipsForm } from "@/components/admin/AddClipsForm";
@@ -29,6 +33,9 @@ export const instant = false;
 
 export const metadata = { title: "Campaign" };
 
+/** Clips shown on this page; the rest are on the Clips page. */
+const SHOWN = 8;
+
 /** How far the campaign's clippers are with their analytics, with the way to review or stop asking. */
 function AnalyticsPanel({ id, a }: { id: string; a: Awaited<ReturnType<typeof analyticsCampaigns>>[number] }) {
   const rows = [
@@ -40,25 +47,20 @@ function AnalyticsPanel({ id, a }: { id: string; a: Awaited<ReturnType<typeof an
   return (
     <Panel
       title="Clip analytics"
-      className="mb-4"
+      className="mt-14"
+      hint="Clippers here are paid once all their clips' analytics are approved."
       action={
         <ActionButton action={stopAnalyticsAction} fields={{ id }} confirm="Stop asking for analytics? Clippers' earnings here can then be paid without them.">
           Stop asking
         </ActionButton>
       }
     >
-      <p className="text-[0.9375rem] text-mute">
-        Clippers upload screenshots or a screen recording for each approved clip. Their earnings here are paid once all of theirs are approved.
-      </p>
-      <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <Stats className="grid-cols-2 sm:grid-cols-4">
         {rows.map((r) => (
-          <div key={r.l} className="rounded-xl border border-line px-4 py-3">
-            <dt className="text-[0.85rem] text-mute">{r.l}</dt>
-            <dd className="mt-1 text-[1.4rem] tabular-nums text-bone">{whole(r.v)}</dd>
-          </div>
+          <Stat key={r.l} label={r.l} value={whole(r.v)} />
         ))}
-      </dl>
-      <Link href={`/admin/analytics?campaign=${id}`} className="mt-4 inline-flex h-10 items-center rounded-full bg-signal px-5 text-[0.9375rem] font-medium text-ink hover:bg-ember">
+      </Stats>
+      <Link href={`/admin/analytics?campaign=${id}`} className={`${primaryButton} mt-8`}>
         Review analytics
       </Link>
     </Panel>
@@ -83,18 +85,16 @@ export default async function AdminCampaign({ params }: PageProps<"/admin/campai
 
   return (
     <>
-      <Link href="/admin/campaigns" className="mb-4 inline-flex items-center gap-2 text-[0.9375rem] text-mute hover:text-bone">
-        <ArrowLeft className="h-4 w-4" aria-hidden /> Campaigns
-      </Link>
       <PageTitle
         title={c.name}
+        back={{ href: "/admin/campaigns", label: "Campaigns" }}
         sub={
-          <span className="flex flex-wrap items-center gap-2">
-            <StatusPill status={c.status} />
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            {c.over ? <Pill tone="warn">End date passed</Pill> : <StatusPill status={c.status} />}
             {c.analyticsRequired && <Pill tone="warn">Analytics needed</Pill>}
             {c.createdAt < CLIPPER_CAMPAIGNS_SINCE && <Pill>Hidden from clippers</Pill>}
             <span>
-              {c.brandName || "No brand set"}, {rate.big} {rate.small}, {c.applicationMode === "MANUAL" ? "accounts reviewed by the team" : c.requireAccounts ? "accounts approved instantly" : "no accounts needed"}, {c.timeLeft.toLowerCase()}.
+              {[c.brandName, `${rate.big} ${rate.small}`, !c.over && c.timeLeft.toLowerCase()].filter(Boolean).join(", ")}
             </span>
           </span>
         }
@@ -125,11 +125,11 @@ export default async function AdminCampaign({ params }: PageProps<"/admin/campai
                 Collect analytics
               </ActionButton>
             )}
-            <Link href={`/admin/campaigns/${c.id}/edit`} className="inline-flex h-11 items-center rounded-full bg-signal px-5 text-[0.9375rem] font-medium text-ink hover:bg-ember">
+            <Link href={`/admin/campaigns/${c.id}/edit`} className={primaryButton}>
               Edit everything
             </Link>
             {c.status !== "DRAFT" && (
-              <Link href={`/earn/${c.id}`} className="inline-flex h-11 items-center gap-2 rounded-full border border-line-2 px-5 text-[0.9375rem] text-bone hover:border-bone/40">
+              <Link href={`/earn/${c.id}`} className={ghostButton}>
                 Public page <ExternalLink className="h-4 w-4" aria-hidden />
               </Link>
             )}
@@ -137,15 +137,33 @@ export default async function AdminCampaign({ params }: PageProps<"/admin/campai
         }
       />
 
-      <Panel
-        title="Edit this campaign"
-        className="mb-4"
-        action={
-          <Link href={`/admin/campaigns/${c.id}/edit`} className="text-[0.875rem] text-mute hover:text-bone">
-            Full editor
-          </Link>
-        }
-      >
+      <section aria-label="Budget" className="@container">
+        <p className="dm-rise text-[1.0313rem] text-mute">{c.budget != null ? `Left of the ${money(c.budget, c.currency)} budget` : "Earned so far, no budget cap"}</p>
+        <div className="mt-3 flex flex-wrap items-end justify-between gap-x-10 gap-y-4">
+          <p className="display text-[clamp(3.2rem,13cqi,7rem)] text-bone" style={{ lineHeight: 0.95 }}>
+            <Num value={money(c.budget != null ? Math.max(0, c.stats.remaining ?? 0) : c.stats.spent, c.currency)} />
+          </p>
+          {c.budget != null && (
+            <p className="dm-rise text-mute [--i:6]">
+              <span className="tabular-nums text-bone">{money(c.stats.spent, c.currency)}</span> earned by clippers, {Math.round(c.stats.progress * 100)}% used
+            </p>
+          )}
+        </div>
+        {c.budget != null && <Meter value={c.stats.progress} ticks={96} height={22} className="mt-6" />}
+      </section>
+
+      <div className="mt-12">
+        <Stats className="grid-cols-2 md:grid-cols-3 2xl:grid-cols-6">
+          <Stat label="Clips submitted" value={whole(c.stats.submissions)} hint={c.maxTotalSubmissions ? `limit ${whole(c.maxTotalSubmissions)}` : undefined} href={`/admin/clips?campaign=${c.id}`} />
+          <Stat label="To review" value={whole(x.pending)} hint={`${whole(x.rejected)} rejected`} href={`/admin/clips?campaign=${c.id}&status=PENDING`} />
+          <Stat label="Approved" value={whole(x.approved)} hint={reviewed ? `${Math.round((x.approved / reviewed) * 100)}% of reviewed` : "None reviewed"} href={`/admin/clips?campaign=${c.id}&status=APPROVED`} />
+          <Stat label="Approved views" value={compact(c.stats.approvedViews)} hint={`${compact(x.totalViews)} on all clips`} />
+          <Stat label="Clippers" value={whole(c.stats.clippers)} />
+          <Stat label="Accounts in" value={whole(x.accountsApproved)} hint={`${x.accountsPending} waiting, ${x.accountsRejected} declined`} />
+        </Stats>
+      </div>
+
+      <Panel title="Edit this campaign" className="mt-14" action={<Link href={`/admin/campaigns/${c.id}/edit`}>Full editor</Link>}>
         <CampaignQuickEdit
           c={{
             id: c.id,
@@ -167,44 +185,8 @@ export default async function AdminCampaign({ params }: PageProps<"/admin/campai
 
       {analytics && <AnalyticsPanel id={c.id} a={analytics} />}
 
-      <div className="rounded-[18px] border border-line bg-panel p-5">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="text-[0.9375rem] text-mute">Budget used</p>
-            <p className="display mt-1 text-[2.2rem] leading-none text-bone">
-              {money(c.stats.spent, c.currency)}
-              <span className="ml-2 text-[1.1rem] text-mute">{c.budget ? `of ${money(c.budget, c.currency)}` : "no cap"}</span>
-            </p>
-          </div>
-          {c.budget != null && (
-            <p className="text-right">
-              <span className="display block text-[1.6rem] leading-none text-go">{money(c.stats.remaining ?? 0, c.currency)}</span>
-              <span className="text-[0.875rem] text-mute">left, {Math.round(c.stats.progress * 100)}% used</span>
-            </p>
-          )}
-        </div>
-        <Meter value={c.stats.progress} ticks={96} height={22} className="mt-4" />
-      </div>
-
-      <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-3">
-        <Stat label="Clips submitted" value={whole(c.stats.submissions)} hint={c.maxTotalSubmissions ? `limit ${whole(c.maxTotalSubmissions)}` : undefined} />
-        <Stat label="Approved" value={whole(x.approved)} hint={reviewed ? `${Math.round((x.approved / reviewed) * 100)}% of reviewed` : "None reviewed"} />
-        <Stat label="Waiting for review" value={whole(x.pending)} hint={`${whole(x.rejected)} rejected`} />
-        <Stat label="Approved views" value={compact(c.stats.approvedViews)} hint={`${compact(x.totalViews)} on all clips`} />
-        <Stat label="Clippers" value={whole(c.stats.clippers)} />
-        <Stat label="Accounts in" value={whole(x.accountsApproved)} hint={`${x.accountsPending} waiting, ${x.accountsRejected} declined`} />
-      </div>
-
-      <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-12">
-        <Panel
-          title="Clips submitted per day"
-          className="xl:col-span-8"
-          action={
-            <Link href={`/admin/clips?campaign=${c.id}&status=PENDING`} className="text-[0.875rem] text-mute hover:text-bone">
-              Review clips
-            </Link>
-          }
-        >
+      <div className="mt-14 grid grid-cols-1 gap-x-14 gap-y-14 xl:grid-cols-12">
+        <Panel title="Clips a day" className="xl:col-span-8">
           <DailyColumns data={x.perDay} unit={["clip", "clips"]} />
         </Panel>
         <Panel title="Clips by platform" className="xl:col-span-4">
@@ -215,44 +197,28 @@ export default async function AdminCampaign({ params }: PageProps<"/admin/campai
           />
         </Panel>
 
-        <section className="xl:col-span-12" aria-label="Clips in this campaign">
-          <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
+        <section data-dm className="drule pt-5 xl:col-span-12" aria-label="Clips in this campaign">
+          <div className="mb-3 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
             <div>
-              <h2 className="font-medium text-bone">Clips in this campaign</h2>
-              <p className="mt-1 text-[0.875rem] text-mute">
-                Sync views reads the latest numbers from each platform; the pencil on a clip corrects one by hand. Tick clips to approve, reject or flag them together.
-                {clips.total > clips.rows.length ? ` Showing the newest ${clips.rows.length} of ${whole(clips.total)}.` : ""}
-              </p>
+              <h2 className="wide text-[1.25rem] font-semibold leading-snug text-bone">Newest clips</h2>
+              <p className="mt-1 max-w-[60ch] text-[0.9375rem] text-mute">Sync views reads the latest numbers from each platform.</p>
             </div>
-            <div className="flex flex-wrap items-center gap-4">
-              <Link href={`/admin/clips?campaign=${c.id}`} className="text-[0.875rem] text-mute hover:text-bone">
-                All clips, with filters
-              </Link>
-              <SyncViewsButtons campaignId={c.id} />
-            </div>
+            <SyncViewsButtons campaignId={c.id} />
           </div>
-          <ClipGrid rows={toClipRows(clips.rows)} showCampaign={false} />
-          <Panel title="Add clips for a clipper" className="mt-4">
-            <p className="mb-4 text-[0.9rem] text-mute">Submit on someone&apos;s behalf: a video they couldn&apos;t submit, one posted outside the site, or one the bot missed. Clipper limits and the account check don&apos;t apply here, but the same video can&apos;t be added twice.</p>
+          <ClipGrid rows={toClipRows(clips.rows.slice(0, SHOWN))} showCampaign={false} />
+          {clips.total > SHOWN && (
+            <Link href={`/admin/clips?campaign=${c.id}`} className={`${ghostButton} mt-10`}>
+              See all {whole(clips.total)} clips
+            </Link>
+          )}
+          <Fold title="Add clips for a clipper" hint="Submit on someone's behalf. Limits and the account check don't apply." className="mt-14">
             <AddClipsForm campaignId={c.id} clippers={clippers} />
-          </Panel>
+          </Fold>
         </section>
 
-        <Panel title="Account applications waiting" className="xl:col-span-12" pad={false} action={<Link href="/admin/applications" className="text-[0.875rem] text-mute hover:text-bone">All applications</Link>}>
+        <Panel title="Accounts waiting to join" className="xl:col-span-12" action={<Link href="/admin/applications">All applications</Link>}>
           {x.pendingAccounts.length ? (
-            <div className="overflow-x-auto">
-              <table className="dtable">
-                <thead>
-                  <tr>
-                    <th>Clipper</th>
-                    <th>Account</th>
-                    <th className="text-right">Followers</th>
-                    <th>Niche and audience</th>
-                    <th>Applied</th>
-                    <th className="text-right">Decision</th>
-                  </tr>
-                </thead>
-                <tbody>
+            <Table head={["Clipper", "Account", ">Followers", "Niche and audience", "Applied", ">Decision"]}>
                   {x.pendingAccounts.map((p) => {
                     const u = p.application.user;
                     const short = (r: string[]) => r.length > 0;
@@ -267,22 +233,22 @@ export default async function AdminCampaign({ params }: PageProps<"/admin/campai
                             {u.globalName || u.username}
                           </Link>
                         </td>
-                        <td>
+                        <td data-l="Account">
                           <a href={p.account.profileUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-bone hover:text-signal">
                             <PlatformGlyph platform={p.account.platform as PlatformKey} /> @{p.account.handle}
                           </a>
                         </td>
-                        <td className="text-right tabular-nums">
+                        <td data-l="Followers" className="text-right">
                           {p.account.followers != null ? compact(p.account.followers) : "Unknown"}
-                          {!followOk && <span className="block text-[0.75rem] text-[#ff7a5c]">below minimum</span>}
+                          {!followOk && <span className="block text-[0.875rem] text-[#ff7a5c]">below minimum</span>}
                         </td>
-                        <td className="text-mute">
+                        <td data-l="Niche and audience" className="text-mute">
                           {nicheLabel(p.account.niche)}, {audienceLabel(p.account.audience)}
-                          {(!nicheOk || !audOk) && <span className="block text-[0.75rem] text-[#ff7a5c]">outside campaign rules</span>}
+                          {(!nicheOk || !audOk) && <span className="block text-[0.875rem] text-[#ff7a5c]">outside campaign rules</span>}
                         </td>
-                        <td className="whitespace-nowrap text-mute">{shortDate(p.createdAt)}</td>
+                        <td data-l="Applied" className="whitespace-nowrap text-mute">{shortDate(p.createdAt)}</td>
                         <td>
-                          <span className="flex justify-end gap-1.5">
+                          <span className="flex gap-2 @min-[700px]:justify-end">
                             <ActionButton action={reviewApplicationAction} fields={{ id: p.id, decision: "APPROVED" }}>
                               Approve
                             </ActionButton>
@@ -294,107 +260,93 @@ export default async function AdminCampaign({ params }: PageProps<"/admin/campai
                       </tr>
                     );
                   })}
-                </tbody>
-              </table>
-            </div>
+            </Table>
           ) : (
-            <p className="px-5 py-8 text-center text-mute">{c.requireAccounts ? "No accounts waiting for this campaign." : "This campaign doesn't need connected accounts."}</p>
+            <p className="text-mute">{c.requireAccounts ? "No accounts waiting for this campaign." : "This campaign doesn't need connected accounts."}</p>
           )}
         </Panel>
 
-        <Panel title="Clippers in this campaign" className="xl:col-span-8" pad={false}>
+        <Panel title="Clippers in this campaign" className="xl:col-span-8">
           {x.leaders.length ? (
-            <div className="overflow-x-auto">
-              <table className="dtable">
-                <thead>
-                  <tr>
-                    <th>#</th>
-                    <th>Clipper</th>
-                    <th className="text-right">Approved / clips</th>
-                    <th className="text-right">Approved views</th>
-                    <th className="text-right">Earned</th>
-                  </tr>
-                </thead>
-                <tbody>
+            <LongTable head={["Clipper", ">Approved clips", ">Approved views", ">Earned"]} first={10} more={`Show all ${whole(x.leaders.length)} clippers`}>
                   {x.leaders.map((l, i) => (
                     <tr key={l.userId}>
-                      <td className="tabular-nums text-dim">{i + 1}</td>
                       <td>
-                        <Link href={`/admin/users/${l.userId}`} className="flex items-center gap-2.5 text-bone hover:text-signal">
+                        <Link href={`/admin/users/${l.userId}`} className="hit flex items-center gap-3 text-bone transition-colors hover:text-signal">
+                          <span className={`w-5 text-right ${i < 3 ? "text-signal" : "text-dim"}`}>{i + 1}</span>
                           <Avatar src={l.avatarUrl} name={l.name} size={28} />
                           {l.name}
                         </Link>
                       </td>
-                      <td className="text-right tabular-nums">
-                        <Link href={`/admin/clips?campaign=${c.id}&user=${l.userId}`} className="hover:text-signal">
-                          {l.approved}/{l.clips}
+                      <td data-l="Approved clips" className="text-right">
+                        <Link href={`/admin/clips?campaign=${c.id}&user=${l.userId}`} className="hit transition-colors hover:text-signal">
+                          {l.approved} of {l.clips}
                         </Link>
                       </td>
-                      <td className="text-right tabular-nums">{compact(l.approvedViews)}</td>
-                      <td className="text-right tabular-nums text-bone">
+                      <td data-l="Views" className="text-right">{compact(l.approvedViews)}</td>
+                      <td data-l="Earned" className="text-right text-bone">
                         {money(l.estimated, c.currency, { cents: true })}
-                        {c.limits.maxPerCreator != null && l.estimated > c.limits.maxPerCreator && <Pill tone="warn">over cap</Pill>}
+                        {c.limits.maxPerCreator != null && l.estimated > c.limits.maxPerCreator && <span className="ml-2"><Pill tone="warn">over cap</Pill></span>}
                       </td>
                     </tr>
                   ))}
-                </tbody>
-              </table>
-            </div>
+            </LongTable>
           ) : (
-            <p className="px-5 py-8 text-center text-mute">No clips yet.</p>
+            <p className="text-mute">No clips yet.</p>
           )}
         </Panel>
 
-        <Panel title="Settings" className="xl:col-span-4">
-          <Link href={`/admin/campaigns/${c.id}/edit`} className="group relative mb-4 block aspect-[4/3] overflow-hidden rounded-2xl border border-line">
+        <Panel title="What clippers see" className="xl:col-span-4">
+          <Link href={`/admin/campaigns/${c.id}/edit`} className="group relative mb-4 block aspect-[16/10] overflow-hidden rounded-[14px]">
             <CampaignArt name={c.brandName || c.name} imageUrl={c.imageUrl} sizes="(min-width: 1280px) 25vw, 100vw">
-              <span className="absolute bottom-3 right-3 rounded-full bg-ink/70 px-3 py-1.5 text-[0.85rem] text-bone backdrop-blur-md transition-colors group-hover:bg-ink/90">
+              <span className="absolute bottom-3 right-3 rounded-full bg-ink/70 px-3 py-1.5 text-[0.9rem] text-bone backdrop-blur-md transition-colors group-hover:bg-signal group-hover:text-ink">
                 {c.imageUrl ? "Change photo" : "Add a photo"}
               </span>
             </CampaignArt>
           </Link>
           <Requirements c={c} single />
-          <dl className="mt-4 space-y-2 text-[0.9375rem]">
-            <div className="flex justify-between gap-4">
-              <dt className="text-mute">Max payout per clip</dt>
-              <dd className="text-bone">{c.limits.maxPerVideo != null ? money(c.limits.maxPerVideo, c.currency, { cents: true }) : "No cap"}</dd>
-            </div>
-            <div className="flex justify-between gap-4">
-              <dt className="text-mute">Max payout per clipper</dt>
-              <dd className="text-bone">{c.limits.maxPerCreator != null ? money(c.limits.maxPerCreator, c.currency, { cents: true }) : "No cap"}</dd>
-            </div>
+          <dl className="text-[0.9375rem]">
+            {[
+              ["Most paid per clip", c.limits.maxPerVideo],
+              ["Most paid per clipper", c.limits.maxPerCreator],
+            ].map(([k, v]) => (
+              <div key={k} className="flex justify-between gap-4 border-b border-line py-3">
+                <dt className="text-mute">{k}</dt>
+                <dd className="text-bone">{typeof v === "number" ? money(v, c.currency, { cents: true }) : "No cap"}</dd>
+              </div>
+            ))}
           </dl>
-          {c.internalNotes && <p className="mt-4 rounded-xl border border-line bg-panel-2 p-3 text-[0.875rem] text-mute">{c.internalNotes}</p>}
-          <div className="mt-5 border-t border-line pt-4">
+          {c.internalNotes && <p className="mt-6 whitespace-pre-line border-l-2 border-line-2 pl-4 text-[0.9375rem] text-mute">{c.internalNotes}</p>}
+          <div className="mt-7">
             <p className="flex items-center justify-between text-[0.9375rem] text-mute">
               Clients who can see it
-              <Link href="/admin/clients" className="text-[0.875rem] hover:text-bone">
+              <Link href="/admin/clients" className="hit hover:text-bone">
                 Manage
               </Link>
             </p>
             {clients.length ? (
-              <ul className="mt-2 space-y-1">
+              <ul className="mt-1">
                 {clients.map((cl) => (
                   <li key={cl.id}>
-                    <Link href={`/admin/clients/${cl.id}`} className="text-[0.9375rem] text-bone hover:text-signal">
+                    <Link href={`/admin/clients/${cl.id}`} className="inline-flex min-h-11 items-center text-bone transition-colors hover:text-signal">
                       {cl.displayName || cl.username}
                     </Link>
-                    {!cl.isActive && <span className="ml-2 text-[0.8rem] text-dim">switched off</span>}
+                    {!cl.isActive && <span className="ml-2 text-[0.875rem] text-dim">switched off</span>}
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="mt-2 text-[0.875rem] text-dim">None yet.</p>
+              <p className="mt-2 text-[0.9375rem] text-dim">None yet.</p>
             )}
           </div>
         </Panel>
 
-        <Panel title="Every setting" className="xl:col-span-12" action={<Link href={`/admin/campaigns/${c.id}/edit`} className="text-[0.875rem] text-mute hover:text-bone">Edit</Link>}>
+        <Fold title="Every setting" hint="As stored, dates and Discord channels included." className="xl:col-span-12">
           <div className="grid gap-x-10 gap-y-8 md:grid-cols-2 xl:grid-cols-3">
             {settingGroups(c).map((g) => (
               <section key={g.title}>
-                <h3 className="text-[0.9375rem] font-medium text-bone">{g.title}</h3>
-                <dl className="mt-3 divide-y divide-line text-[0.9rem]">
+                <h3 className="text-[1.0313rem] font-medium text-bone">{g.title}</h3>
+                <dl className="mt-3 divide-y divide-line text-[0.9375rem]">
                   {g.rows.map(([k, v]) => (
                     <div key={k} className="flex items-baseline justify-between gap-4 py-2">
                       <dt className="text-mute">{k}</dt>
@@ -405,7 +357,7 @@ export default async function AdminCampaign({ params }: PageProps<"/admin/campai
               </section>
             ))}
           </div>
-        </Panel>
+        </Fold>
       </div>
     </>
   );

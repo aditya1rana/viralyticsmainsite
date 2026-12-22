@@ -64,8 +64,9 @@ const statusTone: Record<string, keyof typeof tones> = {
 };
 const statusText: Record<string, string> = { ACTIVE: "Live", VERIFIED: "Verified", PENDING: "Pending", FLAGGED: "Flagged", CLOSED: "Ended", ARCHIVED: "Archived" };
 
-export function StatusPill({ status }: { status: string }) {
-  const label = statusText[status] ?? status.charAt(0) + status.slice(1).toLowerCase().replace(/_/g, " ");
+/** `label` replaces the usual word, for things whose states read differently (a closed ticket isn't "Ended"). */
+export function StatusPill({ status, label: given }: { status: string; label?: string }) {
+  const label = given ?? statusText[status] ?? status.charAt(0) + status.slice(1).toLowerCase().replace(/_/g, " ");
   return (
     <Pill tone={statusTone[status] ?? "quiet"} dot={status === "ACTIVE"}>
       {label}

@@ -24,7 +24,7 @@ export function NichePicker({ name, defaultValue }: { name: string; defaultValue
 
   return (
     <div>
-      <p id={labelId} className="mb-1.5 text-[0.875rem] text-mute">
+      <p id={labelId} className="mb-2 text-[0.9375rem] text-mute">
         What is the page about?
       </p>
       <input type="hidden" name={name} value={value} />
@@ -52,7 +52,7 @@ export function NichePicker({ name, defaultValue }: { name: string; defaultValue
           </button>
         )}
       </div>
-      <div role="radiogroup" aria-labelledby={labelId} className="mt-2.5 flex max-h-[11.5rem] flex-wrap content-start gap-1.5 overflow-y-auto pr-1">
+      <div role="radiogroup" aria-labelledby={labelId} className="mt-2.5 flex max-h-[12.5rem] flex-wrap content-start gap-2 overflow-y-auto pr-1 [scrollbar-color:var(--color-line-2)_transparent] [scrollbar-width:thin]">
         {(shown.length ? shown : fallback).map(([k, label]) => {
           const on = value === k;
           return (
@@ -62,7 +62,7 @@ export function NichePicker({ name, defaultValue }: { name: string; defaultValue
               role="radio"
               aria-checked={on}
               onClick={() => setValue(k)}
-              className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-[0.875rem] transition-colors ${
+              className={`inline-flex h-10 items-center gap-1.5 rounded-full border px-4 text-[0.9375rem] transition-colors ${
                 on ? "border-signal bg-signal text-ink" : "border-line-2 text-bone/85 hover:border-bone/35 hover:text-bone"
               }`}
             >
@@ -72,7 +72,7 @@ export function NichePicker({ name, defaultValue }: { name: string; defaultValue
           );
         })}
       </div>
-      {!shown.length && <p className="mt-2 text-[0.85rem] text-dim">No niche matches that. Pick General, Other or Not sure.</p>}
+      {!shown.length && <p className="mt-2 text-[0.9rem] text-dim">No niche matches that. Pick General, Other or Not sure.</p>}
     </div>
   );
 }
@@ -83,11 +83,11 @@ export function AudiencePicker({ name, defaultValue }: { name: string; defaultVa
   const labelId = useId();
   return (
     <div>
-      <p id={labelId} className="mb-1.5 text-[0.875rem] text-mute">
+      <p id={labelId} className="mb-2 text-[0.9375rem] text-mute">
         Where are most of its viewers?
       </p>
       <input type="hidden" name={name} value={value} />
-      <div role="radiogroup" aria-labelledby={labelId} className="grid grid-cols-2 gap-2">
+      <div role="radiogroup" aria-labelledby={labelId} className="grid grid-cols-2 gap-x-5 gap-y-1">
         {AUDIENCES.map(([k, label, note]) => {
           const on = value === k;
           return (
@@ -97,20 +97,20 @@ export function AudiencePicker({ name, defaultValue }: { name: string; defaultVa
               role="radio"
               aria-checked={on}
               onClick={() => setValue(k)}
-              className={`rounded-2xl border px-3.5 py-3 text-left transition-colors ${on ? "border-signal bg-signal/[0.09]" : "border-line-2 hover:border-bone/35"}`}
+              className={`relative border-t pb-3 pt-3 text-left transition-colors after:absolute after:inset-x-0 after:-top-px after:h-[2px] after:origin-left after:bg-signal after:transition-transform after:duration-500 after:ease-[var(--ease-out-expo)] ${on ? "border-transparent" : "border-line-2 after:scale-x-0 hover:border-bone/35"}`}
             >
               <span className="flex items-center justify-between gap-2">
                 <span className="font-medium text-bone">{label}</span>
-                <span className={`grid h-4 w-4 place-items-center rounded-full border ${on ? "border-signal bg-signal text-ink" : "border-line-2"}`} aria-hidden>
+                <span className={`grid h-5 w-5 place-items-center rounded-full border ${on ? "border-signal bg-signal text-ink" : "border-line-2"}`} aria-hidden>
                   {on && <Check className="h-3 w-3" strokeWidth={3} />}
                 </span>
               </span>
-              <span className="mt-1 block text-[0.8rem] leading-snug text-mute">{note}</span>
+              <span className="mt-1 block text-[0.875rem] leading-snug text-mute">{note}</span>
             </button>
           );
         })}
       </div>
-      <p className="mt-2 text-[0.8rem] text-dim">Check your Instagram, TikTok or YouTube analytics for top countries.</p>
+      <p className="mt-2 text-[0.875rem] text-dim">Check your Instagram, TikTok or YouTube analytics for top countries.</p>
     </div>
   );
 }

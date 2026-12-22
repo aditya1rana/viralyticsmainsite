@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 import { joinCampaignAction, submitClipAction } from "@/app/actions/clipper";
 import { BrandTile, PlatformGlyph, Pill } from "@/components/earn/bits";
-import { Check, CircleAlert } from "lucide-react";
+import { Check, CircleAlert, ClipboardPaste } from "lucide-react";
 import { compact, money } from "@/lib/format";
 import { platformInfo, type PlatformKey } from "@/lib/platforms";
 import { parseVideoUrl } from "@/lib/videoUrl";
@@ -47,13 +47,30 @@ function payLine(t: SubmitTarget) {
   return parts.join(", ");
 }
 
+/** Fills the box from the clipboard in one tap. Browsers that won't share it leave typing and pasting as before. */
+function PasteButton({ onPaste }: { onPaste: (text: string) => void }) {
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.preventDefault();
+        navigator.clipboard
+          ?.readText()
+          .then((t) => t.trim() && onPaste(t.trim()))
+          .catch(() => {});
+      }}
+      className="hit inline-flex items-center gap-1.5 text-signal hover:text-ember"
+    >
+      <ClipboardPaste className="h-4 w-4" aria-hidden /> Paste
+    </button>
+  );
+}
+
 /** One campaign in the picker: who it's for, where it takes clips and what it pays. */
 function TargetCard({ t, chosen, onPick, single }: { t: SubmitTarget; chosen: boolean; onPick?: () => void; single: boolean }) {
   return (
     <label
-      className={`flex items-center gap-3 rounded-2xl border p-3 transition-colors ${
-        chosen ? "border-signal/70 bg-signal/[0.06]" : "cursor-pointer border-line-2 hover:border-bone/30"
-      } has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-signal`}
+      className={`flex items-center gap-3 border-b border-line py-3.5 transition-colors ${chosen ? "[&_.font-medium]:text-signal" : "cursor-pointer hover:border-bone/30"} has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-signal`}
     >
       {single ? (
         <input type="hidden" name="campaignId" value={t.id} />
@@ -119,18 +136,18 @@ export function SubmitClipForm({ targets, fixed = false }: { targets: SubmitTarg
 
       {target && (
         <div>
-          <p className="label mb-2 text-mute">Post from</p>
+          <p className="mb-2 text-[0.9375rem] text-mute">Post from</p>
           {target.accounts.length ? (
-            <ul className="flex flex-wrap gap-1.5">
+            <ul className="flex flex-wrap gap-x-5 gap-y-2">
               {target.accounts.map((a) => (
-                <li key={a.id} className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-line-2 px-2.5 py-1 text-[0.85rem] text-bone">
-                  <PlatformGlyph platform={a.platform} className="h-3.5 w-3.5 shrink-0" />
+                <li key={a.id} className="inline-flex max-w-full items-center gap-2 text-bone">
+                  <PlatformGlyph platform={a.platform} className="h-4 w-4 shrink-0 text-mute" />
                   <span className="truncate">@{a.handle}</span>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="rounded-xl border border-dashed border-line-2 px-3.5 py-3 text-[0.875rem] text-mute">
+            <p className="border-l-2 border-flare pl-4 text-[0.9375rem] text-mute">
               {target.requireAccounts ? "None of your accounts is approved in this campaign yet. " : "You don't have a verified account on this campaign's platforms. "}
               <Link href={target.requireAccounts ? `/app/campaigns/${target.id}` : "/app/accounts"} className="text-bone underline underline-offset-2">
                 {target.requireAccounts ? "Add an account" : "Connect one"}
@@ -141,12 +158,14 @@ export function SubmitClipForm({ targets, fixed = false }: { targets: SubmitTarg
       )}
 
       <label className="block">
-        <span className="mb-2 flex items-baseline justify-between gap-3">
-          <span className="label text-mute">Video links</span>
-          {urls.length > 0 && (
-            <span className={`text-[0.8rem] tabular-nums ${tooMany ? "text-[#ff9a80]" : "text-dim"}`}>
+        <span className="mb-2 flex min-h-6 items-center justify-between gap-3 text-[0.9375rem]">
+          <span className="text-mute">Video links</span>
+          {urls.length > 0 ? (
+            <span className={`tabular-nums ${tooMany ? "text-[#ff9a80]" : "text-dim"}`}>
               {urls.length} of {MAX_CLIPS_PER_PASTE}
             </span>
+          ) : (
+            <PasteButton onPaste={(t) => setText(t)} />
           )}
         </span>
         <textarea
@@ -159,15 +178,15 @@ export function SubmitClipForm({ targets, fixed = false }: { targets: SubmitTarg
           }}
           rows={Math.min(8, Math.max(3, text.split("\n").length))}
           placeholder="Paste your video links here, one per line"
-          className="field text-[0.9375rem] [scrollbar-color:var(--color-line-2)_transparent] [scrollbar-width:thin]"
+          className="field [scrollbar-color:var(--color-line-2)_transparent] [scrollbar-width:thin]"
           autoComplete="off"
           spellCheck={false}
         />
       </label>
 
       {checks.length > 0 && (
-        <div className="rounded-2xl border border-line bg-ink/40">
-          <p className="flex items-center justify-between gap-3 border-b border-line px-3.5 py-2.5 text-[0.85rem]">
+        <div>
+          <p className="flex items-center justify-between gap-3 border-b border-line-2 pb-2.5 text-[0.9375rem]" aria-live="polite">
             <span className="text-bone">
               {ready} ready{toFix > 0 && <span className="text-[#ff9a80]">, {toFix} to fix</span>}
             </span>
@@ -175,7 +194,7 @@ export function SubmitClipForm({ targets, fixed = false }: { targets: SubmitTarg
           </p>
           <ul className="max-h-60 divide-y divide-line overflow-y-auto [scrollbar-color:var(--color-line-2)_transparent] [scrollbar-width:thin]" aria-label="Pasted links">
             {checks.map((c, i) => (
-              <li key={i} className="flex items-start gap-2.5 px-3.5 py-2.5 text-[0.85rem]">
+              <li key={i} className="dm-rise flex items-start gap-3 py-3 text-[0.9rem]">
                 <span className={`mt-0.5 shrink-0 ${c.error ? "text-[#ff9a80]" : "text-go"}`}>
                   {c.error ? <CircleAlert className="h-4 w-4" aria-label="Needs fixing" /> : c.platform ? <PlatformGlyph platform={c.platform} className="h-4 w-4" /> : null}
                 </span>
@@ -193,10 +212,10 @@ export function SubmitClipForm({ targets, fixed = false }: { targets: SubmitTarg
       {tooMany && <p className="text-[0.85rem] text-[#ff9a80]">That&apos;s more than {MAX_CLIPS_PER_PASTE} links. Submit the first {MAX_CLIPS_PER_PASTE}, then paste the rest.</p>}
 
       <div className="space-y-3">
-        <Submit pendingText={ready > 1 ? `Checking ${ready} links` : "Checking the link"} pending={pending} disabled={tooMany || !target || ready === 0} className="w-full">
+        <Submit pendingText={ready > 1 ? `Checking ${ready} links` : "Checking the link"} pending={pending} disabled={tooMany || !target || ready === 0} className="!h-12 w-full">
           {ready > 1 ? `Submit ${ready} clips` : "Submit clip"}
         </Submit>
-        <p className="text-center text-[0.8rem] text-dim">Post the clip first, then paste its link. We check who posted it before it goes in.</p>
+        <p className="text-[0.875rem] text-dim">We check who posted each video before it goes in.</p>
       </div>
       <Result state={state} />
     </form>
@@ -209,7 +228,7 @@ export function JoinOpenForm({ campaignId }: { campaignId: string }) {
   return (
     <form action={action}>
       <input type="hidden" name="campaignId" value={campaignId} />
-      <Submit pendingText="Joining" className="w-full">
+      <Submit pendingText="Joining" className="!h-12 w-full">
         Join campaign
       </Submit>
       <Result state={state} />
@@ -220,9 +239,9 @@ export function JoinOpenForm({ campaignId }: { campaignId: string }) {
 /** The reason the team gave for declining an account in this campaign. */
 export function DeclineNote({ note }: { note: string }) {
   return (
-    <div className="mt-3 rounded-xl border border-blood/40 bg-blood/[0.08] px-3.5 py-3">
-      <p className="text-[0.85rem] font-medium text-[#ff9a80]">Why an account was declined</p>
-      <p className="mt-1 whitespace-pre-line text-[0.9rem] text-bone">{note}</p>
+    <div className="mt-4 border-l-2 border-[#ff7a5c] py-0.5 pl-4">
+      <p className="text-[0.9375rem] font-medium text-[#ff9a80]">Why an account was declined</p>
+      <p className="mt-1 whitespace-pre-line text-[0.9688rem] text-bone">{note}</p>
     </div>
   );
 }
@@ -264,18 +283,14 @@ export function JoinCampaignForm({
       <p className="text-[0.9375rem] text-mute">
         Pick the accounts you&apos;ll post from{maxAccounts != null ? `, up to ${maxAccounts}` : ""}. {manual ? "The team reviews each one, usually within a day." : "Eligible accounts are approved straight away."}
       </p>
-      <ul className="mt-4 space-y-2">
+      <ul className="mt-3 border-b border-line">
         {accounts.map((a) => {
           const locked = Boolean(a.reason) || a.linked === "APPROVED" || a.linked === "PENDING";
           const checked = !locked && picked.has(a.id);
           const disabled = locked || (full && !checked);
           return (
-            <li key={a.id}>
-              <label
-                className={`flex items-center gap-3 rounded-xl border px-3.5 py-3 transition-colors ${
-                  disabled ? "border-line opacity-70" : "cursor-pointer border-line-2 hover:border-bone/30 has-[:checked]:border-signal has-[:checked]:bg-signal/[0.06]"
-                }`}
-              >
+            <li key={a.id} className="border-t border-line">
+              <label className={`flex min-h-14 items-center gap-3.5 py-3 transition-opacity ${disabled ? "opacity-65" : "cursor-pointer"}`}>
                 <input
                   type="checkbox"
                   name="accountId"
@@ -283,12 +298,11 @@ export function JoinCampaignForm({
                   disabled={disabled}
                   checked={checked}
                   onChange={(e) => toggle(a.id, e.target.checked)}
-                  className="h-4 w-4 accent-[var(--signal)]"
-                />
+                                  />
                 <PlatformGlyph platform={a.platform} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-bone">@{a.handle}</span>
-                  <span className="label block text-dim">{a.reason ?? (a.followers != null ? `${compact(a.followers)} followers` : "Verified")}</span>
+                  <span className="block text-[0.875rem] text-dim">{a.reason ?? (a.followers != null ? `${compact(a.followers)} followers` : "Verified")}</span>
                 </span>
                 {a.linked && <Pill tone={a.linked === "APPROVED" ? "live" : a.linked === "PENDING" ? "warn" : "bad"}>{a.linked === "APPROVED" ? "In" : a.linked === "PENDING" ? "In review" : "Declined"}</Pill>}
               </label>
@@ -298,16 +312,16 @@ export function JoinCampaignForm({
       </ul>
       {declineNote && <DeclineNote note={declineNote} />}
       {open.length > 0 && maxAccounts != null && (
-        <p className="label mt-3 text-dim" aria-live="polite">
+        <p className="mt-3 text-[0.9rem] text-dim" aria-live="polite">
           {inAlready + chosen} of {cap} accounts used{full ? ". That's the limit for this campaign." : ""}
         </p>
       )}
       {accounts.length === 0 && (
-        <p className="mt-4 rounded-xl border border-dashed border-line-2 px-4 py-5 text-center text-[0.9375rem] text-mute">You haven&apos;t connected any accounts yet.</p>
+        <p className="mt-4 text-[0.9688rem] text-mute">You haven&apos;t connected any accounts yet.</p>
       )}
       <div className="mt-4 flex flex-wrap items-center gap-3">
         {open.length > 0 && <Submit pendingText="Joining" disabled={chosen === 0}>{manual ? "Apply with selected" : "Join with selected"}</Submit>}
-        <Link href="/app/accounts" className="text-[0.9375rem] text-mute underline-offset-4 hover:text-bone hover:underline">
+        <Link href="/app/accounts" className="hit text-[0.9375rem] text-mute hover:text-bone">
           Connect another account
         </Link>
       </div>

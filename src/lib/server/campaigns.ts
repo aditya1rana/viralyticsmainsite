@@ -116,13 +116,20 @@ export function computeStats(
   return { ...agg, spent, remaining: budget && budget > 0 ? Math.max(0, budget - spent) : null, progress };
 }
 
+/**
+ * True once a campaign's end date has passed, even while staff still have it switched to live. Clips are refused
+ * from that moment (see liveCampaign), so everyone outside the admin area sees it as ended.
+ */
+export const isOver = (c: Pick<Campaign, "status" | "endsAt">) => c.status === "ACTIVE" && c.endsAt != null && c.endsAt.getTime() <= Date.now();
+export const shownStatus = (c: Pick<Campaign, "status" | "endsAt">): Campaign["status"] => (isOver(c) ? "CLOSED" : c.status);
+
 export function toCard(c: Campaign, stats: CampaignStats, imageUrl: string | null = null): CampaignCard {
   return {
     id: c.id,
     name: c.name,
     brandName: c.brandName,
     description: c.description,
-    status: c.status,
+    status: shownStatus(c),
     platforms: c.platforms as PlatformKey[],
     hashtags: c.hashtags,
     budget: num(c.contractValue),
@@ -146,12 +153,11 @@ export function toCard(c: Campaign, stats: CampaignStats, imageUrl: string | nul
 }
 
 function timeLeft(c: Pick<Campaign, "status" | "endsAt" | "analyticsRequired">) {
-  if (c.status === "CLOSED" || c.status === "ARCHIVED") return "Ended";
+  if (c.status === "CLOSED" || c.status === "ARCHIVED" || isOver(c)) return "Ended";
   if (c.status === "PAUSED") return c.analyticsRequired ? "Collecting analytics" : "Paused";
   if (c.status === "DRAFT") return "Draft";
   const d = daysLeft(c.endsAt);
   if (d == null) return "No end date";
-  if (d <= 0) return "Ends today";
   return `${d} day${d === 1 ? "" : "s"} left`;
 }
 
@@ -206,7 +212,7 @@ export async function getLiveCampaigns(): Promise<CampaignCard[]> {
   cacheTag(CAMPAIGNS_TAG);
   cacheLife(PUBLIC_DATA);
   const rows = await db.campaign.findMany({
-    where: { guildId: guildId(), status: "ACTIVE", ...clipperCampaign },
+    where: { guildId: guildId(), status: "ACTIVE", OR: [{ endsAt: null }, { endsAt: { gt: new Date() } }], ...clipperCampaign },
     orderBy: [{ createdAt: "desc" }],
     take: 120,
   });

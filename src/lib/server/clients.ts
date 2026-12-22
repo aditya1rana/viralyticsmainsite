@@ -10,6 +10,9 @@ import { guildId } from "./env";
 import { UserError } from "./result";
 import { sessionSecret } from "./sessionToken";
 import { clipsPerDay } from "./analytics";
+import { campaignImages } from "./campaignImages";
+import { shownStatus } from "./campaigns";
+import { tooManyTries, triedAndFailed } from "./tries";
 import type { PlatformKey } from "@/lib/platforms";
 
 // Brand clients: read-only access to the campaigns assigned to them. The rows are the bot's
@@ -125,10 +128,15 @@ const MAX_AGE = 60 * 60 * 24 * 7;
 /** Binds a session to the current password: resetting it ends every session. */
 const fingerprint = (passwordHash: string) => hash(`session:${passwordHash}`).slice(0, 24);
 
-export async function signInClient(username: string, password: string) {
-  const c = await db.clientUser.findUnique({ where: { username: username.trim().toLowerCase() } });
+export async function signInClient(username: string, password: string, from: string) {
+  const name = username.trim().toLowerCase().slice(0, 80);
+  if (tooManyTries(from, name)) throw new UserError("Too many tries. Wait 15 minutes, or ask your Viralytics contact for a new password.");
+  const c = await db.clientUser.findUnique({ where: { username: name } });
   // Same message whether the name or the password is wrong.
-  if (!c || !passwordMatches(password, c.passwordHash)) throw new UserError("That username and password don't match.");
+  if (!c || password.length > 200 || !passwordMatches(password, c.passwordHash)) {
+    triedAndFailed(from, name);
+    throw new UserError("That username and password don't match.");
+  }
   if (!c.isActive) throw new UserError("This account is switched off. Ask your Viralytics contact to turn it back on.");
   await setClientCookie(c.id, c.passwordHash);
   await db.clientUser.update({ where: { id: c.id }, data: { lastLoginAt: new Date() } });
@@ -194,20 +202,33 @@ export async function requireClient() {
 
 export async function clientCampaignList(campaignIds: string[]) {
   if (!campaignIds.length) return [];
-  const [campaigns, totals] = await Promise.all([
-    db.campaign.findMany({ where: { id: { in: campaignIds } }, orderBy: { updatedAt: "desc" }, select: { id: true, name: true, brandName: true, status: true, startsAt: true, endsAt: true } }),
-    db.submission.groupBy({ by: ["campaignId"], where: { campaignId: { in: campaignIds }, status: { in: ["APPROVED", "PENDING"] } }, _count: { _all: true }, _sum: { viewsCount: true } }),
+  const [campaigns, totals, images] = await Promise.all([
+    db.campaign.findMany({ where: { id: { in: campaignIds } }, orderBy: { updatedAt: "desc" }, select: { id: true, name: true, brandName: true, status: true, startsAt: true, endsAt: true, viewsGoal: true } }),
+    db.submission.groupBy({ by: ["campaignId"], where: { campaignId: { in: campaignIds }, status: { in: ["APPROVED", "PENDING"] } }, _count: { _all: true }, _sum: { viewsCount: true, likesCount: true } }),
+    campaignImages(),
   ]);
   return campaigns.map((c) => {
     const t = totals.find((x) => x.campaignId === c.id);
-    return { ...c, videos: t?._count._all ?? 0, views: t?._sum.viewsCount ?? 0 };
+    return { ...c, status: shownStatus(c), viewsGoal: c.viewsGoal ? Number(c.viewsGoal) : 0, imageUrl: images[c.id] ?? null, videos: t?._count._all ?? 0, views: t?._sum.viewsCount ?? 0, likes: t?._sum.likesCount ?? 0 };
   });
+}
+
+/** The most watched approved videos that have a picture from their platform, best first. */
+export async function bestVideos(campaignIds: string[], take = 12) {
+  if (!campaignIds.length) return [];
+  const rows = await db.submission.findMany({
+    where: { campaignId: { in: campaignIds }, status: "APPROVED", thumbnailUrl: { not: null } },
+    orderBy: { viewsCount: "desc" },
+    take,
+    select: { id: true, platform: true, originalUrl: true, viewsCount: true, creatorHandle: true, thumbnailUrl: true },
+  });
+  return rows.map((v) => ({ id: v.id, href: v.originalUrl, thumb: v.thumbnailUrl!, views: v.viewsCount, platform: v.platform as PlatformKey, by: v.creatorHandle }));
 }
 
 /** One campaign's numbers and videos, as the bot's client portal shows them. Counts approved and pending clips. */
 export async function clientCampaign(campaignId: string) {
   const countable = { campaignId, status: { in: ["APPROVED" as const, "PENDING" as const] } };
-  const [c, byStatus, byPlatform, agg, videos, perDay] = await Promise.all([
+  const [c, byStatus, byPlatform, agg, videos, perDay, creators] = await Promise.all([
     db.campaign.findUnique({ where: { id: campaignId } }),
     db.submission.groupBy({ by: ["status"], where: { campaignId }, _count: { _all: true } }),
     db.submission.groupBy({ by: ["platform"], where: countable, _count: { _all: true }, _sum: { viewsCount: true, likesCount: true } }),
@@ -218,14 +239,15 @@ export async function clientCampaign(campaignId: string) {
       take: 500,
       select: { id: true, platform: true, originalUrl: true, viewsCount: true, likesCount: true, status: true, creatorHandle: true, createdAt: true },
     }),
-    clipsPerDay({ campaignId, days: 45 }),
+    clipsPerDay({ campaignId, days: 45, counted: true }),
+    db.submission.groupBy({ by: ["creatorHandle"], where: { ...countable, creatorHandle: { not: null } } }),
   ]);
   if (!c) return null;
   const st = (s: string) => byStatus.find((r) => r.status === s)?._count._all ?? 0;
   const views = agg._sum.viewsCount ?? 0;
   const goal = c.viewsGoal ? Number(c.viewsGoal) : 0;
   return {
-    c,
+    c: { ...c, status: shownStatus(c) },
     approved: st("APPROVED"),
     pending: st("PENDING"),
     rejected: st("REJECTED"),
@@ -238,6 +260,7 @@ export async function clientCampaign(campaignId: string) {
       .map((p) => ({ platform: p.platform as PlatformKey, videos: p._count._all, views: p._sum.viewsCount ?? 0, likes: p._sum.likesCount ?? 0 }))
       .sort((a, b) => b.views - a.views),
     perDay,
+    creators: creators.length,
     list: videos,
   };
 }

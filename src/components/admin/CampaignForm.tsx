@@ -2,10 +2,13 @@
 
 import { useState, useSyncExternalStore } from "react";
 import { saveCampaignAction } from "@/app/actions/admin";
-import { Result, Submit, useKeptForm } from "@/components/app/ui";
+import { useKeptForm } from "@/components/app/ui";
 import { PlatformGlyph } from "@/components/earn/bits";
 import { NICHES, PLATFORMS, audienceRuleOptions, platformInfo } from "@/lib/platforms";
+import { Field as Labelled } from "./CampaignQuickEdit";
+import { Choice, Switch } from "./Choice";
 import { PayCapField } from "./PayCapField";
+import { SaveBar } from "./SaveBar";
 import { StatusPicker } from "./StatusPicker";
 
 export type CampaignFormValues = {
@@ -79,40 +82,40 @@ function LocalDateTime({ name, initial }: { name: string; initial?: string | nul
   );
 }
 
-function Field({ label, hint, children, wide }: { label: string; hint?: string; children: React.ReactNode; wide?: boolean }) {
+/** `wide` takes the whole group; `long` needs a full row on phones, where short answers sit two to a row. */
+function Field({ label, hint, children, wide, long }: { label: string; hint?: string; children: React.ReactNode; wide?: boolean; long?: boolean }) {
   return (
-    <label className={`block ${wide ? "sm:col-span-2" : ""}`}>
-      <span className="label mb-1.5 block text-mute">{label}</span>
+    <Labelled label={label} hint={hint} className={wide ? "col-span-2" : long ? "col-span-2 sm:col-span-1" : ""}>
       {children}
-      {hint && <span className="label mt-1.5 block text-dim">{hint}</span>}
-    </label>
+    </Labelled>
   );
 }
 
 function Group({ title, sub, children }: { title: string; sub?: string; children: React.ReactNode }) {
   return (
-    <fieldset className="grid gap-x-8 gap-y-5 border-t border-line py-8 first:border-t-0 first:pt-0 lg:grid-cols-12">
+    <fieldset data-dm className="drule grid gap-x-14 gap-y-6 pb-12 pt-6 lg:grid-cols-12">
       <legend className="sr-only">{title}</legend>
       <div className="lg:col-span-4">
-        <h2 className="font-medium text-bone">{title}</h2>
-        {sub && <p className="mt-1 text-[0.9rem] text-mute">{sub}</p>}
+        <h2 className="wide text-[1.25rem] font-semibold leading-snug text-bone">{title}</h2>
+        {sub && <p className="mt-1.5 max-w-[46ch] text-[0.9375rem] leading-relaxed text-mute">{sub}</p>}
       </div>
-      <div className="grid gap-4 sm:grid-cols-2 lg:col-span-8">{children}</div>
+      <div className="fgrid grid-cols-2 gap-x-4 sm:gap-x-6 lg:col-span-8">{children}</div>
     </fieldset>
   );
 }
 
-function Chips({ name, options, initial }: { name: string; options: readonly (readonly [string, string])[]; initial: string[] }) {
+/** A labelled set of choices across the whole group. */
+function Choices({ label, name, options, initial }: { label: string; name: string; options: readonly (readonly [string, React.ReactNode])[]; initial: string[] }) {
   return (
-    <div className="flex flex-wrap gap-1.5">
-      {options.map(([k, v]) => (
-        <label key={k} className="cursor-pointer">
-          <input type="checkbox" name={name} value={k} defaultChecked={initial.includes(k)} className="peer sr-only" />
-          <span className="inline-flex h-8 items-center rounded-full border border-line-2 px-3 text-[0.8125rem] text-mute transition-colors peer-checked:border-signal peer-checked:bg-signal/10 peer-checked:text-bone peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-signal">
+    <div role="group" aria-label={label} className="col-span-2">
+      <span className="mb-3 block text-[0.9375rem] text-mute">{label}</span>
+      <div className="flex flex-wrap gap-2">
+        {options.map(([k, v]) => (
+          <Choice key={k} name={name} value={k} on={initial.includes(k)}>
             {v}
-          </span>
-        </label>
-      ))}
+          </Choice>
+        ))}
+      </div>
     </div>
   );
 }
@@ -130,27 +133,25 @@ export function CampaignForm({ initial = {} }: { initial?: CampaignFormValues })
         <Field label="Campaign name" wide>
           <input name="name" required maxLength={90} defaultValue={initial.name} className="field" />
         </Field>
-        <Field label="Brand or creator">
+        <Field label="Brand or creator" long>
           <input name="brandName" defaultValue={initial.brandName ?? ""} className="field" />
         </Field>
-        <StatusPicker status={initial.status ?? "DRAFT"} analyticsRequired={initial.analyticsRequired ?? false} hint="Drafts are hidden. Live campaigns take clips." />
+        <StatusPicker status={initial.status ?? "DRAFT"} analyticsRequired={initial.analyticsRequired ?? false} hint="Drafts are hidden. Live campaigns take clips." className="col-span-2 sm:col-span-1" />
         <Field label="The brief" wide>
           <textarea name="description" rows={4} defaultValue={initial.description ?? ""} className="field" />
         </Field>
-        <div className="sm:col-span-2">
-          <span className="label mb-1.5 block text-mute">Platforms (none selected means any)</span>
-          <div className="flex flex-wrap gap-1.5">
-            {PLATFORMS.map((p) => (
-              <label key={p} className="cursor-pointer">
-                <input type="checkbox" name="platforms" value={p} defaultChecked={initial.platforms?.includes(p)} className="peer sr-only" />
-                <span className="inline-flex h-9 items-center gap-2 rounded-full border border-line-2 px-3.5 text-[0.875rem] text-mute transition-colors peer-checked:border-signal peer-checked:bg-signal/10 peer-checked:text-bone peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-signal">
-                  <PlatformGlyph platform={p} className="h-3.5 w-3.5" />
-                  {platformInfo[p].short}
-                </span>
-              </label>
-            ))}
-          </div>
-        </div>
+        <Choices
+          label="Platforms (none selected means any)"
+          name="platforms"
+          initial={initial.platforms ?? []}
+          options={PLATFORMS.map((p) => [
+            p,
+            <>
+              <PlatformGlyph key={p} platform={p} className="h-4 w-4" />
+              {platformInfo[p].short}
+            </>,
+          ])}
+        />
       </Group>
 
       <Group title="Money" sub="Budget left on the board is approved views times the rate, capped at the budget.">
@@ -171,7 +172,7 @@ export function CampaignForm({ initial = {} }: { initial?: CampaignFormValues })
         </Field>
       </Group>
 
-      <Group title="Brief details" sub="Shown on the campaign page. One rule per line. Links in the brief, content guidelines and rules (content folders, examples) only show to clippers in the campaign.">
+      <Group title="Brief details" sub="Shown on the campaign page. One rule per line. Links here only show to clippers in the campaign.">
         <Field label="How to post" hint="Account setup and posting steps. Links here, such as a logo for the profile picture, are shown to everyone." wide>
           <textarea name="instructions" rows={3} defaultValue={initial.instructions ?? ""} className="field" />
         </Field>
@@ -187,13 +188,12 @@ export function CampaignForm({ initial = {} }: { initial?: CampaignFormValues })
       </Group>
 
       <Group title="Who can take part" sub="Connected-account rules match the ones the bot uses in Discord.">
-        <label className="flex items-center gap-3 sm:col-span-2">
-          <input type="checkbox" name="requireAccounts" checked={requireAccounts} onChange={(e) => setRequireAccounts(e.target.checked)} className="h-4 w-4 accent-[var(--signal)]" />
-          <span className="text-bone">Clippers must join with verified accounts</span>
-        </label>
+        <Switch name="requireAccounts" checked={requireAccounts} onChange={setRequireAccounts} className="col-span-2">
+          Clippers must join with verified accounts
+        </Switch>
         {/* Kept in the form while hidden so saved rules survive switching the requirement off and on. */}
         <div className={requireAccounts ? "contents" : "hidden"}>
-            <Field label="Approval">
+            <Field label="Approval" long>
               <select name="applicationMode" defaultValue={initial.applicationMode ?? "AUTO"} className="field">
                 <option value="AUTO">Approve eligible accounts instantly</option>
                 <option value="MANUAL">Staff review each account</option>
@@ -205,14 +205,8 @@ export function CampaignForm({ initial = {} }: { initial?: CampaignFormValues })
             <Field label="Minimum followers">
               <input name="minAccountFollowers" inputMode="numeric" defaultValue={v(initial.minAccountFollowers)} className="field" />
             </Field>
-            <div className="sm:col-span-2">
-              <span className="label mb-1.5 block text-mute">Allowed niches (none means any)</span>
-              <Chips name="allowedNiches" options={NICHES.filter(([k]) => k !== "UNKNOWN")} initial={initial.allowedNiches ?? []} />
-            </div>
-            <div className="sm:col-span-2">
-              <span className="label mb-1.5 block text-mute">Allowed audiences (none means any)</span>
-              <Chips name="allowedAudiences" options={audienceRuleOptions(initial.allowedAudiences ?? [])} initial={initial.allowedAudiences ?? []} />
-            </div>
+            <Choices label="Allowed niches (none means any)" name="allowedNiches" options={NICHES.filter(([k]) => k !== "UNKNOWN")} initial={initial.allowedNiches ?? []} />
+            <Choices label="Allowed audiences (none means any)" name="allowedAudiences" options={audienceRuleOptions(initial.allowedAudiences ?? [])} initial={initial.allowedAudiences ?? []} />
         </div>
       </Group>
 
@@ -246,10 +240,10 @@ export function CampaignForm({ initial = {} }: { initial?: CampaignFormValues })
         <Field label="Total clips">
           <input name="maxTotalSubmissions" inputMode="numeric" defaultValue={v(initial.maxTotalSubmissions)} placeholder="No limit" className="field" />
         </Field>
-        <Field label="Starts" hint="Your local time. Leave empty to start as soon as it's live.">
+        <Field label="Starts" long hint="Your local time. Leave empty to start as soon as it's live.">
           <LocalDateTime name="startsAt" initial={initial.startsAt} />
         </Field>
-        <Field label="Ends" hint="Your local time. Leave empty for no end date.">
+        <Field label="Ends" long hint="Your local time. Leave empty for no end date.">
           <LocalDateTime name="endsAt" initial={initial.endsAt} />
         </Field>
         <Field label="Staff notes" hint="Never shown to clippers." wide>
@@ -259,20 +253,13 @@ export function CampaignForm({ initial = {} }: { initial?: CampaignFormValues })
 
       <Group title="Discord" sub="Ids the bot uses for this campaign. Campaigns made with the bot fill these in; leave them as they are unless you've moved a channel or role.">
         {DISCORD_FIELDS.map(([k, l]) => (
-          <Field key={k} label={l}>
-            <input name={k} inputMode="numeric" defaultValue={initial.discord?.[k] ?? ""} placeholder="Not set" className="field font-mono text-[0.875rem]" />
+          <Field key={k} label={l} long>
+            <input name={k} inputMode="numeric" defaultValue={initial.discord?.[k] ?? ""} placeholder="Not set" className="field font-mono" />
           </Field>
         ))}
       </Group>
 
-      <div className="sticky bottom-4 mt-4 flex items-center justify-between gap-4 rounded-2xl border border-line-2 bg-ink/90 px-4 py-3 backdrop-blur">
-        <div className="min-w-0 flex-1">
-          <Result state={state} />
-        </div>
-        <Submit pendingText="Saving" pending={pending}>
-          {initial.id ? "Save changes" : "Create campaign"}
-        </Submit>
-      </div>
+      <SaveBar pending={pending} label={initial.id ? "Save changes" : "Create campaign"} state={state} />
     </form>
   );
 }

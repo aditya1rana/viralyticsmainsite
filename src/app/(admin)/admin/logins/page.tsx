@@ -6,10 +6,11 @@ import { lastActive } from "@/lib/server/visits";
 import { revokeLoginAction } from "@/app/actions/admin";
 import { ActionButton } from "@/components/admin/ActionButton";
 import { SESSION_MAX_AGE } from "@/lib/server/session";
-import { PageTitle, Pager, Panel, Stat } from "@/components/app/Shell";
+import { Empty, PageTitle, Pager, Panel, Stat, Stats, Table } from "@/components/app/Shell";
+import { Fold, Who } from "@/components/app/Rows";
 import { Bars, DailyColumns } from "@/components/charts/Charts";
-import { Tabs, qs } from "@/components/admin/Filters";
-import { Avatar, Pill } from "@/components/earn/bits";
+import { FilterRow, Tabs, qs, searchButton, searchForm } from "@/components/admin/Filters";
+import { Pill } from "@/components/earn/bits";
 import { NewMark, SeenNow } from "@/components/app/NewSince";
 import { ago, count, plural, shortDate, whole } from "@/lib/format";
 import { countryName } from "@/lib/countries";
@@ -22,8 +23,8 @@ export const metadata = { title: "Website logins" };
 const VIEWS = [
   ["ALL", "People"],
   ["log", "Every sign-in"],
+  ["charts", "Charts"],
 ] as const;
-
 
 const device = (r: { browser: string | null; os: string | null; device: string | null }) =>
   [r.browser, r.os && `on ${r.os}`].filter(Boolean).join(" ") || r.device || "Unknown browser";
@@ -44,7 +45,7 @@ const COOKIES = [
 export default async function Logins({ searchParams }: PageProps<"/admin/logins">) {
   const admin = await requireAdmin();
   const sp = (await searchParams) as { view?: string; q?: string; page?: string; state?: string; user?: string };
-  const view = sp.view === "log" ? "log" : "people";
+  const view = sp.view === "log" || sp.view === "charts" ? sp.view : "people";
   const page = Number(sp.page) || 1;
   const [o, perDay] = await Promise.all([
     loginOverview(),
@@ -57,7 +58,7 @@ export default async function Logins({ searchParams }: PageProps<"/admin/logins"
   return (
     <>
       <SeenNow seenKey="admin-logins" />
-      <PageTitle title="Website logins" sub="Everyone who has signed in to the site with Discord or Google, when and from what, and whether their sign-in cookie still works." />
+      <PageTitle title="Website logins" sub="Who has signed in to the site, when and from what." />
 
       {!o || !perDay ? (
         <Panel title="Login history isn't switched on yet">
@@ -68,73 +69,81 @@ export default async function Logins({ searchParams }: PageProps<"/admin/logins"
         </Panel>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-6">
+          <Stats className="grid-cols-2 md:grid-cols-3 2xl:grid-cols-6">
             <Stat label="Signed in, 24 hours" value={whole(o.day)} hint={plural(o.day, "person", "people")} />
             <Stat label="Signed in, 7 days" value={whole(o.week)} hint={plural(o.week, "person", "people")} />
             <Stat label="Signed in, 30 days" value={whole(o.month)} hint={count(o.signIns, "sign-in", "sign-ins")} />
-            <Stat label="Active cookies" value={whole(o.active)} hint={`${count(o.activePeople, "person", "people")} signed in now`} />
+            <Stat label="Signed in now" value={whole(o.activePeople)} hint={`on ${count(o.active, "browser", "browsers")}`} />
             <Stat label="Signed out, 30 days" value={whole(o.signOuts)} hint="used Sign out" />
             <Stat label="Ever signed in" value={whole(o.ever)} hint={plural(o.ever, "person", "people")} />
+          </Stats>
+
+          <div className="mt-14">
+            <FilterRow>
+              <Tabs base="/admin/logins" param="view" value={view === "people" ? "ALL" : view} options={VIEWS} query={{ q: sp.q }} label="What to show" />
+              {view !== "charts" && (
+                <form className={searchForm} action="/admin/logins">
+                  {view === "log" && <input type="hidden" name="view" value="log" />}
+                  {view === "log" && sp.user && <input type="hidden" name="user" value={sp.user} />}
+                  {view === "log" && (
+                    <select name="state" defaultValue={sp.state ?? "all"} className="field !w-auto" aria-label="Which sign-ins">
+                      {Object.entries(COOKIE_FILTERS).map(([k, v]) => (
+                        <option key={k} value={k}>
+                          {v}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                  <input name="q" defaultValue={sp.q} placeholder="Name or Discord id" aria-label="Name or Discord id" className="field" />
+                  <button className={searchButton}>Search</button>
+                </form>
+              )}
+            </FilterRow>
           </div>
 
-          <Panel title="Sign-ins per day" className="mt-4">
-            <DailyColumns data={perDay} unit={["sign-in", "sign-ins"]} />
-          </Panel>
-
-          <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
-            <Panel title="Devices, 30 days">
-              <Bars rows={o.devices.map((r) => ({ key: r.label, label: r.label, value: r.n }))} format={whole} empty="No sign-ins yet." />
-            </Panel>
-            <Panel title="Browsers, 30 days">
-              <Bars rows={o.browsers.slice(0, 6).map((r) => ({ key: r.label, label: r.label, value: r.n }))} format={whole} empty="No sign-ins yet." />
-            </Panel>
-            <Panel title="Countries, 30 days">
-              <Bars rows={o.countries.slice(0, 6).map((r) => ({ key: r.label, label: countryName(r.label), value: r.n }))} format={whole} empty="No sign-ins yet." />
-            </Panel>
-          </div>
-
-          <div className="mb-4 mt-10 flex flex-wrap items-center justify-between gap-3">
-            <Tabs base="/admin/logins" param="view" value={view === "log" ? "log" : "ALL"} options={VIEWS} query={{ q: sp.q }} />
-            <form className="flex flex-wrap gap-2" action="/admin/logins">
-              {view === "log" && <input type="hidden" name="view" value="log" />}
-              {view === "log" && sp.state && <input type="hidden" name="state" value={sp.state} />}
-              <input name="q" defaultValue={sp.q} placeholder="Name or Discord id" className="field !h-10 !w-56" aria-label="Search people" />
-              <button className="h-10 rounded-full border border-line-2 px-4 text-[0.9375rem] text-bone hover:border-bone/40">Search</button>
-            </form>
-          </div>
-
-          {view === "people" ? <People q={sp.q} page={page} me={admin.id} /> : <Log q={sp.q} page={page} state={sp.state} user={sp.user} me={admin.id} />}
+          {view === "people" ? (
+            <People q={sp.q} page={page} me={admin.id} />
+          ) : view === "log" ? (
+            <Log q={sp.q} page={page} state={sp.state} user={sp.user} me={admin.id} />
+          ) : (
+            <div className="mt-10 grid grid-cols-1 gap-x-14 gap-y-14 lg:grid-cols-3">
+              <Panel title="Sign-ins a day" className="lg:col-span-3">
+                <DailyColumns data={perDay} unit={["sign-in", "sign-ins"]} />
+              </Panel>
+              <Panel title="Devices, 30 days">
+                <Bars rows={o.devices.map((r) => ({ key: r.label, label: r.label, value: r.n }))} format={whole} empty="No sign-ins yet." />
+              </Panel>
+              <Panel title="Browsers, 30 days">
+                <Bars rows={o.browsers.slice(0, 6).map((r) => ({ key: r.label, label: r.label, value: r.n }))} format={whole} empty="No sign-ins yet." />
+              </Panel>
+              <Panel title="Countries, 30 days">
+                <Bars rows={o.countries.slice(0, 6).map((r) => ({ key: r.label, label: countryName(r.label), value: r.n }))} format={whole} empty="No sign-ins yet." />
+              </Panel>
+            </div>
+          )}
         </>
       )}
 
-      <Panel title="Cookies the site sets" className="mt-10" pad={false}>
-        <div className="overflow-x-auto">
-          <table className="dtable">
-            <thead>
-              <tr>
-                <th>Cookie</th>
-                <th>What it does</th>
-                <th>Lasts</th>
-                <th>Sent to</th>
-              </tr>
-            </thead>
-            <tbody>
-              {COOKIES.map((c) => (
-                <tr key={c.name}>
-                  <td className="whitespace-nowrap text-bone">{c.name}</td>
-                  <td className="min-w-[18rem] text-mute">{c.job}</td>
-                  <td className="whitespace-nowrap">{c.lasts}</td>
-                  <td className="whitespace-nowrap text-mute">{c.where}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <p className="border-t border-line px-5 py-4 text-[0.85rem] leading-relaxed text-dim">
-          Page scripts can&apos;t read either cookie, and the site sets no analytics or advertising cookies. An active cookie means it hasn&apos;t expired,
-          been signed out or been replaced by a new sign-in in that browser. Signing a device out here stops its cookie working at once. The site can&apos;t see someone clearing cookies in their own browser.
+      <Fold title="Cookies the site sets" hint="What each one is for and how long it lasts." className="mt-16">
+        <Table head={["Cookie", "What it does", "Lasts", "Sent to"]}>
+          {COOKIES.map((c) => (
+            <tr key={c.name}>
+              <td className="whitespace-nowrap text-bone">{c.name}</td>
+              <td data-l="What it does" className="text-mute">
+                {c.job}
+              </td>
+              <td data-l="Lasts">{c.lasts}</td>
+              <td data-l="Sent to" className="text-mute">
+                {c.where}
+              </td>
+            </tr>
+          ))}
+        </Table>
+        <p className="mt-5 max-w-[75ch] text-[0.9375rem] leading-relaxed text-mute">
+          Page scripts can&apos;t read either cookie, and the site sets no analytics or advertising cookies. Signing a device out here stops its cookie working at
+          once. The site can&apos;t see someone clearing cookies in their own browser.
         </p>
-      </Panel>
+      </Fold>
     </>
   );
 }
@@ -143,58 +152,42 @@ export default async function Logins({ searchParams }: PageProps<"/admin/logins"
 async function People({ q, page, me }: { q?: string; page: number; me: string }) {
   const data = await loginPeople({ q, page });
   const active = await lastActive(data.rows.map((r) => r.id));
+  if (!data.rows.length) return <Empty title={q ? "No one matches" : "No one has signed in yet"} />;
   return (
     <>
-      <div className="overflow-x-auto rounded-[18px] border border-line bg-panel">
-        <table className="dtable">
-          <thead>
-            <tr>
-              <th>Person</th>
-              <th>Last sign-in</th>
-              <th>Last active</th>
-              <th>Latest browser</th>
-              <th className="text-right">Sign-ins</th>
-              <th>Cookies</th>
-              <th>First sign-in</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.rows.map((r) => (
-              <tr key={r.id}>
-                <td>
-                  <Link href={`/admin/users/${r.id}`} className="flex items-center gap-2.5 text-bone hover:text-signal">
-                    <Avatar src={r.avatarUrl} name={r.globalName || r.username} size={30} />
-                    <span className="min-w-0">
-                      <span className="block truncate">{r.globalName || r.username}</span>
-                      <span className="block text-[0.8rem] text-dim">@{r.username}</span>
-                    </span>
-                    {r.id !== me && <NewMark seenKey="admin-logins" at={r.last} label="Signed in" firstAt={r.first} firstLabel="First time" />}
-                  </Link>
-                </td>
-                <td className="whitespace-nowrap text-mute" title={new Date(r.last).toISOString()}>
-                  {ago(r.last)}
-                </td>
-                <td className="whitespace-nowrap text-mute">{active.get(r.id) ? ago(active.get(r.id)!) : "Not seen yet"}</td>
-                <td className="whitespace-nowrap">
-                  {device(r)}
-                  <span className="block text-[0.8rem] text-dim">
-                    {[r.device, r.country && countryName(r.country)].filter(Boolean).join(", ") || "Location unknown"}
-                  </span>
-                </td>
-                <td className="text-right tabular-nums">
-                  <Link href={qs("/admin/logins", { view: "log", user: r.id })} className="text-bone underline decoration-line-2 underline-offset-4 hover:text-signal">
-                    {whole(r.logins)}
-                  </Link>
-                </td>
-                <td>{r.active ? <Pill tone="live" dot>{whole(r.active)} active</Pill> : <Pill>None active</Pill>}</td>
-                <td className="whitespace-nowrap text-mute">{shortDate(r.first)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {!data.rows.length && <p className="px-5 py-12 text-center text-mute">{q ? "No one who has signed in matches." : "No one has signed in since login history started."}</p>}
-      </div>
-      <p className="mt-3 text-[0.8rem] text-dim">{count(data.total, "person", "people")}. Several active cookies means they&apos;re signed in on more than one browser or device.</p>
+      <Table head={["Person", "Last sign-in", "Last active", "Latest browser", ">Sign-ins", "Now", "First sign-in"]} wide>
+        {data.rows.map((r) => (
+          <tr key={r.id}>
+            <td>
+              <span className="flex min-w-0 items-center gap-3">
+                <Who href={`/admin/users/${r.id}`} src={r.avatarUrl} name={r.globalName || r.username} sub={`@${r.username}`} />
+                {r.id !== me && <NewMark seenKey="admin-logins" at={r.last} label="Signed in" firstAt={r.first} firstLabel="First time" />}
+              </span>
+            </td>
+            <td data-l="Last sign-in" className="whitespace-nowrap text-mute" title={new Date(r.last).toISOString()}>
+              {ago(r.last)}
+            </td>
+            <td data-l="Last active" className="whitespace-nowrap text-mute">
+              {active.get(r.id) ? ago(active.get(r.id)!) : "Not seen yet"}
+            </td>
+            <td data-l="Latest browser">
+              {device(r)}
+              <span className="block text-[0.875rem] text-dim">{[r.device, r.country && countryName(r.country)].filter(Boolean).join(", ") || "Location unknown"}</span>
+            </td>
+            <td data-l="Sign-ins" className="text-right">
+              <Link href={qs("/admin/logins", { view: "log", user: r.id })} className="hit text-bone underline decoration-line-2 underline-offset-4 transition-colors hover:text-signal">
+                {whole(r.logins)}
+              </Link>
+            </td>
+            <td data-l="Now" className="whitespace-nowrap">
+              {r.active ? <span className="text-go">Signed in{r.active > 1 ? ` on ${whole(r.active)}` : ""}</span> : <span className="text-dim">Signed out</span>}
+            </td>
+            <td data-l="First sign-in" className="whitespace-nowrap text-mute">
+              {shortDate(r.first)}
+            </td>
+          </tr>
+        ))}
+      </Table>
       <Pager page={data.page} pages={data.pages} href={(p) => qs("/admin/logins", { q, page: p })} />
     </>
   );
@@ -206,78 +199,63 @@ async function Log({ q, page, state, user, me }: { q?: string; page: number; sta
   const query = { view: "log", q, user, state: data.state === "all" ? undefined : data.state };
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        <Tabs
-          base="/admin/logins"
-          param="state"
-          value={data.state === "all" ? "ALL" : data.state}
-          options={Object.entries(COOKIE_FILTERS).map(([k, v]) => [k === "all" ? "ALL" : k, v] as const)}
-          query={query}
-        />
+      <p className="mt-4 text-[0.9375rem] text-mute">
+        {count(data.total, "sign-in", "sign-ins")}
         {user && (
-          <Link href={qs("/admin/logins", { ...query, user: undefined })} className="text-[0.9rem] text-mute underline decoration-line-2 underline-offset-4 hover:text-bone">
-            Showing one person. Show everyone
-          </Link>
+          <>
+            {" "}
+            by one person.{" "}
+            <Link href={qs("/admin/logins", { ...query, user: undefined })} className="hit text-bone underline decoration-line-2 underline-offset-4 hover:text-signal">
+              Show everyone
+            </Link>
+          </>
         )}
-      </div>
-      <div className="overflow-x-auto rounded-[18px] border border-line bg-panel">
-        <table className="dtable">
-          <thead>
-            <tr>
-              <th>Person</th>
-              <th>Signed in</th>
-              <th>Browser</th>
-              <th>Address</th>
-              <th>Cookie</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.rows.map((r) => {
-              const s = cookieState(r, now);
-              return (
-                <tr key={r.id}>
-                  <td>
-                    <Link href={`/admin/users/${r.user.id}`} className="flex items-center gap-2.5 text-bone hover:text-signal">
-                      <Avatar src={r.user.avatarUrl} name={r.user.globalName || r.user.username} size={30} />
-                      <span className="min-w-0">
-                        <span className="block truncate">{r.user.globalName || r.user.username}</span>
-                        <span className="block text-[0.8rem] text-dim">@{r.user.username}</span>
-                      </span>
-                      {r.user.id !== me && <NewMark seenKey="admin-logins" at={r.createdAt} />}
-                    </Link>
-                  </td>
-                  <td className="whitespace-nowrap" title={r.createdAt.toISOString()}>
-                    {ago(r.createdAt)}
-                    <span className="block text-[0.8rem] text-dim">{r.createdAt.toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" })} UTC</span>
-                  </td>
-                  <td className="whitespace-nowrap">
-                    {device(r)}
-                    <span className="block text-[0.8rem] text-dim">{[r.device, r.country && countryName(r.country)].filter(Boolean).join(", ") || "Location unknown"}</span>
-                  </td>
-                  <td className="whitespace-nowrap text-mute">{r.host}</td>
-                  <td className="whitespace-nowrap">
-                    <Pill tone={STATE[s].tone} dot={s === "active"}>
-                      {STATE[s].label}
-                    </Pill>
-                    <span className="mt-1 block text-[0.8rem] text-dim">
-                      {s === "active" ? `until ${shortDate(r.expiresAt)}` : s === "expired" ? `on ${shortDate(r.expiresAt)}` : r.endedAt ? ago(r.endedAt) : ""}
-                    </span>
-                    {s === "active" && (
-                      <div className="mt-2">
-                        <ActionButton action={revokeLoginAction} fields={{ id: r.id }} confirm="Sign this browser out? They'll need to sign in again there.">
-                          Sign out this device
-                        </ActionButton>
-                      </div>
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-        {!data.rows.length && <p className="px-5 py-12 text-center text-mute">No sign-ins match.</p>}
-      </div>
-      <p className="mt-3 text-[0.8rem] text-dim">{count(data.total, "sign-in", "sign-ins")}.</p>
+      </p>
+      {data.rows.length ? (
+        <Table head={["Person", "Signed in", "Browser", "Address", "Now", ">Change"]}>
+          {data.rows.map((r) => {
+            const s = cookieState(r, now);
+            return (
+              <tr key={r.id}>
+                <td>
+                  <span className="flex min-w-0 items-center gap-3">
+                    <Who href={`/admin/users/${r.user.id}`} src={r.user.avatarUrl} name={r.user.globalName || r.user.username} sub={`@${r.user.username}`} />
+                    {r.user.id !== me && <NewMark seenKey="admin-logins" at={r.createdAt} />}
+                  </span>
+                </td>
+                <td data-l="Signed in" title={r.createdAt.toISOString()}>
+                  {ago(r.createdAt)}
+                  <span className="block text-[0.875rem] text-dim">{r.createdAt.toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" })} UTC</span>
+                </td>
+                <td data-l="Browser">
+                  {device(r)}
+                  <span className="block text-[0.875rem] text-dim">{[r.device, r.country && countryName(r.country)].filter(Boolean).join(", ") || "Location unknown"}</span>
+                </td>
+                <td data-l="Address" className="text-mute">
+                  {r.host}
+                </td>
+                <td data-l="Now">
+                  <Pill tone={STATE[s].tone} dot={s === "active"}>
+                    {STATE[s].label}
+                  </Pill>
+                  <span className="mt-1 block text-[0.875rem] text-dim">
+                    {s === "active" ? `until ${shortDate(r.expiresAt)}` : s === "expired" ? `on ${shortDate(r.expiresAt)}` : r.endedAt ? ago(r.endedAt) : ""}
+                  </span>
+                </td>
+                <td className="text-right">
+                  {s === "active" && (
+                    <ActionButton action={revokeLoginAction} fields={{ id: r.id }} confirm="Sign this browser out? They'll need to sign in again there.">
+                      Sign it out
+                    </ActionButton>
+                  )}
+                </td>
+              </tr>
+            );
+          })}
+        </Table>
+      ) : (
+        <Empty title="No sign-ins match" />
+      )}
       <Pager page={data.page} pages={data.pages} href={(p) => qs("/admin/logins", { ...query, page: p })} />
     </>
   );

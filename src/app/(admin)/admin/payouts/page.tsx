@@ -1,15 +1,17 @@
-import Link from "next/link";
 import { requireAdmin } from "@/lib/server/auth";
 import { adminPayouts } from "@/lib/server/admin";
 import { db } from "@/lib/server/db";
 import { guildId } from "@/lib/server/env";
 import { payoutStatusAction } from "@/app/actions/admin";
-import { PageTitle, Panel } from "@/components/app/Shell";
+import { Empty, PageTitle, Panel } from "@/components/app/Shell";
+import { ghostButton, primaryButton } from "@/components/app/Cards";
+import { LongTable } from "@/components/app/LongTable";
+import { Who } from "@/components/app/Rows";
 import { ActionButton } from "@/components/admin/ActionButton";
 import { PayoutForm } from "@/components/admin/PayoutForm";
 import { Tabs } from "@/components/admin/Filters";
-import { Avatar, StatusPill } from "@/components/earn/bits";
-import { money, shortDate } from "@/lib/format";
+import { StatusPill } from "@/components/earn/bits";
+import { money, shortDate, whole } from "@/lib/format";
 
 // Per-user page: it renders on request, so it opts out of instant-navigation checks.
 export const instant = false;
@@ -30,77 +32,68 @@ export default async function Payouts({ searchParams }: PageProps<"/admin/payout
     <>
       <PageTitle
         title="Payouts"
-        sub="Record what you've paid clippers. They see each payout and its status in their dashboard, and get a Discord DM when it's sent. Money itself is sent outside this site. Payout requests from clippers show up here as pending."
+        sub="Clippers see each payout and its status, and get a Discord DM when it's marked paid. The money itself is sent outside this site."
         action={
-          <a href="/admin/payouts/export" className="inline-flex h-11 items-center rounded-full border border-line-2 px-5 text-[0.9375rem] text-bone hover:border-bone/40">
-            Download CSV
-          </a>
+          <>
+            <a href="/admin/payouts/export" className={ghostButton}>
+              Download CSV
+            </a>
+            <a href="#add" className={primaryButton}>
+              Add a payout
+            </a>
+          </>
         }
       />
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-        <div className="xl:col-span-8">
-          <div className="mb-4">
-            <Tabs base="/admin/payouts" param="status" value={status} options={STATUSES} query={sp} />
-          </div>
-          <div className="overflow-x-auto rounded-[18px] border border-line bg-panel">
-            <table className="dtable">
-              <thead>
-                <tr>
-                  <th>Clipper</th>
-                  <th>Campaign</th>
-                  <th>Status</th>
-                  <th className="text-right">Amount</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
+          <Tabs base="/admin/payouts" param="status" value={status} options={STATUSES} query={sp} label="Filter payouts" />
+          <div className="mt-2">
+            {rows.length ? (
+              <LongTable head={["Clipper", "Campaign", "Status", ">Amount", ">Change"]} first={25} more={`Show all ${whole(rows.length)} payouts`}>
                 {rows.map((p) => (
                   <tr key={p.id}>
                     <td>
-                      <Link href={`/admin/users/${p.user.id}`} className="flex items-center gap-2.5 text-bone hover:text-signal">
-                        <Avatar src={p.user.avatarUrl} name={p.user.globalName || p.user.username} size={26} />
-                        <span>
-                          <span className="block">{p.user.globalName || p.user.username}</span>
-                          <span className="label block text-dim">
-                            {shortDate(p.createdAt)}
-                            {p.paymentMethod ? `, ${p.paymentMethod}` : ""}
-                          </span>
-                        </span>
-                      </Link>
+                      <Who
+                        href={`/admin/users/${p.user.id}`}
+                        src={p.user.avatarUrl}
+                        name={p.user.globalName || p.user.username}
+                        sub={`${shortDate(p.createdAt)}${p.paymentMethod ? `, ${p.paymentMethod}` : ""}`}
+                      />
                     </td>
-                    <td className="text-mute">{p.campaign?.name ?? "General"}</td>
-                    <td>
+                    <td data-l="Campaign" className="text-mute">
+                      {p.campaign?.name ?? "General"}
+                    </td>
+                    <td data-l="Status">
                       <StatusPill status={p.status} />
                     </td>
-                    <td className="text-right tabular-nums text-bone">{money(Number(p.amount), p.currency, { cents: true })}</td>
-                    <td className="whitespace-nowrap text-right">
-                      <span className="inline-flex gap-1.5">
-                        {p.status === "PENDING" && <ActionButton action={payoutStatusAction} fields={{ id: p.id, status: "PROCESSING" }}>Processing</ActionButton>}
-                        {(p.status === "PENDING" || p.status === "PROCESSING") && (
-                          <>
-                            <ActionButton action={payoutStatusAction} fields={{ id: p.id, status: "COMPLETED" }} variant="primary">
-                              Mark paid
+                    <td data-l="Amount" className="text-right text-bone">
+                      {money(Number(p.amount), p.currency, { cents: true })}
+                    </td>
+                    <td className="text-right">
+                      {(p.status === "PENDING" || p.status === "PROCESSING") && (
+                        <span className="flex flex-wrap gap-2 @min-[700px]:flex-nowrap @min-[700px]:justify-end">
+                          <ActionButton action={payoutStatusAction} fields={{ id: p.id, status: "COMPLETED" }} variant="primary">
+                            Mark paid
+                          </ActionButton>
+                          {p.status === "PENDING" && (
+                            <ActionButton action={payoutStatusAction} fields={{ id: p.id, status: "PROCESSING" }}>
+                              Processing
                             </ActionButton>
-                            <ActionButton action={payoutStatusAction} fields={{ id: p.id, status: "CANCELLED" }} variant="danger" confirm="Cancel this payout?">
-                              Cancel
-                            </ActionButton>
-                          </>
-                        )}
-                      </span>
+                          )}
+                          <ActionButton action={payoutStatusAction} fields={{ id: p.id, status: "CANCELLED" }} variant="danger" confirm="Cancel this payout?">
+                            Cancel
+                          </ActionButton>
+                        </span>
+                      )}
                     </td>
                   </tr>
                 ))}
-              </tbody>
-            </table>
-            {rows.length === 0 && <p className="px-5 py-12 text-center text-mute">No payouts here.</p>}
+              </LongTable>
+            ) : (
+              <Empty title="No payouts here">{status === "ALL" ? "Requests from clippers show up here as pending." : undefined}</Empty>
+            )}
           </div>
-        </div>
-        <div className="xl:col-span-4">
-          <Panel title="Add a payout">
-            <PayoutForm campaigns={campaigns} />
-          </Panel>
-        </div>
-      </div>
+      <Panel id="add" title="Add a payout" hint="For money you've sent or are about to send." className="mt-16 scroll-mt-24">
+        <PayoutForm campaigns={campaigns} />
+      </Panel>
     </>
   );
 }

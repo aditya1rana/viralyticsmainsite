@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Check, CircleCheck, ExternalLink, FolderOpen, Lock } from "lucide-react";
 import { Meter } from "@/components/earn/Meter";
+import { Num } from "@/components/app/Num";
 import { SignInButton } from "@/components/earn/ViewerChip";
 import { JoinCampaignForm, JoinOpenForm } from "@/components/app/CampaignForms";
 import { getCampaignContent, LINK_RE, type CampaignDetail, type ContentLink } from "@/lib/server/campaigns";
@@ -78,8 +79,8 @@ export function Requirements({ c, single = false }: { c: CampaignDetail; single?
 }
 
 /**
- * The payout numbers a clipper checks before joining. The rate and any limits the campaign sets get a
- * tile; limits it leaves open are listed underneath as short notes, instead of tiles reading "None".
+ * The payout numbers a clipper checks before joining. The rate and any limits the campaign sets are
+ * figures; limits it leaves open are listed underneath as short notes, instead of figures reading "None".
  */
 export function PayoutTiles({ c }: { c: CampaignDetail }) {
   const m = (n: number) => money(n, c.currency, { cents: true });
@@ -95,31 +96,27 @@ export function PayoutTiles({ c }: { c: CampaignDetail }) {
   ];
   const set = limits.filter((x) => x.v != null);
   const open = limits.filter((x) => x.v == null);
-  // Two columns on phones: with an odd number of tiles the first (the rate) takes the whole row, so
-  // no tile is left alone next to an empty gap.
-  const spanFirst = (rate.length + set.length) % 2 === 1;
-  const tile = "flex flex-col justify-between gap-3 rounded-2xl border p-4";
   return (
     <>
-      <dl className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-        {rate.map((t, i) => (
-          <div key={t.l} className={`${tile} border-signal/25 bg-signal/[0.06] ${spanFirst && i === 0 ? "col-span-2 sm:col-span-1" : ""}`}>
-            <dt className="text-[0.85rem] leading-snug text-mute">{t.l}</dt>
-            <dd className="display text-[1.45rem] leading-none text-signal">{t.v}</dd>
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-6 sm:grid-cols-3">
+        {rate.map((t) => (
+          <div key={t.l} className="flex flex-col-reverse justify-end">
+            <dt className="mt-2 text-[0.9rem] leading-snug text-mute">{t.l}</dt>
+            <dd className="display text-[2.2rem] leading-none text-signal">{t.v}</dd>
           </div>
         ))}
         {set.map((t) => (
-          <div key={t.l} className={`${tile} border-line bg-panel-2/60`}>
-            <dt className="text-[0.85rem] leading-snug text-mute">{t.l}</dt>
-            <dd className="display text-[1.45rem] leading-none text-bone">{t.v}</dd>
+          <div key={t.l} className="flex flex-col-reverse justify-end">
+            <dt className="mt-2 text-[0.9rem] leading-snug text-mute">{t.l}</dt>
+            <dd className="display text-[2.2rem] leading-none text-bone">{t.v}</dd>
           </div>
         ))}
       </dl>
       {open.length > 0 && (
-        <ul className="mt-3 flex flex-wrap gap-2" aria-label="Limits this campaign doesn't set">
+        <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2" aria-label="Limits this campaign doesn't set">
           {open.map((x) => (
-            <li key={x.l} className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-[0.875rem] text-mute">
-              <Check className="h-3.5 w-3.5 text-go" aria-hidden />
+            <li key={x.l} className="inline-flex items-center gap-2 text-[0.9375rem] text-mute">
+              <Check className="h-4 w-4 text-go" aria-hidden />
               {x.open}
             </li>
           ))}
@@ -145,11 +142,9 @@ export function CampaignDetails({ c, Section }: { c: CampaignDetail; Section: Se
       )}
       {c.hashtags.length > 0 && (
         <Section title="Hashtags">
-          <p className="flex flex-wrap gap-2">
+          <p className="flex flex-wrap gap-x-5 gap-y-1.5 text-[1.0625rem] text-bone">
             {c.hashtags.map((h) => (
-              <span key={h} className="rounded-full border border-line-2 px-3 py-1 text-[0.9rem] text-bone">
-                {h}
-              </span>
+              <span key={h}>{h}</span>
             ))}
           </p>
         </Section>
@@ -168,21 +163,16 @@ export function CampaignDetails({ c, Section }: { c: CampaignDetail; Section: Se
   );
 }
 
-/** Content folders and example links, as a list of buttons. Only ever rendered for clippers in the campaign. */
+/** Content folders and example links, one per line. Only ever rendered for clippers in the campaign. */
 export function ContentLinks({ links }: { links: ContentLink[] }) {
   return (
-    <ul className="grid gap-2 sm:grid-cols-2">
+    <ul className="border-b border-line">
       {links.map((l) => (
-        <li key={l.url}>
-          <a
-            href={l.url}
-            target="_blank"
-            rel="noopener noreferrer nofollow"
-            className="flex items-center gap-3 rounded-xl border border-line-2 px-4 py-3 text-bone transition-colors hover:border-signal/60"
-          >
-            <FolderOpen className="h-[18px] w-[18px] shrink-0 text-signal" aria-hidden />
-            <span className="min-w-0 flex-1 truncate">{l.label}</span>
-            <ExternalLink className="h-4 w-4 shrink-0 text-dim" aria-hidden />
+        <li key={l.url} className="border-t border-line">
+          <a href={l.url} target="_blank" rel="noopener noreferrer nofollow" className="group flex min-h-14 items-center gap-4 py-3 text-bone transition-colors hover:text-signal">
+            <FolderOpen className="h-5 w-5 shrink-0 text-signal" strokeWidth={1.8} aria-hidden />
+            <span className="min-w-0 flex-1 truncate text-[1.0313rem]">{l.label}</span>
+            <ExternalLink className="h-4 w-4 shrink-0 text-dim transition-transform duration-300 ease-[var(--ease-out-expo)] group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden />
           </a>
         </li>
       ))}
@@ -193,13 +183,11 @@ export function ContentLinks({ links }: { links: ContentLink[] }) {
 /** Shown in place of the content to anyone not in the campaign yet. */
 export function ContentLock({ className = "" }: { className?: string }) {
   return (
-    <div className={`flex items-start gap-4 rounded-2xl border border-dashed border-line-2 bg-ink/40 p-5 ${className}`}>
-      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-panel-3 text-mute">
-        <Lock className="h-[18px] w-[18px]" strokeWidth={1.8} aria-hidden />
-      </span>
+    <div className={`flex items-start gap-4 border-y border-line py-5 ${className}`}>
+      <Lock className="mt-0.5 h-5 w-5 shrink-0 text-mute" strokeWidth={1.8} aria-hidden />
       <div>
         <p className="font-medium text-bone">Content opens once you join</p>
-        <p className="mt-1 text-[0.9375rem] leading-relaxed text-mute">The content folders for this campaign show here as soon as you&apos;re in.</p>
+        <p className="mt-1 text-[0.9688rem] leading-relaxed text-mute">The content folders show here as soon as you&apos;re in.</p>
       </div>
     </div>
   );
@@ -221,10 +209,8 @@ export async function JoinedContent({ id, hasContent, Section }: { id: string; h
           <ContentLinks links={links} />
         </Section>
       )}
-      <Link href={`/app/campaigns/${id}`} className="mt-2 flex items-center gap-4 rounded-2xl border border-line-2 bg-panel p-5 transition-colors hover:border-bone/30">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-go/10 text-go">
-          <CircleCheck className="h-[18px] w-[18px]" aria-hidden />
-        </span>
+      <Link href={`/app/campaigns/${id}`} className="mt-2 flex items-start gap-4 border-y border-line py-5 transition-colors [&:hover_.font-medium]:text-signal">
+        <CircleCheck className="mt-0.5 h-5 w-5 shrink-0 text-go" aria-hidden />
         <span>
           <span className="block font-medium text-bone">You&apos;re in this campaign</span>
           <span className="mt-0.5 block text-[0.9375rem] text-mute">Open it in your dashboard to submit clips and see your earnings.</span>
@@ -238,9 +224,11 @@ export async function JoinedContent({ id, hasContent, Section }: { id: string; h
 export function BudgetCard({ c, children }: { c: CampaignDetail; children?: React.ReactNode }) {
   const left = c.budget ? (c.stats.remaining ?? 0) : null;
   return (
-    <div className="rounded-[22px] border border-line bg-panel p-5">
+    <div data-dm className="drule pt-4">
       <p className="text-[0.9375rem] text-mute">{left != null ? "Budget left" : "Budget"}</p>
-      <p className="display mt-1.5 text-[2rem] leading-none text-go">{left != null ? money(left, c.currency) : "Open"}</p>
+      <p className="display mt-2 text-[2.6rem] text-bone" style={{ lineHeight: 1 }}>
+        <Num value={left != null ? money(left, c.currency) : "Open"} />
+      </p>
       {c.budget ? (
         <>
           <Meter value={c.stats.progress} ticks={40} height={18} className="mt-4" />
@@ -260,6 +248,17 @@ export function BudgetCard({ c, children }: { c: CampaignDetail; children?: Reac
 export async function ActionPanel({ c, here }: { c: CampaignDetail; here: string }) {
   const viewer = await getViewer();
   const live = c.status === "ACTIVE";
+  const closed = c.status === "PAUSED" ? "This campaign is paused. You can join once it's live again." : "This campaign has ended and isn't taking new clippers.";
+  if (!viewer && !live) {
+    return (
+      <>
+        <p className="text-[0.9375rem] text-mute">{closed}</p>
+        <Link href="/earn#campaigns" className="mt-4 inline-flex h-12 items-center justify-center rounded-full border border-line-2 px-6 text-[0.9375rem] text-bone transition-colors hover:border-bone/40">
+          See live campaigns
+        </Link>
+      </>
+    );
+  }
   if (!viewer) {
     return (
       <>
@@ -275,10 +274,10 @@ export async function ActionPanel({ c, here }: { c: CampaignDetail; here: string
       <>
         <p className="text-[0.9375rem] text-mute">Campaigns run through the Viralytics Discord. Join the server, then come back and sign in again.</p>
         <div className="mt-4 flex flex-col gap-2">
-          <a href={site.discordUrl} target="_blank" rel="noopener noreferrer" className="inline-flex h-11 items-center justify-center rounded-full bg-[#5865f2] px-5 text-[0.9375rem] font-medium text-white">
+          <a href={site.discordUrl} target="_blank" rel="noopener noreferrer" className="inline-flex h-12 items-center justify-center rounded-full bg-[#5865f2] px-5 text-[0.9375rem] font-medium text-white">
             Join the Discord
           </a>
-          <a href={`/api/auth/discord?next=${encodeURIComponent(here)}`} className="inline-flex h-11 items-center justify-center rounded-full border border-line-2 px-5 text-[0.9375rem] text-bone">
+          <a href={`/api/auth/discord?next=${encodeURIComponent(here)}`} className="inline-flex h-12 items-center justify-center rounded-full border border-line-2 px-5 text-[0.9375rem] text-bone">
             I&apos;ve joined, check again
           </a>
         </div>
@@ -300,11 +299,11 @@ export async function ActionPanel({ c, here }: { c: CampaignDetail; here: string
             {live ? "Post the clip on your account first, then submit the link. Your clips and earnings here are on the same page." : "This campaign isn't taking clips right now. Your clips and earnings in it are still there."}
           </p>
           <div className="mt-4 flex flex-col gap-2">
-            <Link href={submitHref} className="inline-flex h-11 items-center justify-center rounded-full bg-signal px-5 text-[0.9375rem] font-medium text-ink transition-colors hover:bg-ember">
+            <Link href={submitHref} className="inline-flex h-12 items-center justify-center rounded-full bg-signal px-5 text-[0.9375rem] font-medium text-ink transition-colors hover:bg-ember">
               {live ? "Submit a clip" : "See your clips"}
             </Link>
             {!inApp && (
-              <Link href={`/app/campaigns/${c.id}`} className="inline-flex h-11 items-center justify-center rounded-full border border-line-2 px-5 text-[0.9375rem] text-bone hover:border-bone/40">
+              <Link href={`/app/campaigns/${c.id}`} className="inline-flex h-12 items-center justify-center rounded-full border border-line-2 px-5 text-[0.9375rem] text-bone hover:border-bone/40">
                 Rules
               </Link>
             )}
@@ -312,7 +311,7 @@ export async function ActionPanel({ c, here }: { c: CampaignDetail; here: string
         </div>
         {live && c.requireAccounts && state && (
           <div className="border-t border-line pt-6">
-            <h3 className="font-medium text-bone">Your accounts in this campaign</h3>
+            <h2 className="font-medium text-bone">Your accounts in this campaign</h2>
             <div className="mt-2">
               <JoinCampaignForm campaignId={c.id} accounts={state.accounts} manual={state.applicationMode === "MANUAL"} maxAccounts={state.maxAccounts} declineNote={state.declineNote} />
             </div>
@@ -322,13 +321,13 @@ export async function ActionPanel({ c, here }: { c: CampaignDetail; here: string
     );
   }
   if (!live) {
-    return <p className="text-[0.9375rem] text-mute">{c.status === "PAUSED" ? "This campaign is paused. You can join once it's live again." : "This campaign has ended and isn't taking new clippers."}</p>;
+    return <p className="text-[0.9375rem] text-mute">{closed}</p>;
   }
   if (!state) return null;
   if (!c.requireAccounts) {
     return (
       <div>
-        <h3 className="font-medium text-bone">Join this campaign</h3>
+        <h2 className="font-medium text-bone">Join this campaign</h2>
         <p className="mb-4 mt-1 text-[0.9375rem] text-mute">No accounts needed. Join, then submit clips from any of your pages.</p>
         <JoinOpenForm campaignId={c.id} />
       </div>
@@ -337,7 +336,7 @@ export async function ActionPanel({ c, here }: { c: CampaignDetail; here: string
   const waiting = state.accounts.some((a) => a.linked === "PENDING");
   return (
     <div>
-      <h3 className="font-medium text-bone">{waiting ? "Waiting for the team" : "Join with your accounts"}</h3>
+      <h2 className="font-medium text-bone">{waiting ? "Waiting for the team" : "Join with your accounts"}</h2>
       {waiting && <p className="mb-3 mt-1 text-[0.9375rem] text-mute">The team is checking your accounts. Once one is approved, you can submit clips.</p>}
       <div className="mt-2">
         <JoinCampaignForm campaignId={c.id} accounts={state.accounts} manual={state.applicationMode === "MANUAL"} maxAccounts={state.maxAccounts} declineNote={state.declineNote} />

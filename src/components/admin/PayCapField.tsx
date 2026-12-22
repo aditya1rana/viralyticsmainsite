@@ -76,8 +76,8 @@ export function PayCapField({
   };
 
   return (
-    <label className="block">
-      <span className="label mb-1.5 block text-mute">
+    <label className="fcell block min-w-0">
+      <span className="mb-2 block text-[0.9375rem] leading-snug text-mute">
         {label}
         {currency ? ` (${currency})` : ""}
       </span>
@@ -87,10 +87,10 @@ export function PayCapField({
         value={typed ?? derived}
         onChange={(e) => onChange(e.target.value)}
         disabled={rate <= 0}
-        placeholder={rate > 0 ? "No cap" : "Set a rate per 1,000 views first"}
+        placeholder={rate > 0 ? "No cap" : "Set a rate first"}
         className="field disabled:opacity-60"
       />
-      {(note || hint) && <span className="label mt-1.5 block text-dim">{note ?? hint}</span>}
+      {(note || hint) && <span className="mt-1.5 block text-[0.875rem] leading-snug text-dim">{note ?? hint}</span>}
     </label>
   );
 }

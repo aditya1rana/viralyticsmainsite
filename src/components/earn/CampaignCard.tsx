@@ -16,38 +16,30 @@ export function CampaignCard({ c, priority = false, href, isNew = false }: { c: 
   const rate = rateLine(c);
   const ended = c.status === "CLOSED" || c.status === "ARCHIVED";
   return (
-    <Link
-      href={href ?? `/earn/${c.id}`}
-      prefetch={priority ? true : undefined}
-      className={`group relative flex h-full flex-col overflow-hidden rounded-[22px] border border-line bg-panel transition-[border-color,background,transform] duration-300 ease-[var(--ease-out-expo)] hover:-translate-y-0.5 hover:border-line-2 hover:bg-panel-2 ${
-        ended ? "opacity-70 hover:opacity-100" : ""
-      }`}
-    >
-      <div className="relative aspect-[4/3] [&_img]:transition-transform [&_img]:duration-700 [&_img]:ease-[var(--ease-out-expo)] group-hover:[&_img]:scale-[1.04]">
+    <Link href={href ?? `/earn/${c.id}`} prefetch={priority ? true : undefined} className={`group flex h-full flex-col transition-opacity duration-300 ${ended ? "opacity-65 hover:opacity-100" : ""}`}>
+      <div className="relative aspect-[4/3] overflow-hidden rounded-[14px] [&_img]:transition-transform [&_img]:duration-700 [&_img]:ease-[var(--ease-out-expo)] group-hover:[&_img]:scale-[1.04]">
         <CampaignArt name={c.brandName || c.name} imageUrl={c.imageUrl} priority={priority}>
           <div className="absolute inset-x-4 top-4 flex items-center justify-between gap-3">
             <span className="flex items-center gap-1.5">
               <StatusPill status={c.status} />
               {isNew && <span className="rounded-full bg-signal px-2 py-0.5 text-[0.75rem] font-semibold text-ink">New</span>}
             </span>
-            <span className="rounded-full bg-ink/55 px-2.5 py-1.5 backdrop-blur-md">
-              <PlatformRow platforms={c.platforms} className="text-bone" />
-            </span>
+            <PlatformRow platforms={c.platforms} className="text-bone drop-shadow-[0_1px_6px_rgba(0,0,0,.6)]" />
           </div>
           <div className="absolute inset-x-4 bottom-4">
-            <p className="truncate text-[0.875rem] text-bone/70">{c.brandName || "Viralytics"}</p>
+            <p className="truncate text-[0.875rem] text-bone/75">{c.brandName || "Viralytics"}</p>
             <h3 className="wide mt-0.5 line-clamp-2 text-[1.3rem] font-semibold leading-[1.12] text-bone">{c.name}</h3>
           </div>
         </CampaignArt>
       </div>
 
-      <div className="flex flex-1 flex-col justify-end p-4 sm:p-5">
+      <div className="flex flex-1 flex-col pt-4">
         <p className="flex items-baseline gap-2">
-          <span className="display text-[1.75rem] leading-none text-bone">{rate.big}</span>
-          <span className="text-[0.875rem] text-mute">{rate.small}</span>
+          <span className="display text-[1.9rem] leading-none text-bone transition-colors duration-300 group-hover:text-signal">{rate.big}</span>
+          <span className="text-[0.9rem] text-mute">{rate.small}</span>
         </p>
-        <Meter value={c.stats.progress} className="mt-4" />
-        <div className="label mt-2.5 flex items-center justify-between gap-3 text-mute">
+        <Meter value={c.stats.progress} height={14} className="mt-4" />
+        <div className="mt-2.5 flex items-center justify-between gap-3 text-[0.875rem] text-mute">
           {c.budget ? (
             <span>
               <span className="tabular-nums text-bone">{money(c.stats.remaining ?? 0, c.currency)}</span> left of {money(c.budget, c.currency)}

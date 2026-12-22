@@ -4,8 +4,10 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
-import { CircleHelp, X } from "lucide-react";
+import { CircleHelp, Play, X } from "lucide-react";
+import { clipperType } from "@/app/clipperFonts";
 import { GUIDE_STEPS } from "@/lib/guide";
+import { useFocusTrap } from "./focus";
 
 const SEEN_KEY = "vx-guide-seen-v1";
 const OPEN_EVENT = "vx:open-guide";
@@ -16,11 +18,20 @@ export function GuideButton() {
     <button
       type="button"
       onClick={() => window.dispatchEvent(new Event(OPEN_EVENT))}
-      className="grid h-10 w-10 place-items-center rounded-full border border-line-2 text-mute transition-colors hover:border-bone/30 hover:text-bone"
+      className="grid h-11 w-11 place-items-center rounded-full text-mute transition-colors hover:border-bone/30 hover:text-bone"
       aria-label="How Viralytics works"
       title="How Viralytics works"
     >
       <CircleHelp className="h-[18px] w-[18px]" strokeWidth={1.8} aria-hidden />
+    </button>
+  );
+}
+
+/** The same, as a button with words, for the guide page. */
+export function ReplayGuide() {
+  return (
+    <button type="button" onClick={() => window.dispatchEvent(new Event(OPEN_EVENT))} className="inline-flex h-12 items-center gap-2 rounded-full border border-line-2 px-6 text-[0.9688rem] text-bone transition-colors hover:border-bone/40">
+      <Play className="h-4 w-4" aria-hidden /> Replay the walkthrough
     </button>
   );
 }
@@ -59,15 +70,14 @@ export function WelcomeGuide({ name, isNew }: { name: string; isNew: boolean }) 
 
   useEffect(() => {
     if (!open) return;
-    dialog.current?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close();
       if (e.key === "ArrowRight") setStep((s) => Math.min(GUIDE_STEPS.length - 1, s + 1));
       if (e.key === "ArrowLeft") setStep((s) => Math.max(0, s - 1));
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, close]);
+  }, [open]);
+  useFocusTrap(dialog, open, close);
 
   const s = GUIDE_STEPS[step];
   const last = step === GUIDE_STEPS.length - 1;
@@ -78,7 +88,7 @@ export function WelcomeGuide({ name, isNew }: { name: string; isNew: boolean }) 
     <AnimatePresence>
       {open && (
         <motion.div
-          className="fixed inset-0 z-[90] grid place-items-center bg-ink/70 p-4 backdrop-blur-sm"
+          className={`${clipperType} vx-dash fixed inset-0 z-[90] grid items-end bg-black/70 backdrop-blur-sm sm:place-items-center sm:p-4`}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -90,7 +100,7 @@ export function WelcomeGuide({ name, isNew }: { name: string; isNew: boolean }) 
             role="dialog"
             aria-modal="true"
             aria-labelledby="guide-title"
-            className="relative w-full max-w-[520px] overflow-hidden rounded-[24px] border border-line-2 bg-panel outline-none"
+            className="vx-app relative w-full overflow-hidden rounded-t-[22px] !bg-panel pb-[env(safe-area-inset-bottom)] outline-none sm:max-w-[540px] sm:rounded-[22px]"
             initial={{ opacity: 0, y: 24, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 12, scale: 0.98 }}
@@ -99,13 +109,15 @@ export function WelcomeGuide({ name, isNew }: { name: string; isNew: boolean }) 
             <div className="flex items-center gap-3 pl-6 pr-3 pt-3">
               <div className="flex flex-1 gap-1" aria-hidden>
                 {GUIDE_STEPS.map((_, i) => (
-                  <span key={i} className={`h-1 flex-1 rounded-full transition-colors duration-500 ${i <= step ? "bg-signal" : "bg-panel-3"}`} />
+                  <span key={i} className="h-[3px] flex-1 bg-panel-3">
+                    <span className={`block h-full origin-left bg-signal transition-transform duration-500 ease-[var(--ease-out-expo)] ${i <= step ? "" : "scale-x-0"}`} />
+                  </span>
                 ))}
               </div>
               <button
                 type="button"
                 onClick={close}
-                className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-line-2 text-mute transition-colors hover:border-bone/30 hover:text-bone"
+                className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-mute transition-colors hover:border-bone/30 hover:text-bone"
                 aria-label="Close"
               >
                 <X className="h-4 w-4" strokeWidth={2} aria-hidden />
@@ -117,14 +129,14 @@ export function WelcomeGuide({ name, isNew }: { name: string; isNew: boolean }) 
               </p>
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div key={step} initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -16 }} transition={{ duration: 0.25 }}>
-                  <h2 id="guide-title" className="display mt-3 text-[1.75rem] leading-[1.05] text-bone">
+                  <h2 id="guide-title" className="display mt-3 text-[2.1rem] text-bone">
                     {s.title}
                   </h2>
-                  <p className="mt-3 leading-relaxed text-bone/75">{s.body}</p>
+                  <p className="mt-4 min-h-[7.5rem] text-[1.0313rem] leading-relaxed text-bone/80">{s.body}</p>
                 </motion.div>
               </AnimatePresence>
-              <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
-                <Link href="/app/guide" onClick={close} className="text-[0.9375rem] text-mute underline-offset-4 hover:text-bone hover:underline">
+              <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+                <Link href="/app/guide" onClick={close} className="hit text-[0.9375rem] text-mute hover:text-bone">
                   Read the full guide
                 </Link>
                 <div className="flex gap-2">

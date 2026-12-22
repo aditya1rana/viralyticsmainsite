@@ -2,7 +2,7 @@
 
 import { useActionState, useState, useSyncExternalStore } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Check, Copy, ExternalLink, Pencil, RefreshCw, TriangleAlert, Users } from "lucide-react";
+import { Check, Copy, ExternalLink, Pencil, RefreshCw, TriangleAlert } from "lucide-react";
 import {
   accountDetailsAction,
   connectAccountAction,
@@ -42,11 +42,11 @@ function CopyCode({ code }: { code: string }) {
           setTimeout(() => setCopied(false), 1600);
         });
       }}
-      className="group flex w-full items-center justify-between gap-4 rounded-2xl border border-signal/40 bg-signal/[0.07] px-5 py-4 text-left transition-colors hover:bg-signal/[0.11]"
+      className="group flex w-full items-center justify-between gap-4 border-y border-signal/50 py-4 text-left transition-colors hover:border-signal"
       aria-label={`Copy code ${code}`}
     >
       <span className="mono min-w-0 break-all text-[clamp(1.3rem,4vw,2rem)] font-medium tracking-[0.08em] text-bone">{code}</span>
-      <span className="label inline-flex items-center gap-1.5 text-signal">
+      <span className="inline-flex items-center gap-1.5 text-[0.9375rem] text-signal">
         {copied ? <Check className="h-4 w-4" aria-hidden /> : <Copy className="h-4 w-4" aria-hidden />}
         {copied ? "Copied" : "Copy"}
       </span>
@@ -68,11 +68,11 @@ function CheckBio({ accountId, label = "Check my bio" }: { accountId: string; la
 /** What a platform's account needs before its bio can be checked. */
 function BeforeYouStart({ platform }: { platform: ConnectableKey }) {
   return (
-    <div className="mt-4 rounded-2xl border border-line bg-ink/40 p-4">
-      <p className="text-[0.9rem] font-medium text-bone">Before you start on {platformInfo[platform].short}</p>
+    <div className="mt-6">
+      <p className="text-[0.9688rem] text-bone">Before you start on {platformInfo[platform].short}</p>
       <ul className="mt-2.5 space-y-2">
         {connectInfo[platform].before.map((t) => (
-          <li key={t} className="flex gap-2.5 text-[0.875rem] text-mute">
+          <li key={t} className="flex gap-3 text-[0.9375rem] text-mute">
             <Check className="mt-0.5 h-4 w-4 shrink-0 text-signal" aria-hidden />
             <span>{t}</span>
           </li>
@@ -88,7 +88,7 @@ function BioSteps({ platform }: { platform: ConnectableKey }) {
   const steps = [...bio, "Come back here and tap Check my bio. The code works for 48 hours.", "Once it says Verified, you can delete the code from your bio."];
   return (
     <>
-      <ol className="space-y-2.5 text-[0.9375rem] text-mute">
+      <ol className="space-y-3 text-mute">
         {steps.map((t, i) => (
           <li key={t} className="flex gap-3">
             <span className="w-4 shrink-0 text-right tabular-nums text-signal">{i + 1}</span>
@@ -96,8 +96,42 @@ function BioSteps({ platform }: { platform: ConnectableKey }) {
           </li>
         ))}
       </ol>
-      {tip && <p className="mt-3 rounded-xl bg-bone/[0.04] px-3.5 py-2.5 text-[0.85rem] text-mute">{tip}</p>}
+      {tip && <p className="mt-4 border-l-2 border-line-2 pl-4 text-[0.9375rem] text-mute">{tip}</p>}
     </>
+  );
+}
+
+function PlatformRadios({ platform, onPick }: { platform: ConnectableKey; onPick: (p: ConnectableKey) => void }) {
+  return (
+    <div role="radiogroup" aria-label="Platform" className="mt-6 grid grid-cols-4 border-b border-line">
+      {CONNECTABLE.map((p) => (
+        <button
+          key={p}
+          type="button"
+          role="radio"
+          aria-checked={platform === p}
+          onClick={() => onPick(p)}
+          className={`relative flex h-[4.25rem] min-w-0 flex-col items-center justify-center gap-1.5 text-[0.875rem] transition-colors ${platform === p ? "text-bone" : "text-mute hover:text-bone"}`}
+        >
+          <PlatformGlyph platform={p} />
+          <span className="max-w-full truncate">{platformInfo[p].short}</span>
+          {platform === p && <motion.span layoutId="connect-platform" className="absolute inset-x-0 -bottom-px h-[2px] bg-signal" transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }} aria-hidden />}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function PageDetails() {
+  return (
+    <div className="mt-7 space-y-6 border-t border-line pt-6">
+      <div>
+        <h3 className="text-[1.0625rem] font-medium text-bone">About this page</h3>
+        <p className="mt-0.5 text-[0.9375rem] text-mute">Some campaigns only take certain niches or audiences. Followers are read from the profile, you don&apos;t need to type them.</p>
+      </div>
+      <NichePicker name="niche" />
+      <AudiencePicker name="audience" />
+    </div>
   );
 }
 
@@ -109,55 +143,33 @@ export function ConnectFlow() {
   const claim = state?.ok && state.data && state.data.accountId !== dismissed ? state.data : null;
 
   return (
-    <div className="rounded-[18px] border border-line bg-panel p-5 sm:p-6">
+    <div className="drule pt-5">
       <AnimatePresence mode="wait" initial={false}>
         {!claim ? (
-          <motion.form
+          <motion.div
             key="claim"
-            action={action}
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.25 }}
           >
-            <h2 className="wide text-lg font-semibold text-bone">Connect an account</h2>
-            <p className="mt-1 text-[0.9375rem] text-mute">Type your handle and we&apos;ll give you a short code to put in your bio.</p>
-            <input type="hidden" name="platform" value={platform} />
-            <div role="radiogroup" aria-label="Platform" className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {CONNECTABLE.map((p) => (
-                <button
-                  key={p}
-                  type="button"
-                  role="radio"
-                  aria-checked={platform === p}
-                  onClick={() => setPlatform(p)}
-                  className={`flex h-12 items-center justify-center gap-2 rounded-xl border text-[0.9375rem] transition-colors ${
-                    platform === p ? "border-signal bg-signal/[0.08] text-bone" : "border-line-2 text-mute hover:text-bone"
-                  }`}
-                >
-                  <PlatformGlyph platform={p} />
-                  <span className="hidden sm:inline">{platformInfo[p].short}</span>
-                </button>
-              ))}
-            </div>
-            <label className="mt-4 block">
-              <span className="label mb-1.5 block text-mute">{platformInfo[platform].short} handle</span>
-              <input name="handle" required autoComplete="off" spellCheck={false} placeholder={connectInfo[platform].example} className="field" />
-            </label>
-            <BeforeYouStart platform={platform} />
-            <div className="mt-6 space-y-5 border-t border-line pt-5">
-              <div>
-                <h3 className="font-medium text-bone">About this page</h3>
-                <p className="mt-0.5 text-[0.875rem] text-mute">Some campaigns only take certain niches or audiences. Followers are read from the profile, you don&apos;t need to type them.</p>
+            <form action={action}>
+              <h2 className="wide text-[1.25rem] font-semibold text-bone">Connect an account</h2>
+              <p className="mt-1 text-[0.9375rem] text-mute">Type your handle and we&apos;ll give you a short code to put in your bio.</p>
+              <input type="hidden" name="platform" value={platform} />
+              <PlatformRadios platform={platform} onPick={setPlatform} />
+              <label className="mt-6 block">
+                <span className="mb-2 block text-[0.9375rem] text-mute">{platformInfo[platform].short} handle</span>
+                <input name="handle" required autoComplete="off" spellCheck={false} placeholder={connectInfo[platform].example} autoCapitalize="none" className="field !h-12" />
+              </label>
+              <BeforeYouStart platform={platform} />
+              <PageDetails />
+              <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2">
+                <Submit pendingText="Getting your code">Get my code</Submit>
               </div>
-              <NichePicker name="niche" />
-              <AudiencePicker name="audience" />
-            </div>
-            <div className="mt-6">
-              <Submit pendingText="Getting your code">Get my code</Submit>
-            </div>
-            <Result state={state && !state.ok ? state : null} />
-          </motion.form>
+              <Result state={state && !state.ok ? state : null} />
+            </form>
+          </motion.div>
         ) : (
           <motion.div
             key={claim.accountId}
@@ -166,8 +178,8 @@ export function ConnectFlow() {
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.25 }}
           >
-            <p className="label text-mute">Connecting @{claim.handle}</p>
-            <h2 className="wide mt-1 text-lg font-semibold text-bone">Put this code in your bio</h2>
+            <p className="text-mute">Connecting @{claim.handle}</p>
+            <h2 className="wide mt-1 text-[1.25rem] font-semibold text-bone">Put this code in your bio</h2>
             <div className="mt-4">
               <CopyCode code={claim.code} />
             </div>
@@ -205,11 +217,11 @@ function RemoveCodeNotice({ a }: { a: AccountView }) {
   const recent = a.verifiedAt && Date.now() - new Date(a.verifiedAt).getTime() < REMIND_DAYS * 86_400_000;
   if (removed || !recent) return null;
   return (
-    <div role="alert" className="mt-4 rounded-2xl border border-ember/40 bg-ember/[0.08] p-4">
+    <div role="alert" className="mt-5 border-l-2 border-ember py-0.5 pl-4">
       <p className="flex items-center gap-2 font-medium text-bone">
         <TriangleAlert className="h-4 w-4 shrink-0 text-ember" aria-hidden /> Remove the code from your bio
       </p>
-      <p className="mt-1.5 text-[0.9rem] text-mute">
+      <p className="mt-1 text-[0.9375rem] text-mute">
         @{a.handle} is verified, so you can delete <span className="mono text-bone">{a.code}</span> from your {platformInfo[a.platform].short} bio now.
         The account stays connected.
       </p>
@@ -219,7 +231,7 @@ function RemoveCodeNotice({ a }: { a: AccountView }) {
           localStorage.setItem(removedKey(a.id), "1");
           removedListeners.forEach((fn) => fn());
         }}
-        className="label mt-3 inline-flex h-8 items-center gap-1.5 rounded-full border border-line-2 px-3 text-bone hover:bg-bone/5"
+        className="mt-1 inline-flex h-11 items-center gap-2 text-[0.9375rem] text-signal hover:text-ember"
       >
         <Check className="h-3.5 w-3.5" aria-hidden /> I removed it
       </button>
@@ -239,19 +251,20 @@ function AboutPage({ a }: { a: AccountView }) {
 
   if (!editing) {
     return (
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span className="inline-flex h-8 items-center rounded-full bg-bone/[0.06] px-3 text-[0.85rem] text-bone">{nicheLabel(a.niche)}</span>
-        <span className="inline-flex h-8 items-center rounded-full bg-bone/[0.06] px-3 text-[0.85rem] text-bone">{audienceLabel(a.audience)} audience</span>
-        <button type="button" onClick={() => setEditing(true)} className="inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[0.85rem] text-mute hover:bg-bone/5 hover:text-bone">
+      <div className="flex flex-wrap items-center justify-between gap-x-3">
+        <span className="text-[0.9688rem] text-bone/85">
+          {nicheLabel(a.niche)}, {audienceLabel(a.audience)} audience
+        </span>
+        <button type="button" onClick={() => setEditing(true)} className="inline-flex h-11 items-center gap-1.5 text-[0.9375rem] text-mute hover:text-bone">
           <Pencil className="h-3.5 w-3.5" aria-hidden /> Edit
         </button>
       </div>
     );
   }
   return (
-    <form action={action} className="space-y-4 rounded-2xl border border-line bg-ink/40 p-4">
+    <form action={action} className="space-y-6 pb-2 pt-2">
       <input type="hidden" name="accountId" value={a.id} />
-      {missing && <p className="text-[0.9rem] text-bone">Tell us about this page so it can join campaigns that ask for a niche or audience.</p>}
+      {missing && <p className="border-l-2 border-flare pl-4 text-[0.9375rem] text-bone">Tell us about this page so it can join campaigns that ask for a niche or audience.</p>}
       <NichePicker name="niche" defaultValue={a.niche} />
       <AudiencePicker name="audience" defaultValue={a.audience} />
       <div className="flex flex-wrap items-center gap-2">
@@ -272,10 +285,10 @@ function SmallAction({ action, accountId, children, confirm, danger }: { action:
   return (
     <form action={run} onSubmit={(e) => confirm && !window.confirm(confirm) && e.preventDefault()}>
       <input type="hidden" name="accountId" value={accountId} />
-      <button type="submit" className={`label inline-flex h-8 items-center gap-1.5 rounded-full px-3 transition-colors ${danger ? "text-mute hover:bg-blood/10 hover:text-[#ff8b70]" : "text-mute hover:bg-bone/5 hover:text-bone"}`}>
+      <button type="submit" className={`inline-flex h-11 items-center gap-1.5 text-[0.9375rem] text-mute transition-colors ${danger ? "hover:text-[#ff8b70]" : "hover:text-bone"}`}>
         {children}
       </button>
-      {state && !state.ok && <p className="label mt-1 max-w-[16rem] text-[#ff9a80]">{state.error}</p>}
+      {state && !state.ok && <p className="mt-1 max-w-[16rem] text-[0.875rem] text-[#ff9a80]">{state.error}</p>}
     </form>
   );
 }
@@ -290,24 +303,24 @@ function ChangeUsername({ a }: { a: AccountView }) {
   const short = platformInfo[a.platform].short;
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="label inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-mute transition-colors hover:bg-bone/5 hover:text-bone">
+      <button type="button" onClick={() => setOpen(true)} className="inline-flex h-11 items-center gap-1.5 text-[0.9375rem] text-mute transition-colors hover:text-bone">
         <Pencil className="h-3.5 w-3.5" aria-hidden /> Changed username?
       </button>
     );
   }
   return (
-    <form action={action} className="mt-3 w-full space-y-3 rounded-2xl border border-line bg-ink/40 p-4">
+    <form action={action} className="mb-2 mt-3 w-full space-y-4 border-t border-line pt-4">
       <input type="hidden" name="accountId" value={a.id} />
       <div>
         <p className="font-medium text-bone">Changed your {short} username?</p>
-        <p className="mt-1 text-[0.9rem] text-mute">
+        <p className="mt-1 text-[0.9375rem] text-mute">
           Clips are matched to your account by username, so clips from the new name won&apos;t go in until you update it here. The account keeps its campaigns and clips.
         </p>
       </div>
-      <p className="text-[0.9rem] text-bone">1. Put this code in your {short} bio again:</p>
+      <p className="text-[0.9375rem] text-bone">1. Put this code in your {short} bio again:</p>
       <CopyCode code={a.code} />
       <label className="block">
-        <span className="text-[0.9rem] text-bone">2. Your new username or profile link</span>
+        <span className="text-[0.9375rem] text-bone">2. Your new username or profile link</span>
         <input
           name="handle"
           required
@@ -331,17 +344,15 @@ function ChangeUsername({ a }: { a: AccountView }) {
 export function AccountCard({ a }: { a: AccountView }) {
   const verified = a.status === "VERIFIED";
   return (
-    <li className="rounded-[20px] border border-line bg-panel p-5">
+    <li className="border-b border-line py-6 first:pt-0">
       <div className="flex items-start gap-3.5">
-        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-panel-3 text-bone">
-          <PlatformGlyph platform={a.platform} className="h-5 w-5" />
-        </span>
+        <PlatformGlyph platform={a.platform} className="mt-1 h-6 w-6 shrink-0" />
         <div className="min-w-0 flex-1">
           <a href={a.profileUrl} target="_blank" rel="noopener noreferrer" className="group inline-flex max-w-full items-center gap-1.5 text-bone">
-            <span className="truncate font-medium">@{a.handle}</span>
+            <span className="wide truncate text-[1.1875rem] font-semibold transition-colors group-hover:text-signal">@{a.handle}</span>
             <ExternalLink className="h-3.5 w-3.5 shrink-0 text-dim group-hover:text-bone" aria-hidden />
           </a>
-          <p className="mt-0.5 truncate text-[0.85rem] text-dim">{a.displayName || platformInfo[a.platform].label}</p>
+          <p className="mt-0.5 truncate text-[0.9375rem] text-dim">{a.displayName || platformInfo[a.platform].label}</p>
         </div>
         <StatusPill status={a.status} />
       </div>
@@ -349,21 +360,21 @@ export function AccountCard({ a }: { a: AccountView }) {
       {verified ? (
         <>
           <RemoveCodeNotice a={a} />
-          <div className="mt-4 flex items-end justify-between gap-3 rounded-2xl bg-ink/50 px-4 py-3">
+          <div className="mt-5 flex items-end justify-between gap-3">
             <div>
-              <p className="flex items-center gap-1.5 text-[0.8rem] text-mute">
-                <Users className="h-3.5 w-3.5" aria-hidden /> Followers, read from the profile
+              <p className="text-[0.9rem] text-mute">
+                Followers, read from the profile
               </p>
-              <p className="display mt-1 text-[1.6rem] leading-none text-bone">{a.followers != null ? compact(a.followers) : "Hidden"}</p>
+              <p className="display mt-1.5 text-[2rem] leading-none text-bone">{a.followers != null ? compact(a.followers) : "Hidden"}</p>
             </div>
             <SmallAction action={refreshAccountAction} accountId={a.id}>
               <RefreshCw className="h-3.5 w-3.5" aria-hidden /> Refresh
             </SmallAction>
           </div>
-          <div className="mt-3">
+          <div className="mt-2">
             <AboutPage a={a} />
           </div>
-          <div className="mt-3 flex flex-wrap items-start justify-between gap-2">
+          <div className="flex flex-wrap items-start justify-between gap-x-4">
             <ChangeUsername key={a.handle} a={a} />
             <SmallAction action={disconnectAccountAction} accountId={a.id} confirm={`Disconnect @${a.handle}? It will leave any campaigns it's in.`} danger>
               Disconnect
@@ -372,16 +383,16 @@ export function AccountCard({ a }: { a: AccountView }) {
         </>
       ) : (
         <div className="mt-4 space-y-3">
-          <p className="text-[0.9rem] text-mute">Waiting for the code in your {platformInfo[a.platform].short} bio.</p>
+          <p className="text-mute">Waiting for the code in your {platformInfo[a.platform].short} bio.</p>
           <CopyCode code={a.code} />
-          <details className="group rounded-2xl border border-line px-4 py-3">
-            <summary className="cursor-pointer list-none text-[0.9rem] text-bone marker:hidden">
+          <details className="group border-b border-line pb-1">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center text-[0.9688rem] text-bone marker:hidden">
               How to add the code on {platformInfo[a.platform].short}
               <span className="ml-1.5 inline-block text-dim transition-transform group-open:rotate-90" aria-hidden>
                 ›
               </span>
             </summary>
-            <div className="mt-3">
+            <div className="pb-4 pt-2">
               <BioSteps platform={a.platform} />
             </div>
           </details>

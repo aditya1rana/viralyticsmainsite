@@ -39,8 +39,8 @@ export function Board({ campaigns, hrefBase = "/earn", seenKey }: { campaigns: C
   // Nothing live at all: filters and sort would do nothing, so only say where new campaigns appear.
   if (!campaigns.length) {
     return (
-      <div className="rounded-[20px] border border-dashed border-line-2 px-6 py-14 text-center">
-        <p className="text-lg text-bone">No campaigns are live right now.</p>
+      <div className="border-t border-line-2 py-8">
+        <p className="wide text-[1.35rem] font-semibold text-bone">No campaigns are live right now.</p>
         <p className="mt-2 text-mute">
           New ones are announced in the{" "}
           <a href={site.discordUrl} target="_blank" rel="noopener noreferrer" className="text-bone underline decoration-line-2 underline-offset-4 hover:text-signal">
@@ -54,8 +54,8 @@ export function Board({ campaigns, hrefBase = "/earn", seenKey }: { campaigns: C
 
   return (
     <div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div role="radiogroup" aria-label="Filter by platform" className="flex flex-wrap gap-1.5">
+      <div className="flex items-end justify-between gap-6 border-b border-line max-sm:flex-col max-sm:items-stretch max-sm:gap-1">
+        <div role="radiogroup" aria-label="Filter by platform" className="flex gap-6 overflow-x-auto [scrollbar-width:none]">
           {FILTERS.map((f) => {
             const on = filter === f.key;
             return (
@@ -65,11 +65,9 @@ export function Board({ campaigns, hrefBase = "/earn", seenKey }: { campaigns: C
                 role="radio"
                 aria-checked={on}
                 onClick={() => setFilter(f.key)}
-                className={`relative inline-flex h-10 items-center gap-2 rounded-full px-4 text-[0.9rem] transition-colors ${
-                  on ? "text-ink" : "border border-line-2 text-mute hover:text-bone"
-                }`}
+                className={`relative inline-flex h-12 shrink-0 items-center gap-2 text-[0.9875rem] outline-offset-[-3px] transition-colors ${on ? "text-bone" : "text-mute hover:text-bone"}`}
               >
-                {on && <motion.span layoutId="board-filter" className="absolute inset-0 rounded-full bg-bone" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
+                {on && <motion.span layoutId="board-filter" className="absolute inset-x-0 bottom-0 h-[2px] bg-signal" transition={{ type: "spring", stiffness: 480, damping: 40 }} />}
                 <span className="relative flex items-center gap-2">
                   {f.key !== "ALL" && <PlatformGlyph platform={f.key} className="h-3.5 w-3.5" />}
                   {f.label}
@@ -78,9 +76,9 @@ export function Board({ campaigns, hrefBase = "/earn", seenKey }: { campaigns: C
             );
           })}
         </div>
-        <label className="flex items-center gap-2 text-[0.9rem] text-mute">
-          <span className="hidden sm:inline">Sort</span>
-          <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="field !h-10 !w-auto !rounded-full !bg-transparent">
+        <label className="flex shrink-0 items-center gap-2 text-[0.9375rem] text-mute max-sm:order-first">
+          <span>Sort by</span>
+          <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="field !h-11 !w-auto !border-0 !bg-transparent !pl-1 max-sm:ml-auto">
             {Object.entries(SORTS).map(([k, v]) => (
               <option key={k} value={k}>
                 {v}
@@ -91,7 +89,7 @@ export function Board({ campaigns, hrefBase = "/earn", seenKey }: { campaigns: C
       </div>
 
       {shown.length ? (
-        <motion.ul layout className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <motion.ul layout className="mt-8 grid gap-x-6 gap-y-11 sm:grid-cols-2 xl:grid-cols-3">
           <AnimatePresence initial={false} mode="popLayout">
             {shown.map((c, i) => (
               <motion.li
@@ -108,8 +106,8 @@ export function Board({ campaigns, hrefBase = "/earn", seenKey }: { campaigns: C
           </AnimatePresence>
         </motion.ul>
       ) : (
-        <div className="mt-6 rounded-[20px] border border-dashed border-line-2 px-6 py-14 text-center">
-          <p className="text-lg text-bone">No live campaigns on {FILTERS.find((f) => f.key === filter)?.label} right now.</p>
+        <div className="mt-6 border-t border-line-2 py-8">
+          <p className="wide text-[1.35rem] font-semibold text-bone">No live campaigns on {FILTERS.find((f) => f.key === filter)?.label} right now.</p>
           <p className="mt-2 text-mute">Try another platform, or check back soon.</p>
         </div>
       )}

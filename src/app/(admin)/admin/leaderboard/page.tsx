@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Crown } from "lucide-react";
 import { requireAdmin } from "@/lib/server/auth";
 import { getLeaderboard, type LeaderRow } from "@/lib/server/campaigns";
-import { PageTitle } from "@/components/app/Shell";
+import { Empty, PageTitle } from "@/components/app/Shell";
 import { Tabs } from "@/components/admin/Filters";
 import { Avatar } from "@/components/earn/bits";
 import { compact } from "@/lib/format";
@@ -31,7 +31,7 @@ function Podium({ rows }: { rows: LeaderRow[] }) {
   // First place stands in the middle column, second on its left and third on its right.
   const order = [0, 1, 2].filter((i) => rows[i]);
   return (
-    <ol className="grid grid-cols-3 items-end gap-2.5 sm:gap-4" aria-label="Top three">
+    <ol data-dm className="dm-list grid grid-cols-3 items-end gap-3 sm:gap-6" aria-label="Top three">
       {order.map((i) => {
         const r = rows[i];
         const m = MEDALS[i];
@@ -44,12 +44,12 @@ function Podium({ rows }: { rows: LeaderRow[] }) {
                   <Avatar src={r.avatarUrl} name={r.name} size={i === 0 ? 76 : 60} />
                 </span>
               </span>
-              <p className="mt-2.5 w-full truncate text-center text-[0.95rem] font-medium text-bone group-hover:text-signal">{r.name}</p>
+              <p className="mt-2.5 w-full truncate text-center text-[1rem] font-medium text-bone transition-colors group-hover:text-signal">{r.name}</p>
               <p className="display mt-0.5 text-[clamp(1.25rem,2.4vw,1.75rem)] leading-none tabular-nums text-bone">{compact(r.views)}</p>
-              <p className="text-[0.8rem] text-mute">views</p>
+              <p className="mt-1 text-[0.9rem] text-mute">views</p>
               <div
-                className={`mt-3 grid w-full place-items-start justify-center rounded-t-[18px] pt-3 ${m.step}`}
-                style={{ background: `linear-gradient(to bottom, ${m.glow}, transparent 90%)`, boxShadow: `inset 0 1px 0 ${m.ink}55` }}
+                className={`dm-y mt-4 grid w-full place-items-start justify-center border-t-2 pt-4 ${m.step}`}
+                style={{ background: `linear-gradient(to bottom, ${m.glow}, transparent 90%)`, borderColor: m.ink, "--i": i * 4 } as React.CSSProperties}
               >
                 <span className="display text-[2rem] leading-none tabular-nums" style={{ color: m.ink }}>
                   {i + 1}
@@ -74,29 +74,29 @@ export default async function AdminLeaderboardPage({ searchParams }: PageProps<"
 
   return (
     <>
-      <PageTitle title="Leaderboard" sub="Clippers ranked by approved views across every campaign. Only you can see this page." />
-      <div className="mb-8">
-        <Tabs base="/admin/leaderboard" param="range" value={range} options={RANGES} query={sp} />
+      <PageTitle title="Leaderboard" sub="Clippers ranked by approved views. Only staff see this page." />
+      <div className="mb-12">
+        <Tabs base="/admin/leaderboard" param="range" value={range} options={RANGES} query={sp} label="Period" />
       </div>
-      <div className="max-w-4xl">
+      <div className="max-w-5xl">
         {rows.length ? (
           <>
             <Podium rows={rows} />
             {rows.length > 3 && (
-              <ol start={4} className="mt-2 space-y-1">
+              <ol start={4} data-dm className="dm-list mt-4">
                 {rows.slice(3).map((r, j) => (
-                  <li key={r.userId}>
-                    <Link href={`/admin/users/${r.userId}`} className="flex items-center gap-4 rounded-2xl px-4 py-3 transition-colors odd:bg-panel/70 hover:bg-panel-2">
-                      <span className="display w-8 shrink-0 text-right text-[1.05rem] tabular-nums text-dim">{j + 4}</span>
+                  <li key={r.userId} className="border-b border-line last:border-b-0">
+                    <Link href={`/admin/users/${r.userId}`} className="group flex items-center gap-4 py-3.5">
+                      <span className="w-7 shrink-0 text-right tabular-nums text-dim">{j + 4}</span>
                       <Avatar src={r.avatarUrl} name={r.name} size={36} />
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-bone">{r.name}</p>
-                        <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-panel-3">
-                          <div className="h-full rounded-full bg-bone/35" style={{ width: `${Math.max(2, (r.views / top) * 100)}%` }} />
+                        <p className="truncate text-bone transition-colors group-hover:text-signal">{r.name}</p>
+                        <div className="mt-2 h-1 bg-bone/[0.07]" aria-hidden>
+                          <div className="dm-x h-full bg-signal" style={{ width: `${Math.max(1, (r.views / top) * 100)}%`, "--i": Math.min(j, 12) } as React.CSSProperties} />
                         </div>
                       </div>
-                      <p className="w-24 shrink-0 text-right tabular-nums text-bone">
-                        {compact(r.views)} <span className="text-[0.85rem] text-mute">views</span>
+                      <p className="w-24 shrink-0 text-right text-[1.0625rem] tabular-nums text-bone">
+                        {compact(r.views)} <span className="text-[0.9rem] text-mute">views</span>
                       </p>
                     </Link>
                   </li>
@@ -105,7 +105,7 @@ export default async function AdminLeaderboardPage({ searchParams }: PageProps<"
             )}
           </>
         ) : (
-          <p className="rounded-[20px] border border-dashed border-line-2 px-6 py-16 text-center text-mute">No approved clips {range === "ALL" ? "yet" : `in the ${period}`}.</p>
+          <Empty title={range === "ALL" ? "No approved clips yet" : `No approved clips in the ${period}`} />
         )}
       </div>
     </>

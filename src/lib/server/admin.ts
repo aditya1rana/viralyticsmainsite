@@ -1,10 +1,10 @@
 import "server-only";
-import { Prisma, type SubmissionStatus } from "@prisma/client";
+import { Prisma, type Campaign, type SubmissionStatus } from "@prisma/client";
 import { db } from "./db";
 import { guildId } from "./env";
 import { UserError } from "./result";
 import { analyticsRequested, clipsReviewed, payoutUpdated } from "./notify";
-import { statsFor, toDetail } from "./campaigns";
+import { CLIPPER_CAMPAIGNS_SINCE, isOver, statsFor, toDetail, type CampaignDetail } from "./campaigns";
 import { campaignImages } from "./campaignImages";
 import { clipsPerDay } from "./analytics";
 import { nanoid } from "nanoid";
@@ -15,7 +15,9 @@ import { PLATFORMS, platformInfo, type PlatformKey } from "@/lib/platforms";
 import { isAccountId } from "@/lib/identity";
 import { COLLECTING_ANALYTICS } from "@/lib/clipAnalytics";
 
-export const PAGE = 50;
+export const PAGE = 25;
+/** Clips fill a grid two, three or four across, so a page ends on a full row. */
+const CLIP_PAGE = 48;
 
 /** Applications, clips and clip analytics waiting for staff, for the admin menu's badges. */
 export async function pendingCounts() {
@@ -31,7 +33,7 @@ export async function pendingCounts() {
 export async function adminOverview() {
   const gid = guildId();
   const since = new Date(Date.now() - 7 * 86_400_000);
-  const [campaigns, subs, week, accounts, applications, payouts, recent, perDay, byPlatform, byCampaign, latestUsers] = await Promise.all([
+  const [campaigns, subs, week, accounts, applications, payouts, recent, perDay, byPlatform, byCampaign, latestUsers, pastEnd] = await Promise.all([
     db.campaign.groupBy({ by: ["status"], where: { guildId: gid }, _count: { _all: true } }),
     db.submission.groupBy({ by: ["status"], where: { guildId: gid, status: { not: "DELETED" } }, _count: { _all: true }, _sum: { viewsCount: true } }),
     db.submission.count({ where: { guildId: gid, createdAt: { gte: since } } }),
@@ -48,12 +50,13 @@ export async function adminOverview() {
     db.submission.groupBy({ by: ["platform"], where: { guildId: gid, status: { not: "DELETED" } }, _count: { _all: true }, _sum: { viewsCount: true } }),
     db.submission.groupBy({ by: ["campaignId"], where: { guildId: gid, status: { not: "DELETED" } }, _count: { _all: true }, _sum: { viewsCount: true }, orderBy: { _count: { campaignId: "desc" } }, take: 8 }),
     db.user.findMany({ orderBy: { updatedAt: "desc" }, take: 8, select: { id: true, username: true, globalName: true, avatarUrl: true, updatedAt: true, createdAt: true } }),
+    db.campaign.count({ where: { guildId: gid, status: "ACTIVE", endsAt: { lte: new Date() } } }),
   ]);
   const names = await db.campaign.findMany({ where: { id: { in: byCampaign.map((b) => b.campaignId) } }, select: { id: true, name: true } });
   const sub = (s: SubmissionStatus) => subs.find((r) => r.status === s);
   const account = (s: string) => accounts.find((a) => a.status === s)?._count._all ?? 0;
   return {
-    activeCampaigns: campaigns.find((c) => c.status === "ACTIVE")?._count._all ?? 0,
+    activeCampaigns: (campaigns.find((c) => c.status === "ACTIVE")?._count._all ?? 0) - pastEnd,
     totalCampaigns: campaigns.reduce((n, c) => n + c._count._all, 0),
     pendingClips: (sub("PENDING")?._count._all ?? 0) + (sub("FLAGGED")?._count._all ?? 0),
     totalClips: subs.reduce((n, r) => n + r._count._all, 0),
@@ -76,6 +79,15 @@ export async function adminOverview() {
 
 // ── Campaigns ──────────────────────────────────────────────────────────────────────────────────────
 
+/** Staff see the status they set, plus whether its end date has passed and whether clippers can see it on the board. */
+const staffView = (c: Campaign, d: CampaignDetail) => ({
+  ...d,
+  status: c.status,
+  timeLeft: isOver(c) ? "End date passed" : d.timeLeft,
+  over: isOver(c),
+  onBoard: c.status === "ACTIVE" && !isOver(c) && c.createdAt >= CLIPPER_CAMPAIGNS_SINCE,
+});
+
 /** Every campaign with its stats and `toReview`: clips still pending or flagged in it. */
 export async function adminCampaigns() {
   const gid = guildId();
@@ -86,7 +98,7 @@ export async function adminCampaigns() {
     db.submission.groupBy({ by: ["campaignId"], where: { guildId: gid, status: { in: ["PENDING", "FLAGGED"] } }, _count: { _all: true } }),
   ]);
   const toReview = new Map(waiting.map((w) => [w.campaignId, w._count._all]));
-  return rows.map((c) => ({ ...toDetail(c, stats.get(c.id)!, images[c.id] ?? null), toReview: toReview.get(c.id) ?? 0 }));
+  return rows.map((c) => ({ ...staffView(c, toDetail(c, stats.get(c.id)!, images[c.id] ?? null)), toReview: toReview.get(c.id) ?? 0 }));
 }
 
 export type AdminCampaignRow = Awaited<ReturnType<typeof adminCampaigns>>[number];
@@ -96,7 +108,7 @@ export async function adminCampaign(id: string) {
   if (!c) return null;
   const [stats, images] = await Promise.all([statsFor([c]), campaignImages()]);
   return {
-    ...toDetail(c, stats.get(c.id)!, images[c.id] ?? null),
+    ...staffView(c, toDetail(c, stats.get(c.id)!, images[c.id] ?? null)),
     internalNotes: c.internalNotes,
     minViewsPerCreator: c.minViewsPerCreator ?? 0,
     minViewsPerCampaign: c.minViewsPerCampaign ?? 0,
@@ -347,8 +359,9 @@ export async function quickSaveCampaign(id: string, f: FormData) {
 
 /** The quick status buttons. "Collecting analytics" pauses the campaign and turns analytics on. */
 export async function setCampaignStatus(id: string, to: "ACTIVE" | "PAUSED" | "CLOSED" | typeof COLLECTING_ANALYTICS) {
-  const c = await db.campaign.findFirst({ where: { id, guildId: guildId() }, select: { id: true, analyticsRequired: true } });
+  const c = await db.campaign.findFirst({ where: { id, guildId: guildId() }, select: { id: true, analyticsRequired: true, endsAt: true } });
   if (!c) throw new UserError("That campaign no longer exists.");
+  if (to === "ACTIVE" && c.endsAt && c.endsAt <= new Date()) throw new UserError("Its end date has passed. Set a later one under Edit first.");
   const status = to === COLLECTING_ANALYTICS ? "PAUSED" : to;
   if (to === COLLECTING_ANALYTICS && !c.analyticsRequired) analyticsRequested(id);
   await db.campaign.update({
@@ -417,8 +430,8 @@ export async function adminSubmissions(f: SubmissionFilter) {
     db.submission.findMany({
       where,
       orderBy: { createdAt: "desc" },
-      skip: (page - 1) * PAGE,
-      take: PAGE,
+      skip: (page - 1) * CLIP_PAGE,
+      take: CLIP_PAGE,
       include: {
         user: { select: { id: true, username: true, globalName: true, avatarUrl: true } },
         campaign: { select: { id: true, name: true, cpmRate: true, payPerApproved: true, currency: true } },
@@ -426,7 +439,7 @@ export async function adminSubmissions(f: SubmissionFilter) {
     }),
     db.submission.count({ where }),
   ]);
-  return { rows, total, page, pages: Math.max(1, Math.ceil(total / PAGE)) };
+  return { rows, total, page, pages: Math.max(1, Math.ceil(total / CLIP_PAGE)) };
 }
 
 const COUNTER: Partial<Record<SubmissionStatus, "approvedSubmissions" | "rejectedSubmissions">> = {

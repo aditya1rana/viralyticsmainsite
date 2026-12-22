@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ExternalLink } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import { requireAdmin } from "@/lib/server/auth";
 import { adminCampaign } from "@/lib/server/admin";
 import { PageTitle } from "@/components/app/Shell";
+import { ghostButton } from "@/components/app/Cards";
 import { CampaignForm } from "@/components/admin/CampaignForm";
 import { CampaignPhotoForm } from "@/components/admin/CampaignPhotoForm";
 import { photosEnabled } from "@/lib/server/campaignImages";
@@ -21,23 +22,21 @@ export default async function EditCampaign({ params, searchParams }: PageProps<"
   if (!c) notFound();
   return (
     <>
-      <Link href={`/admin/campaigns/${c.id}`} className="mb-4 inline-flex items-center gap-2 text-[0.9375rem] text-mute hover:text-bone">
-        <ArrowLeft className="h-4 w-4" aria-hidden /> {c.name}
-      </Link>
       <PageTitle
         title={sp.created ? c.name : `Edit ${c.name}`}
+        back={{ href: `/admin/campaigns/${c.id}`, label: c.name }}
         sub={sp.created ? "Campaign created. Check the details, then set it live when it's ready." : "Changes apply straight away, on the site and in the bot."}
         action={
-          <div className="flex gap-2">
-            <Link href={`/admin/clips?campaign=${c.id}`} className="inline-flex h-11 items-center rounded-full border border-line-2 px-5 text-[0.9375rem] text-bone hover:border-bone/40">
+          <>
+            <Link href={`/admin/clips?campaign=${c.id}`} className={ghostButton}>
               Clips
             </Link>
             {c.status !== "DRAFT" && (
-              <Link href={`/earn/${c.id}`} className="inline-flex h-11 items-center gap-2 rounded-full border border-line-2 px-5 text-[0.9375rem] text-bone hover:border-bone/40">
+              <Link href={`/earn/${c.id}`} className={ghostButton}>
                 Public page <ExternalLink className="h-4 w-4" aria-hidden />
               </Link>
             )}
-          </div>
+          </>
         }
       />
       <CampaignPhotoForm id={c.id} name={c.brandName || c.name} imageUrl={c.imageUrl} enabled={photosEnabled()} />

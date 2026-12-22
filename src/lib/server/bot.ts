@@ -8,7 +8,7 @@ import { memberFlow } from "./analytics";
 // Discord-side data the bot writes: members, invites, tickets, moderation, the audit log, promo
 // offers, servers and the bot's own settings. The site reads it from the same database the bot uses.
 
-export const BOT_PAGE = 50;
+export const BOT_PAGE = 25;
 const DAY = 86_400_000;
 
 const userBrief = { select: { id: true, username: true, globalName: true, avatarUrl: true } } as const;

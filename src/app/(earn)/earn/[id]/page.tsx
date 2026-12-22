@@ -11,6 +11,7 @@ import { CampaignArt } from "@/components/campaign/Art";
 import { ActionPanel, CampaignDetails, JoinedContent, PayoutTiles, Prose, Requirements } from "@/components/campaign/Parts";
 import { getPublicCampaign } from "@/lib/server/campaigns";
 import { compact, money, shortDate } from "@/lib/format";
+
 export async function generateMetadata({ params }: PageProps<"/earn/[id]">): Promise<Metadata> {
   const { id } = await params;
   const c = await getPublicCampaign(id).catch(() => null);
@@ -56,12 +57,12 @@ async function CampaignView({ params }: { params: Promise<{ id: string }> }) {
             <BrandTile name={c.brandName || c.name} size={44} />
             <span className="text-mute">{c.brandName || "Viralytics"}</span>
             <StatusPill status={c.status} />
-            <span className="label text-dim">{c.timeLeft}</span>
+            {c.status === "ACTIVE" && <span className="label text-dim">{c.timeLeft}</span>}
           </div>
           <h1 className="display earn-rise mt-6 max-w-4xl text-[clamp(2.4rem,6vw,4.8rem)] text-balance">{c.name}</h1>
-          <dl className="mt-10 grid grid-cols-2 gap-px overflow-hidden rounded-[20px] border border-line bg-line md:grid-cols-4">
+          <dl className="mt-10 grid grid-cols-2 gap-x-5 gap-y-7 sm:gap-x-8 md:grid-cols-4">
             {stats.map((s) => (
-              <div key={s.l} className="bg-ink p-5 sm:p-6">
+              <div key={s.l} className="border-t border-line pt-4">
                 <dt className="sr-only">{s.l}</dt>
                 <dd>
                   <span className="display block text-[clamp(1.5rem,3vw,2.3rem)] leading-none text-bone">{s.v}</span>
@@ -70,12 +71,12 @@ async function CampaignView({ params }: { params: Promise<{ id: string }> }) {
               </div>
             ))}
           </dl>
-          <Meter value={c.stats.progress} ticks={96} height={28} className="mt-5" />
+          <Meter value={c.stats.progress} ticks={96} height={28} className="mt-9" />
         </Container>
       </section>
 
-      <Container className="grid grid-cols-1 gap-10 lg:grid-cols-12">
-        <div className="lg:col-span-8">
+      <Container className="grid grid-cols-1 gap-x-14 gap-y-12 lg:grid-cols-12">
+        <div className="min-w-0 lg:col-span-8">
           {c.description && (
             <Block title="The brief">
               <Prose text={c.description} />
@@ -93,19 +94,20 @@ async function CampaignView({ params }: { params: Promise<{ id: string }> }) {
           </Suspense>
         </div>
 
-        <aside className="lg:col-span-4">
-          <div className="overflow-hidden rounded-[20px] border border-line bg-panel lg:sticky lg:top-[92px]">
-            <div className="relative aspect-[4/3]">
+        {/* The way in comes before the long brief on a phone, and stays beside it on a wide screen. */}
+        <aside className="order-first lg:order-none lg:col-span-4">
+          <div className="lg:sticky lg:top-[92px]">
+            <div className="relative aspect-[16/9] overflow-hidden rounded-[18px] lg:aspect-[4/3]">
               <CampaignArt name={c.brandName || c.name} imageUrl={c.imageUrl} sizes="(min-width: 1024px) 30vw, 100vw" priority>
                 <span className="absolute right-4 top-4 rounded-full bg-ink/55 px-2.5 py-1.5 backdrop-blur-md">
                   <PlatformRow platforms={c.platforms} className="text-bone" />
                 </span>
               </CampaignArt>
             </div>
-            <div className="p-5 sm:p-6">
-            <Suspense fallback={<div className="h-40 animate-pulse rounded-xl bg-panel-2" />}>
-              <ActionPanel c={c} here={`/earn/${c.id}`} />
-            </Suspense>
+            <div className="mt-6">
+              <Suspense fallback={<div className="skel h-28 rounded-lg" />}>
+                <ActionPanel c={c} here={`/earn/${c.id}`} />
+              </Suspense>
             </div>
           </div>
         </aside>

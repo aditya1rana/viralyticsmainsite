@@ -1,9 +1,11 @@
 "use server";
 
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/server/auth";
 import { attempt, UserError, type ActionResult } from "@/lib/server/result";
 import { saveBotConfig, saveMember } from "@/lib/server/bot";
+import { clientIp } from "@/lib/server/visits";
 import { createClient, deleteClient, resetClientPassword, signInClient, signOutClient, updateClient } from "@/lib/server/clients";
 
 // Admin actions re-check the admin themselves; the page being hidden is not the protection.
@@ -67,7 +69,7 @@ export async function clientSignInAction(_: unknown, form: FormData): Promise<Ac
     const username = String(form.get("username") ?? "");
     const password = String(form.get("password") ?? "");
     if (!username || !password) throw new UserError("Enter your username and password.");
-    await signInClient(username, password);
+    await signInClient(username, password, clientIp(await headers()));
     return { ok: true };
   });
   if (result.ok) redirect("/client");

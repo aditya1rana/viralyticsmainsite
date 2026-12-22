@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import { Shell } from "@/components/app/Shell";
 import { PageSkeleton } from "@/components/app/PageSkeleton";
@@ -7,6 +7,9 @@ import { requireAdmin } from "@/lib/server/auth";
 
 // Every admin page reads the sign-in cookie, so it renders per request.
 export const instant = false;
+
+/** Reach the screen's edges, so the bottom bar can keep clear of the phone's home line itself. */
+export const viewport: Viewport = { viewportFit: "cover" };
 
 export const metadata: Metadata = { title: { default: "Admin", template: "%s · Viralytics admin" }, robots: { index: false, follow: false } };
 

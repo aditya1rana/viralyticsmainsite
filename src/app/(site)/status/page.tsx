@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { ArrowUpRight } from "lucide-react";
 import { PageHero } from "@/components/ui/PageHero";
 import { Container } from "@/components/ui/Section";
@@ -20,6 +21,8 @@ const stateUi: Record<ServiceCheck["state"], { label: string; dot: string; text:
 };
 
 async function StatusBoard() {
+  // Checked when someone visits, never while building: a service that is down must not stop a deploy.
+  await connection();
   const report = await getStatusReport();
   const worst = report.services.some((s) => s.state === "down")
     ? "down"

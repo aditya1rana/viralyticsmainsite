@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ChevronRight, ExternalLink } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import { requireViewer } from "@/lib/server/auth";
 import { getPublicCampaign, type CampaignDetail } from "@/lib/server/campaigns";
 import { campaignStats, hasJoined, submitTargets, type MyCampaignStats } from "@/lib/server/clipper";
+import { Empty, PageTitle, Stat, Stats } from "@/components/app/Shell";
+import { ghostButton, SplitStat } from "@/components/app/Cards";
 import { DeclineNote, SubmitClipForm } from "@/components/app/CampaignForms";
 import { ClipAnalytics } from "@/components/app/AnalyticsUpload";
 import { myClipAnalytics, type MyClipAnalytics } from "@/lib/server/clipAnalytics";
@@ -37,58 +39,29 @@ type Filter = (typeof FILTERS)[number][0];
 
 const inFilter = (status: string, f: Filter) => f === "ALL" || status === f || (f === "PENDING" && status === "FLAGGED");
 
-function Tile({ label, value, note, tone = "text-bone" }: { label: string; value: string; note?: React.ReactNode; tone?: string }) {
-  return (
-    <div className="rounded-[20px] border border-line bg-panel p-5">
-      <dt className="text-[0.9375rem] text-mute">{label}</dt>
-      <dd className={`display mt-2 text-[1.9rem] leading-none tabular-nums ${tone}`}>{value}</dd>
-      {note && <dd className="mt-3 text-[0.85rem] text-dim">{note}</dd>}
-    </div>
-  );
-}
-
-const CHIPS = [
-  { key: "approved", dot: "bg-go", word: "approved" },
-  { key: "pending", dot: "bg-flare", word: "in review" },
-  { key: "rejected", dot: "bg-[#ef7a62]", word: "rejected" },
-] as const;
-
 function Totals({ c, m }: { c: CampaignDetail; m: MyCampaignStats }) {
   const cap = c.limits.maxPerCreator;
+  const usd = (n: number) => money(n, c.currency, { cents: true });
   return (
     <>
-      <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 2xl:grid-cols-4">
-        <Tile label="Estimated earnings" value={money(m.estimated, c.currency, { cents: true })} note={m.paid > 0 ? `${money(m.paid, c.currency, { cents: true })} paid out so far` : "From your approved views"} />
-        <Tile label="Approved views" value={compact(m.approvedViews)} note={m.pendingViews > 0 ? `${compact(m.pendingViews)} more on clips in review` : `${compact(m.views)} views on all your clips`} />
-        <div className="rounded-[20px] border border-line bg-panel p-5">
-          <dt className="text-[0.9375rem] text-mute">Clips submitted</dt>
-          <dd className="display mt-2 text-[1.9rem] leading-none tabular-nums text-bone">
-            {whole(m.total)}
-            {c.maxSubmissionsPerUser ? <span className="ml-1.5 text-[1rem] text-dim">of {c.maxSubmissionsPerUser}</span> : null}
-          </dd>
-          <dd>
-            <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[0.85rem] text-mute">
-              {CHIPS.map(({ key, dot, word }) => (
-                <li key={key} className="inline-flex items-center gap-1.5">
-                  <span className={`h-2 w-2 rounded-full ${dot}`} aria-hidden />
-                  <span className="tabular-nums text-bone">{m[key]}</span> {word}
-                </li>
-              ))}
-            </ul>
-          </dd>
-        </div>
-        <Tile label="Your rank here" value={m.rank ? `#${m.rank.rank}` : "Not ranked"} note={m.rank ? `of ${whole(m.rank.of)} clippers with approved views` : "Get a clip approved to be ranked"} />
-      </dl>
+      <Stats className="grid-cols-2">
+        <Stat label="Estimated earnings" value={usd(m.estimated)} hint={m.paid > 0 ? `${usd(m.paid)} paid out so far` : "from your approved views"} />
+        <Stat label="Approved views" value={compact(m.approvedViews)} hint={m.pendingViews > 0 ? `${compact(m.pendingViews)} more in review` : `${compact(m.views)} on all your clips`} />
+      </Stats>
+      <div data-dm className="mt-9 grid gap-x-8 gap-y-9 md:grid-cols-2">
+        <SplitStat label={c.maxSubmissionsPerUser ? `Clips submitted, of ${c.maxSubmissionsPerUser}` : "Clips submitted"} total={m.total} parts={{ approved: m.approved, pending: m.pending, rejected: m.rejected }} format={whole} />
+        <Stat label="Your rank here" value={m.rank ? `#${m.rank.rank}` : "Not ranked"} hint={m.rank ? `of ${whole(m.rank.of)} clippers with approved views` : "Get a clip approved to be ranked"} />
+      </div>
       {cap != null && cap > 0 && (
-        <div className="mt-3 rounded-[20px] border border-line bg-panel p-5">
+        <div data-dm className="drule mt-9 pt-4">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <p className="text-[0.9375rem] text-mute">Most this campaign pays one clipper</p>
             <p className="tabular-nums text-bone">
-              {money(Math.min(m.estimated, cap), c.currency, { cents: true })} <span className="text-dim">of {money(cap, c.currency, { cents: true })}</span>
+              {usd(Math.min(m.estimated, cap))} <span className="text-dim">of {usd(cap)}</span>
             </p>
           </div>
           <Meter value={m.estimated / cap} ticks={60} height={14} className="mt-3" />
-          {m.estimated >= cap && <p className="mt-3 text-[0.9rem] text-flare">You&apos;ve reached the cap. New views in this campaign won&apos;t add to your pay.</p>}
+          {m.estimated >= cap && <p className="mt-3 text-[0.9375rem] text-flare">You&apos;ve reached the cap. New views here won&apos;t add to your pay.</p>}
         </div>
       )}
     </>
@@ -101,17 +74,17 @@ function ViewsNote({ c, views, status }: { c: CampaignDetail; views: number; sta
   const min = c.limits.minViewsForPayout ?? 0;
   if (min > 0 && views < min) {
     return (
-      <span className="text-[0.8rem] text-mute">
+      <span className="text-[0.875rem] text-mute">
         {compact(min - views)} views to the {compact(min)} minimum
       </span>
     );
   }
   if (c.maxViewsPerVideo && views > c.maxViewsPerVideo) {
-    return <span className="text-[0.8rem] text-mute">Paid up to {compact(c.maxViewsPerVideo)} views</span>;
+    return <span className="text-[0.875rem] text-mute">Paid up to {compact(c.maxViewsPerVideo)} views</span>;
   }
   if (min > 0) {
     return (
-      <span className="text-[0.8rem] text-mute">Minimum reached</span>
+      <span className="text-[0.875rem] text-mute">Minimum reached</span>
     );
   }
   return null;
@@ -120,36 +93,33 @@ function ViewsNote({ c, views, status }: { c: CampaignDetail; views: number; sta
 function ClipList({ c, m, filter, query, analytics }: { c: CampaignDetail; m: MyCampaignStats; filter: Filter; query: Record<string, string | undefined>; analytics: Map<string, MyClipAnalytics> | null }) {
   const rows = m.clips.filter((s) => inFilter(s.status, filter));
   return (
-    <section className="mt-6 rounded-[20px] border border-line bg-panel">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
-        <h2 className="font-medium text-bone">Your clips in this campaign</h2>
-        <Tabs base={`/app/campaigns/${c.id}/submit`} param="status" value={filter} options={FILTERS} query={query} />
-      </div>
+    <section aria-label="Your clips in this campaign" className="mt-14">
+      <Tabs base={`/app/campaigns/${c.id}/submit`} param="status" value={filter} options={FILTERS} query={query} counts={Object.fromEntries(FILTERS.map(([k]) => [k, whole(m.clips.filter((x) => inFilter(x.status, k)).length)]))} />
       {rows.length ? (
-        <ul className="divide-y divide-line">
+        <ul data-dm className="dm-list">
           {rows.map((s) => (
-            <li key={s.id} className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-2 px-5 py-4 sm:grid-cols-[auto_minmax(0,1fr)_auto_auto] sm:items-center">
-              <PlatformGlyph platform={s.platform} className="mt-1 h-4 w-4 sm:mt-0" />
+            <li key={s.id} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-4 gap-y-3 border-b border-line py-5">
+              <PlatformGlyph platform={s.platform} className="mt-1 h-[18px] w-[18px]" />
               <div className="min-w-0">
-                <a href={s.originalUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-[0.9375rem] text-bone hover:text-signal">
+                <a href={s.originalUrl} target="_blank" rel="noopener noreferrer" className="hit flex items-center gap-1.5 text-bone transition-colors hover:text-signal">
                   <span className="truncate">{s.originalUrl.replace(/^https?:\/\/(www\.)?/, "")}</span>
                   <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden />
                 </a>
-                <p className="mt-0.5 text-[0.8rem] text-dim">
+                <p className="mt-1 text-[0.875rem] text-dim">
                   Clip {s.shortId}, sent {shortDate(s.createdAt)}
                 </p>
-                {s.reviewNote && <p className="mt-1 text-[0.85rem] text-mute">Note from the team: {s.reviewNote}</p>}
+                <p className="mt-2">
+                  <span className="tabular-nums text-bone">{compact(s.viewsCount)}</span> <span className="text-mute">views</span>
+                  <span className="ml-2.5">
+                    <ViewsNote c={c} views={s.viewsCount} status={s.status} />
+                  </span>
+                </p>
+                {s.uncountedViews > 0 && <p className="mt-0.5 text-[0.875rem] text-dim">+{compact(s.uncountedViews)} after the campaign stopped, not paid</p>}
+                {s.reviewNote && <p className="mt-2 border-l-2 border-line-2 pl-3 text-[0.9375rem] text-mute">From the team: {s.reviewNote}</p>}
               </div>
-              <div className="col-start-2 sm:col-start-auto sm:text-right">
-                <p className="tabular-nums text-bone">{compact(s.viewsCount)} views</p>
-                <ViewsNote c={c} views={s.viewsCount} status={s.status} />
-                {s.uncountedViews > 0 && <p className="text-[0.8rem] text-dim">+{compact(s.uncountedViews)} after the campaign stopped, not paid</p>}
-              </div>
-              <div className="col-start-2 sm:col-start-auto">
-                <StatusPill status={s.status} />
-              </div>
+              <StatusPill status={s.status} />
               {analytics && s.status === "APPROVED" && (
-                <div className="col-span-2 sm:col-span-3 sm:col-start-2">
+                <div className="col-span-3 sm:col-span-2 sm:col-start-2">
                   <ClipAnalytics submissionId={s.id} report={analytics.get(s.id) ?? null} />
                 </div>
               )}
@@ -157,13 +127,13 @@ function ClipList({ c, m, filter, query, analytics }: { c: CampaignDetail; m: My
           ))}
         </ul>
       ) : (
-        <p className="px-5 py-14 text-center text-mute">
-          {m.total === 0 ? "No clips yet. Post on one of your accounts, then paste the link in the form." : "No clips with this status."}
-        </p>
+        <div className="pt-6">
+          <Empty title={m.total === 0 ? "No clips yet" : "No clips with this status"}>{m.total === 0 ? "Post on one of your accounts, then paste the link in the form." : null}</Empty>
+        </div>
       )}
       {m.total > m.clips.length && (
-        <p className="border-t border-line px-5 py-3 text-[0.85rem] text-dim">
-          Showing your latest {m.clips.length} clips. <Link href="/app/clips" className="text-mute underline underline-offset-4 hover:text-bone">See all on My clips</Link>
+        <p className="mt-4 text-[0.9375rem] text-dim">
+          Your latest {m.clips.length} clips. <Link href="/app/clips" className="hit text-mute underline underline-offset-4 hover:text-bone">See all of them</Link>
         </p>
       )}
     </section>
@@ -183,9 +153,9 @@ function AnalyticsNotice({ c, m, analytics }: { c: CampaignDetail; m: MyCampaign
   const finished = approved.length > 0 && done === approved.length;
   const paid = !holding && !finished && approved.length > 0; // only clips under the minimum are left
   return (
-    <div className={`mt-6 rounded-[20px] border p-5 ${finished ? "border-go/40 bg-go/5" : "border-flare/40 bg-flare/5"}`}>
-      <h2 className="font-medium text-bone">{finished ? "Your analytics are all approved" : "Upload your analytics"}</h2>
-      <p className="mt-1 text-[0.9375rem] text-mute">
+    <div className={`mt-11 border-l-2 py-1 pl-5 ${finished ? "border-go" : "border-flare"}`}>
+      <h2 className="text-[1.0625rem] font-medium text-bone">{finished ? "Your analytics are all approved" : "Upload your analytics"}</h2>
+      <p className="mt-1 max-w-[70ch] text-[0.9688rem] leading-relaxed text-mute">
         {finished
           ? "Your earnings in this campaign can now be paid out."
           : approved.length
@@ -204,11 +174,11 @@ const ACCOUNT_STATUS: Record<string, { label: string; tone: "live" | "warn" | "b
 
 function Accounts({ c, m }: { c: CampaignDetail; m: MyCampaignStats }) {
   return (
-    <div className="rounded-[22px] border border-line bg-panel p-5">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="font-medium text-bone">Your accounts here</h2>
+    <section data-dm className="drule pt-5">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="wide text-[1.25rem] font-semibold text-bone">Your accounts here</h2>
         {c.requireAccounts && c.status === "ACTIVE" && (
-          <Link href={`/app/campaigns/${c.id}`} className="text-[0.9rem] text-mute underline-offset-4 hover:text-bone hover:underline">
+          <Link href={`/app/campaigns/${c.id}`} className="hit text-[0.9375rem] text-mute hover:text-bone">
             Add accounts
           </Link>
         )}
@@ -216,15 +186,15 @@ function Accounts({ c, m }: { c: CampaignDetail; m: MyCampaignStats }) {
       {!c.requireAccounts ? (
         <p className="mt-2 text-[0.9375rem] text-mute">This campaign doesn&apos;t need connected accounts. Post from any of your pages.</p>
       ) : m.accounts.length ? (
-        <ul className="mt-3 space-y-2">
+        <ul className="mt-2">
           {m.accounts.map((a) => {
             const st = ACCOUNT_STATUS[a.status] ?? { label: a.status, tone: "warn" as const };
             return (
-              <li key={a.id} className="flex items-center gap-3 rounded-xl border border-line px-3.5 py-3">
+              <li key={a.id} className="flex items-center gap-3 border-b border-line py-3.5 last:border-b-0">
                 <PlatformGlyph platform={a.platform} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-bone">@{a.handle}</span>
-                  <span className="block text-[0.8rem] text-dim">{a.verified ? (a.followers != null ? `${compact(a.followers)} followers` : "Verified") : "No longer verified"}</span>
+                  <span className="block text-[0.875rem] text-dim">{a.verified ? (a.followers != null ? `${compact(a.followers)} followers` : "Verified") : "No longer verified"}</span>
                 </span>
                 <Pill tone={st.tone}>{st.label}</Pill>
               </li>
@@ -238,9 +208,9 @@ function Accounts({ c, m }: { c: CampaignDetail; m: MyCampaignStats }) {
         <DeclineNote note={m.declineNote} />
       )}
       {c.requireAccounts && m.accounts.some((a) => a.status === "APPROVED") && (
-        <p className="mt-3 text-[0.85rem] text-dim">Only clips posted from an approved account count here.</p>
+        <p className="mt-3 text-[0.9rem] text-dim">Only clips posted from an approved account count here.</p>
       )}
-    </div>
+    </section>
   );
 }
 
@@ -254,7 +224,7 @@ function Terms({ c }: { c: CampaignDetail }) {
   ];
   if (c.endsAt) rows.push(["Ends", shortDate(c.endsAt)]);
   return (
-    <dl className="rounded-[22px] border border-line bg-panel px-5 py-2">
+    <dl data-dm className="drule pt-2">
       {rows.map(([k, v]) => (
         <div key={k} className="flex justify-between gap-4 border-b border-line py-3 text-[0.9375rem] last:border-b-0">
           <dt className="text-mute">{k}</dt>
@@ -284,36 +254,26 @@ export default async function SubmitPage({ params, searchParams }: PageProps<"/a
 
   return (
     <>
-      <nav aria-label="Breadcrumb" className="mb-5 flex min-w-0 items-center gap-2 text-[0.9375rem] text-mute">
-        <Link href="/app/campaigns" className="shrink-0 hover:text-bone">
-          My campaigns
-        </Link>
-        <ChevronRight className="h-4 w-4 shrink-0 text-dim" aria-hidden />
-        <Link href={`/app/campaigns/${c.id}`} className="truncate hover:text-bone">
-          {c.name}
-        </Link>
-        <ChevronRight className="h-4 w-4 shrink-0 text-dim" aria-hidden />
-        <span className="shrink-0 text-bone">Your clips</span>
-      </nav>
-
-      <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="display text-[clamp(2rem,4vw,3rem)] leading-[1.05]">Your clips</h1>
-          <p className="mt-2 flex flex-wrap items-center gap-2.5 text-mute">
-            <span className="truncate">{c.name}</span>
-            <StatusPill status={c.status} />
-          </p>
-        </div>
-        <Link href={`/app/campaigns/${c.id}`} className="inline-flex h-11 items-center rounded-full border border-line-2 px-5 text-[0.9375rem] text-bone hover:border-bone/40">
-          Campaign rules
-        </Link>
-      </div>
+      <PageTitle
+        back={{ href: `/app/campaigns/${c.id}`, label: c.name }}
+        title="Your clips"
+        sub={
+          <span className="flex flex-wrap items-center gap-3">
+            {c.brandName || c.name} <StatusPill status={c.status} />
+          </span>
+        }
+        action={
+          <Link href={`/app/campaigns/${c.id}`} className={ghostButton}>
+            Campaign rules
+          </Link>
+        }
+      />
 
       {/* The form comes first on narrow screens, where "Submit a clip" lands you; on wide ones it sits top right. */}
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-12 xl:grid-rows-[auto_1fr] xl:items-start">
+      <div className="grid grid-cols-1 gap-x-14 gap-y-12 xl:grid-cols-12 xl:grid-rows-[auto_1fr] xl:items-start">
         <section aria-label="Submit a clip" className="xl:col-span-4 xl:col-start-9 xl:row-start-1">
-          <div className="rounded-[22px] border border-line bg-panel p-5">
-            <h2 className="font-medium text-bone">Submit a clip</h2>
+          <div className="drule pt-5">
+            <h2 className="wide text-[1.25rem] font-semibold text-bone">Submit a clip</h2>
             {!live ? (
               <p className="mt-2 text-[0.9375rem] text-mute">{c.status === "PAUSED" ? (c.analyticsRequired ? "This campaign is collecting analytics and isn't taking new clips." : "This campaign is paused. You can submit again once it's live.") : "This campaign has ended and isn't taking clips."}</p>
             ) : !targets.length ? (
@@ -322,7 +282,7 @@ export default async function SubmitPage({ params, searchParams }: PageProps<"/a
               <p className="mt-2 text-[0.9375rem] text-mute">You&apos;ve sent {c.maxSubmissionsPerUser} clips, the most this campaign takes from one clipper.</p>
             ) : (
               <>
-                <p className="mb-4 mt-1 text-[0.9375rem] text-mute">
+                <p className="mb-5 mt-1.5 text-[0.9688rem] text-mute">
                   Post it on {c.requireAccounts ? "one of your approved accounts" : "your page"} first, then paste the video link.
                   {c.maxSubmissionsPerUser ? ` ${c.maxSubmissionsPerUser - m.total} of ${c.maxSubmissionsPerUser} clips left.` : ""}
                 </p>
@@ -338,7 +298,7 @@ export default async function SubmitPage({ params, searchParams }: PageProps<"/a
           <ClipList c={c} m={m} filter={filter} query={sp} analytics={analytics} />
         </div>
 
-        <aside className="space-y-4 xl:col-span-4 xl:col-start-9 xl:row-start-2">
+        <aside className="space-y-10 xl:col-span-4 xl:col-start-9 xl:row-start-2">
           <BudgetCard c={c} />
           <Accounts c={c} m={m} />
           <Terms c={c} />

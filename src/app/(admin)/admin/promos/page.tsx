@@ -1,8 +1,7 @@
-import Link from "next/link";
 import { requireAdmin } from "@/lib/server/auth";
 import { botPromos } from "@/lib/server/bot";
 import { PageTitle, Empty } from "@/components/app/Shell";
-import { Avatar } from "@/components/earn/bits";
+import { Who } from "@/components/app/Rows";
 import { ago } from "@/lib/format";
 
 // Per-user page: it renders on request, so it opts out of instant-navigation checks.
@@ -17,33 +16,27 @@ export default async function Promos() {
     <>
       <PageTitle title="Promo offers" sub="Offers people posted to the bot: who sent them, what they sell and their prices." />
       {promos.length ? (
-        <ul className="grid gap-4 lg:grid-cols-2">
+        <ul data-dm className="dm-list grid gap-x-14 lg:grid-cols-2">
           {promos.map((p) => (
-            <li key={p.id} className="rounded-[18px] bg-panel p-5 ring-1 ring-line">
-              <div className="flex items-center gap-3">
-                <Avatar src={p.submittedBy.avatarUrl} name={p.submittedBy.globalName || p.submittedBy.username} size={30} />
-                <div className="min-w-0 flex-1">
-                  <Link href={`/admin/members/${p.submittedBy.id}`} className="block truncate text-bone hover:text-signal">
-                    {p.contactName || p.submittedBy.globalName || p.submittedBy.username}
-                  </Link>
-                  <p className="text-[0.8rem] text-dim">{ago(p.createdAt)}</p>
-                </div>
-              </div>
-              <dl className="mt-4 space-y-2 text-[0.9rem]">
-                {p.services && (
-                  <div>
-                    <dt className="text-mute">Services</dt>
-                    <dd className="text-bone">{p.services}</dd>
-                  </div>
-                )}
-                {p.pricing && (
-                  <div>
-                    <dt className="text-mute">Pricing</dt>
-                    <dd className="text-bone">{p.pricing}</dd>
-                  </div>
-                )}
-              </dl>
-              <p className="mt-4 whitespace-pre-wrap rounded-xl bg-panel-2 p-3 text-[0.875rem] leading-relaxed text-mute">{p.rawMessage}</p>
+            <li key={p.id} className="min-w-0 border-t border-line py-7">
+              <Who href={`/admin/members/${p.submittedBy.id}`} src={p.submittedBy.avatarUrl} name={p.contactName || p.submittedBy.globalName || p.submittedBy.username} sub={ago(p.createdAt)} size={40} />
+              {(p.services || p.pricing) && (
+                <dl className="mt-5 space-y-3">
+                  {p.services && (
+                    <div>
+                      <dt className="text-[0.9rem] text-dim">Services</dt>
+                      <dd className="mt-0.5 text-bone">{p.services}</dd>
+                    </div>
+                  )}
+                  {p.pricing && (
+                    <div>
+                      <dt className="text-[0.9rem] text-dim">Pricing</dt>
+                      <dd className="mt-0.5 text-bone">{p.pricing}</dd>
+                    </div>
+                  )}
+                </dl>
+              )}
+              <p className="mt-5 whitespace-pre-wrap break-words border-l-2 border-line-2 pl-4 text-[0.9375rem] leading-relaxed text-mute">{p.rawMessage}</p>
             </li>
           ))}
         </ul>

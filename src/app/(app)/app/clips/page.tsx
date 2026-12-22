@@ -1,15 +1,18 @@
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
+import { Play } from "lucide-react";
 import { requireViewer } from "@/lib/server/auth";
 import { mySubmissions, submitTargets } from "@/lib/server/clipper";
-import { PageTitle, Panel, Pager } from "@/components/app/Shell";
+import { Empty, PageTitle, Pager } from "@/components/app/Shell";
+import { Disclosure } from "@/components/app/Disclosure";
+import { TabStrip } from "@/components/admin/TabStrip";
 import { SubmitClipForm } from "@/components/app/CampaignForms";
 import { MemberNotice } from "@/components/app/MemberNotice";
-import { PlatformGlyph } from "@/components/earn/bits";
+import { PlatformGlyph, StatusPill } from "@/components/earn/bits";
+import { ClipThumb } from "@/components/earn/ClipThumb";
 import { NewSince } from "@/components/app/NewSince";
 import { ClipAnalytics } from "@/components/app/AnalyticsUpload";
 import { askedClips, needsUpload, withReport, type AskedClip } from "@/lib/server/clipAnalytics";
-import { compact, money, shortDate } from "@/lib/format";
+import { compact, money, shortDate, whole } from "@/lib/format";
 
 // Per-user page: it renders on request, so it opts out of instant-navigation checks.
 export const instant = false;
@@ -24,14 +27,6 @@ const TABS = [
   ["APPROVED", "Approved"],
   ["REJECTED", "Rejected"],
 ] as const;
-
-// A dot beside the word: the word carries the state, the dot lets a grid of clips be scanned.
-const STATUS = {
-  APPROVED: { label: "Approved", dot: "bg-go" },
-  PENDING: { label: "In review", dot: "bg-flare" },
-  FLAGGED: { label: "In review", dot: "bg-flare" },
-  REJECTED: { label: "Rejected", dot: "bg-[#ef7a62]" },
-} as const;
 
 const host = (url: string) => url.replace(/^https?:\/\/(www\.|m\.)?/, "").replace(/\/$/, "");
 
@@ -53,23 +48,23 @@ async function AnalyticsToDo({ clips }: { clips: AskedClip[] }) {
   const done = clips.length - open.length;
   const toUpload = open.filter(needsUpload).length;
   return (
-    <section id="analytics" aria-labelledby="analytics-title" className="mb-8 scroll-mt-24 rounded-[20px] border border-flare/40 bg-flare/5 p-5">
-      <h2 id="analytics-title" className="font-medium text-bone">
+    <section id="analytics" aria-labelledby="analytics-title" className="mb-12 scroll-mt-24 border-l-2 border-flare py-1 pl-5">
+      <h2 id="analytics-title" className="wide text-[1.25rem] font-semibold text-bone">
         {toUpload ? `Upload analytics for ${toUpload} clip${toUpload === 1 ? "" : "s"}` : "Your analytics are with the team"}
       </h2>
       <p className="mt-1 max-w-[70ch] text-[0.9375rem] text-mute">
-        These campaigns ask for each approved clip&apos;s analytics: screenshots of its analytics and audience demographics, or a screen recording. Your earnings there are paid once the team approves them.
+        Screenshots or a screen recording of each approved clip&apos;s analytics. You&apos;re paid for these once the team approves them.
         {done ? ` ${done} of ${clips.length} approved so far.` : ""}
       </p>
-      <ul className="mt-4 space-y-4">
+      <ul className="mt-5 divide-y divide-line [&>li]:py-4">
         {open.map((c, i) => (
           <li key={c.id}>
-            <p className="mb-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-[0.9rem]">
-              <PlatformGlyph platform={c.platform} className="h-4 w-4 shrink-0" />
-              <a href={c.originalUrl} target="_blank" rel="noopener noreferrer" className="min-w-0 truncate text-bone hover:text-signal">
-                {host(c.originalUrl)}
+            <p className="mb-2 min-w-0 text-[0.9688rem] sm:flex sm:items-center sm:gap-2.5">
+              <a href={c.originalUrl} target="_blank" rel="noopener noreferrer" className="hit flex min-w-0 items-center gap-2 text-bone transition-colors hover:text-signal">
+                <PlatformGlyph platform={c.platform} className="h-4 w-4 shrink-0" />
+                <span className="truncate">{host(c.originalUrl)}</span>
               </a>
-              <span className="text-dim">
+              <span className="mt-1 block shrink-0 text-dim sm:mt-0">
                 {c.campaign.name}, {compact(c.viewsCount)} views
               </span>
             </p>
@@ -95,105 +90,98 @@ export default async function ClipsPage({ searchParams }: PageProps<"/app/clips"
   return (
     <>
       {!viewer.canClip && <MemberNotice next="/app/clips" />}
-      <PageTitle title="My clips" sub="Every clip you've sent, with its views, review status and what it's earned." />
-      <div className="grid grid-cols-1 gap-8 xl:grid-cols-12">
-        <div className="min-w-0 xl:col-span-8 2xl:col-span-9">
-          {(status === "ALL" || status === "APPROVED") && <AnalyticsToDo clips={asked} />}
-          <div className="mb-5 flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Filter clips">
-            {TABS.map(([k, label]) => (
-              <Link
-                key={k}
-                href={href(1, k)}
-                role="tab"
-                aria-selected={status === k}
-                className={`inline-flex h-9 items-center rounded-full px-4 text-[0.9rem] transition-colors ${status === k ? "bg-bone text-ink" : "bg-bone/[0.05] text-mute hover:text-bone"}`}
-              >
-                {label}
-              </Link>
-            ))}
-            <span className="ml-auto text-[0.875rem] text-dim">
-              {data.total} clip{data.total === 1 ? "" : "s"}
-            </span>
+      <PageTitle title="My clips" sub="Every clip you've sent, with its views and what it's earned." />
+      <div className="grid grid-cols-1 gap-x-14 gap-y-10 xl:grid-cols-12">
+        <aside className="xl:order-2 xl:col-span-4">
+          <div className="xl:sticky xl:top-[92px]">
+            <Disclosure label="Submit a clip">
+              <div className="xl:drule xl:pt-5">
+                <h2 className="wide mb-4 text-[1.25rem] font-semibold text-bone">Submit a clip</h2>
+                {!viewer.canClip ? (
+                  <p className="text-mute">Join the Discord server first.</p>
+                ) : live.length ? (
+                  <SubmitClipForm targets={live} />
+                ) : (
+                  <p className="text-mute">
+                    You can submit to live campaigns you&apos;ve joined.{" "}
+                    <Link href="/app/discover" className="hit text-bone underline underline-offset-4">
+                      Find one to join
+                    </Link>
+                  </p>
+                )}
+              </div>
+            </Disclosure>
           </div>
+        </aside>
+
+        <div className="min-w-0 xl:col-span-8">
+          {(status === "ALL" || status === "APPROVED") && <AnalyticsToDo clips={asked} />}
+          <TabStrip label="Filter clips" value={status} items={TABS.map(([k, label]) => ({ key: k, label, href: href(1, k), count: status === k ? whole(data.total) : undefined }))} />
 
           {data.rows.length ? (
-            <ul className="grid grid-cols-2 gap-x-4 gap-y-7 md:grid-cols-3 2xl:grid-cols-4">
+            <ul data-dm className="dm-list" key={`${status}-${data.page}`}>
               {data.rows.map((s) => {
-                const st = STATUS[s.status as keyof typeof STATUS] ?? STATUS.PENDING;
                 const est = s.status === "APPROVED" ? (s.viewsCount / 1000) * Number(s.campaign.cpmRate ?? 0) + Number(s.campaign.payPerApproved ?? 0) : null;
                 const min = s.campaign.minViewsPerVideo ?? 0;
+                const short = min > 0 && s.status !== "REJECTED" && s.viewsCount < min;
+                const need = analyticsOf.get(s.id);
                 return (
-                  <li key={s.id} className="min-w-0">
-                    <a
-                      href={s.originalUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="group flex aspect-[4/5] flex-col justify-between rounded-[18px] bg-panel p-4 ring-1 ring-line transition-[box-shadow,background-color] hover:bg-panel-2 hover:ring-line-2"
-                      aria-label={`Open clip ${s.shortId}`}
-                    >
-                      <span className="flex items-center justify-between gap-2 text-mute">
-                        <PlatformGlyph platform={s.platform} />
-                        <ArrowUpRight className="h-4 w-4 opacity-0 transition-opacity group-hover:opacity-100" aria-hidden />
+                  <li key={s.id} className="grid grid-cols-[84px_minmax(0,1fr)] gap-x-4 border-b border-line py-5 sm:grid-cols-[96px_minmax(0,1fr)_auto] sm:gap-x-6">
+                    <a href={s.originalUrl} target="_blank" rel="noopener noreferrer" className="group relative aspect-[3/4] self-start overflow-hidden rounded-[10px]" aria-label={`Open clip ${s.shortId}`}>
+                      <span className="absolute inset-0 transition-transform duration-700 ease-[var(--ease-out-expo)] group-hover:scale-[1.06]">
+                        <ClipThumb src={s.thumbnailUrl} platform={s.platform} />
                       </span>
-                      <span>
-                        <span className="display block text-[clamp(1.9rem,2.8vw,2.5rem)] leading-none tabular-nums text-bone">{compact(s.viewsCount)}</span>
-                        <span className="mt-1.5 block text-[0.85rem] text-mute">views</span>
-                      </span>
-                      <span className="flex items-center justify-between gap-2 border-t border-line pt-3 text-[0.85rem]">
-                        <span className="inline-flex items-center gap-1.5 text-mute">
-                          <span className={`h-2 w-2 rounded-full ${st.dot}`} aria-hidden />
-                          {st.label}
-                          <NewSince seenKey="clips" at={s.reviewedAt} label="Updated" />
-                        </span>
-                        {est != null && <span className="tabular-nums text-bone">{money(est, s.campaign.currency, { cents: est < 100 })}</span>}
+                      <span className="absolute inset-0 grid place-items-center bg-ink/45 opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100" aria-hidden>
+                        <Play className="h-6 w-6 fill-current text-bone" />
                       </span>
                     </a>
-                    <Link href={`/app/campaigns/${s.campaign.id}/submit`} className="mt-2.5 block truncate text-[0.9375rem] font-medium text-bone hover:text-signal">
-                      {s.campaign.name}
-                    </Link>
-                    <a href={s.originalUrl} target="_blank" rel="noopener noreferrer" className="block truncate text-[0.8rem] text-dim hover:text-mute">
-                      {host(s.originalUrl)}
-                    </a>
-                    <p className="text-[0.8rem] text-dim">
-                      Sent {shortDate(s.createdAt)}
-                      {min > 0 && s.status !== "REJECTED" && s.viewsCount < min ? `, ${compact(min - s.viewsCount)} to minimum` : ""}
-                    </p>
-                    {s.uncountedViews > 0 && <p className="text-[0.8rem] text-dim">{compact(s.uncountedViews)} more views after the campaign stopped, not paid</p>}
-                    {s.status === "REJECTED" && s.reviewNote && <p className="mt-1 text-[0.8rem] leading-snug text-[#ff9a80]">{s.reviewNote}</p>}
-                    {analyticsOf.has(s.id) && (
-                      <Link href={href(1, "APPROVED") + "#analytics"} className={`mt-1 block text-[0.8rem] hover:underline ${analyticsOf.get(s.id)!.tone}`}>
-                        {analyticsOf.get(s.id)!.text}
+                    <div className="min-w-0">
+                      <p className="flex flex-wrap items-baseline gap-x-2">
+                        <span className="display text-[2.1rem] leading-none tabular-nums text-bone">{compact(s.viewsCount)}</span>
+                        <span className="text-[0.9375rem] text-mute">views</span>
+                        {/* On phones the money sits beside the views; wider rows give it its own column. */}
+                        {est != null && <span className="ml-auto text-[1.0625rem] tabular-nums text-bone sm:hidden">{money(est, s.campaign.currency, { cents: true })}</span>}
+                      </p>
+                      <Link href={`/app/campaigns/${s.campaign.id}/submit`} className="hit mt-2.5 block truncate text-[1.0313rem] text-bone transition-colors hover:text-signal">
+                        {s.campaign.name}
                       </Link>
-                    )}
+                      <p className="mt-1 flex min-w-0 items-center gap-2 text-[0.9rem] text-dim">
+                        <PlatformGlyph platform={s.platform} className="h-3.5 w-3.5 shrink-0" />
+                        <span className="truncate">
+                          {s.creatorHandle ? `@${s.creatorHandle}, ` : ""}
+                          {shortDate(s.createdAt)}
+                        </span>
+                      </p>
+                      <p className="mt-2.5 flex flex-wrap items-center gap-2 sm:hidden">
+                        <StatusPill status={s.status === "FLAGGED" ? "PENDING" : s.status} />
+                        <NewSince seenKey="clips" at={s.reviewedAt} label="Updated" />
+                      </p>
+                      {short && <p className="mt-2 text-[0.9rem] text-mute">{compact(min - s.viewsCount)} more views until it pays</p>}
+                      {s.uncountedViews > 0 && <p className="mt-2 text-[0.9rem] text-dim">{compact(s.uncountedViews)} more after the campaign stopped, not paid</p>}
+                      {s.status === "REJECTED" && s.reviewNote && <p className="mt-2 border-l-2 border-[#ff7a5c] pl-3 text-[0.9375rem] leading-snug text-bone/85">{s.reviewNote}</p>}
+                      {need && (
+                        <Link href={href(1, "APPROVED") + "#analytics"} className={`hit mt-2 inline-block text-[0.9375rem] hover:underline ${need.tone}`}>
+                          {need.text}
+                        </Link>
+                      )}
+                    </div>
+                    <div className="hidden text-right sm:block">
+                      <p className="flex items-center justify-end gap-2">
+                        <NewSince seenKey="clips" at={s.reviewedAt} label="Updated" />
+                        <StatusPill status={s.status === "FLAGGED" ? "PENDING" : s.status} />
+                      </p>
+                      {est != null && <p className="display mt-4 text-[1.35rem] tabular-nums text-bone">{money(est, s.campaign.currency, { cents: true })}</p>}
+                    </div>
                   </li>
                 );
               })}
             </ul>
           ) : (
-            <div className="rounded-[20px] border border-dashed border-line-2 px-6 py-16 text-center">
-              <p className="text-bone">{status === "ALL" ? "No clips yet" : "No clips with this status"}</p>
-              <p className="mt-1 text-[0.9375rem] text-mute">{status === "ALL" ? "Post a clip on one of your accounts, then paste the link in the form." : "Try another filter."}</p>
+            <div className="pt-6">
+              <Empty title={status === "ALL" ? "No clips yet" : "No clips with this status"}>{status === "ALL" ? "Post a clip on one of your accounts, then paste its link here." : null}</Empty>
             </div>
           )}
           <Pager page={data.page} pages={data.pages} href={(p) => href(p)} />
-        </div>
-        <div className="xl:col-span-4 2xl:col-span-3">
-          <div className="xl:sticky xl:top-[88px]">
-            <Panel title="Submit a clip">
-              {!viewer.canClip ? (
-                <p className="text-mute">Join the Discord server first.</p>
-              ) : live.length ? (
-                <SubmitClipForm targets={live} />
-              ) : (
-                <p className="text-mute">
-                  You can submit to live campaigns you&apos;ve joined.{" "}
-                  <Link href="/app/discover" className="text-bone underline underline-offset-4">
-                    Find one to join
-                  </Link>
-                </p>
-              )}
-            </Panel>
-          </div>
         </div>
       </div>
     </>
