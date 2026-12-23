@@ -4,7 +4,8 @@ import { SIDES, type Side } from "./sides";
 /**
  * Everything under the header. Changing sides swipes one page over the other, like changing tabs in a
  * feed app: brands sit on the left, clippers on the right. Moving around within a side doesn't animate
- * this, because the layout holding it stays. Styles are in globals.css under "Changing sides".
+ * this, because the layout holding it stays. Styles are in globals.css under "Changing sides". Phones get
+ * SideCurtain instead: this has to photograph both pages whole, which is too much for them.
  */
 export function SidePage({ side, children }: { side: Side; children: ReactNode }) {
   const other: Side = side === "brands" ? "clippers" : "brands";

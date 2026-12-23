@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import type { ReactNode } from "react";
+import { SideLink } from "@/components/layout/SideLink";
+import { SIDES, type Side } from "@/components/layout/sides";
 
 type Variant = "primary" | "ghost" | "light";
 
@@ -19,23 +21,25 @@ const sizes = {
 };
 
 export function Button({
-  href,
+  href: page,
+  to,
   children,
   variant = "primary",
   size = "md",
   arrow = true,
   className = "",
-  transitionTypes,
 }: {
-  href: string;
   children: ReactNode;
   variant?: Variant;
   size?: keyof typeof sizes;
   arrow?: boolean;
   className?: string;
-  /** For links to the other side of the site: SIDES[side].swipe plays the page swipe. */
-  transitionTypes?: string[];
-}) {
+} & (
+  | { href: string; to?: undefined }
+  /** To the other side of the site. */
+  | { to: Side; href?: undefined }
+)) {
+  const href = to ? SIDES[to].href : page;
   const external = /^https?:\/\//.test(href) || href.startsWith("mailto:");
   const cls = `${base} ${variants[variant]} ${sizes[size]} ${className}`;
   const inner = (
@@ -61,8 +65,12 @@ export function Button({
       </a>
     );
   }
-  return (
-    <Link href={href} className={cls} data-magnetic transitionTypes={transitionTypes}>
+  return to ? (
+    <SideLink to={to} className={cls} data-magnetic>
+      {inner}
+    </SideLink>
+  ) : (
+    <Link href={href} className={cls} data-magnetic>
       {inner}
     </Link>
   );

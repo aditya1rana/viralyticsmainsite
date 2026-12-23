@@ -4,6 +4,7 @@ import { LogoMark } from "@/components/brand/Logo";
 import { PlatformIcon } from "@/components/brand/PlatformIcon";
 import { DiscordLive } from "@/components/DiscordLive";
 import { Container } from "@/components/ui/Section";
+import { SideLink } from "@/components/layout/SideLink";
 import { SIDES } from "@/components/layout/sides";
 import { footerNav, site } from "@/lib/site";
 
@@ -59,12 +60,12 @@ export function Footer() {
                         >
                           <span className="link-u">{item.label}</span>
                         </a>
+                      ) : item.href === SIDES.clippers.href ? (
+                        <SideLink to="clippers" className={ROW}>
+                          <span className="link-u">{item.label}</span>
+                        </SideLink>
                       ) : (
-                        <Link
-                          href={item.href}
-                          transitionTypes={item.href === SIDES.clippers.href ? [SIDES.clippers.swipe] : undefined}
-                          className={ROW}
-                        >
+                        <Link href={item.href} className={ROW}>
                           <span className="link-u">{item.label}</span>
                         </Link>
                       )}

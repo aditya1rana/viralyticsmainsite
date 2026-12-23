@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { Archivo, Geist_Mono, Instrument_Sans } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { Track } from "@/components/Track";
+import { SideCurtain } from "@/components/layout/SideCurtain";
 import { RestLoops } from "@/components/ui/RestLoops";
 import { site } from "@/lib/site";
 import { LITE_SCRIPT } from "@/lib/liteScript";
@@ -105,6 +106,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Suspense fallback={null}>
           <Track />
           <RestLoops />
+          <SideCurtain />
         </Suspense>
       </body>
     </html>

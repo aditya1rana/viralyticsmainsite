@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Container } from "@/components/ui/Section";
-import { SIDES, type Side } from "./sides";
+import { SideLink } from "./SideLink";
+import type { Side } from "./sides";
 
 /**
  * The last line of each home page: a way across to the other side, for someone who read this far and is on
@@ -11,9 +11,8 @@ export function SideBand({ to, title, body }: { to: Side; title: string; body: s
   const right = to === "clippers";
   return (
     <section className="border-t border-line">
-      <Link
-        href={SIDES[to].href}
-        transitionTypes={[SIDES[to].swipe]}
+      <SideLink
+        to={to}
         className="group relative isolate block overflow-hidden py-9 transition-colors duration-300 hover:text-ink active:text-ink sm:py-12"
       >
         <span
@@ -29,7 +28,7 @@ export function SideBand({ to, title, body }: { to: Side; title: string; body: s
             <ArrowRight aria-hidden className={`h-6 w-6 transition-transform duration-500 ease-[var(--ease-out-expo)] ${right ? "group-hover:translate-x-1" : "rotate-180 group-hover:-translate-x-1"}`} />
           </span>
         </Container>
-      </Link>
+      </SideLink>
     </section>
   );
 }

@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/Button";
 import { Counter } from "@/components/ui/Counter";
 import { Reveal, StaggerWords } from "@/components/ui/Reveal";
 import { Container, Eyebrow, SectionHeading } from "@/components/ui/Section";
-import { SIDES } from "@/components/layout/sides";
 import { ArrowLink } from "@/components/ui/Open";
 import { NetworkCanvas } from "./NetworkCanvas";
 import { ViewsCount } from "./ViewsCount";
@@ -184,7 +183,7 @@ export function NetworkSection() {
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Button href={site.bookingUrl}>Put the network to work</Button>
-              <Button href="/earn" variant="ghost" arrow={false} transitionTypes={[SIDES.clippers.swipe]}>
+              <Button to="clippers" variant="ghost" arrow={false}>
                 Join as a clipper
               </Button>
             </div>

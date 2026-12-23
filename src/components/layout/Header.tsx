@@ -8,6 +8,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { LogoMark } from "@/components/brand/Logo";
 import { Button } from "@/components/ui/Button";
 import { clipperNav, primaryNav, site, type NavItem } from "@/lib/site";
+import { SideLink } from "./SideLink";
 import { SIDES, type Side } from "./sides";
 import { SideSwitch } from "./SideSwitch";
 
@@ -41,6 +42,21 @@ function BrandNav() {
       </Link>
     );
   });
+}
+
+/** A row of the phone menu. The one to the clipper side changes sides like the switch does. */
+function MenuLink({ item, cross, onClick }: { item: NavItem; cross: boolean; onClick: () => void }) {
+  const row = {
+    onClick,
+    className: "display group flex items-center justify-between border-b border-line py-4 text-[clamp(1.5rem,7vw,2rem)] transition-colors active:text-signal",
+    children: (
+      <>
+        <span className="transition-transform duration-300 ease-[var(--ease-out-expo)] group-hover:translate-x-1.5 group-active:translate-x-1.5">{item.label}</span>
+        <ArrowRight aria-hidden className="h-5 w-5 text-dim transition-colors group-hover:text-signal group-active:text-signal" />
+      </>
+    ),
+  };
+  return cross ? <SideLink to="clippers" {...row} /> : <Link href={item.href} {...row} />;
 }
 
 /**
@@ -173,15 +189,7 @@ export function Header({ side, viewer, discord }: { side: Side; viewer?: ReactNo
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.06 + 0.035 * i, duration: 0.55, ease: EASE }}
                 >
-                  <Link
-                    href={item.href}
-                    transitionTypes={brands && item.href === SIDES.clippers.href ? [SIDES.clippers.swipe] : undefined}
-                    onClick={() => setOpen(false)}
-                    className="display group flex items-center justify-between border-b border-line py-4 text-[clamp(1.5rem,7vw,2rem)] transition-colors active:text-signal"
-                  >
-                    <span className="transition-transform duration-300 ease-[var(--ease-out-expo)] group-hover:translate-x-1.5 group-active:translate-x-1.5">{item.label}</span>
-                    <ArrowRight aria-hidden className="h-5 w-5 text-dim transition-colors group-hover:text-signal group-active:text-signal" />
-                  </Link>
+                  <MenuLink item={item} cross={brands && item.href === SIDES.clippers.href} onClick={() => setOpen(false)} />
                 </motion.div>
               ))}
               <motion.div
