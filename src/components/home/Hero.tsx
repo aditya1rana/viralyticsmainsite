@@ -39,12 +39,14 @@ const FRAMES = Array.from({ length: 26 }, (_, i) => {
 
 export function Hero() {
   return (
-    <section className="relative isolate flex min-h-[100svh] flex-col overflow-hidden pt-[68px]">
+    // overflow-clip, not hidden: hidden would make this section the scroller the clip's drift listens to.
+    <section className="relative isolate flex min-h-[100svh] flex-col overflow-clip pt-[68px]">
       {/* Layered cinematic background */}
       <div aria-hidden className="absolute inset-0 -z-20 bg-ink" />
       <div
         aria-hidden
-        className="absolute left-1/2 top-[42%] -z-10 h-[70vmin] w-[110vmin] -translate-x-1/2 -translate-y-1/2 rounded-full bg-signal/[0.13] blur-[120px]"
+        className="absolute left-1/2 top-[42%] -z-10 h-[70vmin] w-[110vmin] -translate-x-1/2 -translate-y-1/2 glow"
+        style={{ "--glow": "rgb(255 90 31 / 0.13)", "--soft": "120px", "--glow-lite": "rgb(255 90 31 / 0.085)" } as CSSProperties}
       />
 
       {/* Frames flying toward the viewer */}

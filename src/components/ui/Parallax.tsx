@@ -1,17 +1,24 @@
 "use client";
 
-import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
-import { useRef, type ReactNode } from "react";
+import { animate, scroll } from "motion/react";
+import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 
-/** Drifts its children against the scroll for a sense of depth. */
-export function Parallax({ children, offset = 60, className }: { children: ReactNode; offset?: number; className?: string }) {
+/**
+ * Drifts its children against the scroll for a sense of depth. The browser does it by itself (`.drift` in
+ * globals.css), so it never lags behind the finger. Computers whose browser can't yet get the same drift from
+ * script; phones without it simply stay still.
+ */
+export function Parallax({ children, offset = 60, className = "" }: { children: ReactNode; offset?: number; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
-  const reduce = useReducedMotion();
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
-  const y = useTransform(scrollYProgress, [0, 1], [offset, -offset]);
+  useEffect(() => {
+    const el = ref.current;
+    // Lite covers phones, slow devices and reduced motion.
+    if (!el || CSS.supports("animation-timeline: view()") || document.documentElement.classList.contains("lite")) return;
+    return scroll(animate(el, { y: [offset, -offset] }, { ease: "linear" }), { target: el, offset: ["start end", "end start"] });
+  }, [offset]);
   return (
-    <motion.div ref={ref} style={reduce ? undefined : { y }} className={className}>
+    <div ref={ref} className={`drift ${className}`} style={{ "--drift": `${offset}px` } as CSSProperties}>
       {children}
-    </motion.div>
+    </div>
   );
 }

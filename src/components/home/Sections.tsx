@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Check } from "lucide-react";
 import { LiveClipperCount } from "@/components/DiscordLive";
@@ -376,7 +377,7 @@ export function FinalCTA({
     <section className="px-4 pb-24 pt-8 sm:px-6 sm:pb-32 lg:px-10">
       <div className="relative mx-auto max-w-[1320px] overflow-hidden rounded-[32px] bg-signal px-6 py-20 text-ink sm:px-14 sm:py-28">
         <div aria-hidden className="absolute inset-0 opacity-[0.18] [background-image:repeating-linear-gradient(90deg,#080808_0_1px,transparent_1px_72px)]" />
-        <div aria-hidden className="absolute -bottom-40 -right-20 h-[420px] w-[420px] rounded-full bg-flare/60 blur-[100px]" />
+        <div aria-hidden className="glow absolute -bottom-40 -right-20 h-[420px] w-[420px]" style={{ "--glow": "rgb(255 196 107 / 0.6)", "--soft": "100px" } as CSSProperties} />
         <div className="relative grid gap-10 lg:grid-cols-12 lg:items-end">
           <Reveal className="lg:col-span-8">
             <p className="eyebrow flex items-center gap-3 text-ink/70">

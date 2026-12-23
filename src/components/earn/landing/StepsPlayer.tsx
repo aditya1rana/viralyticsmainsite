@@ -63,7 +63,8 @@ export function StepsPlayer() {
                           transition={{ duration: 0.35, ease }}
                           className="overflow-hidden leading-relaxed text-mute"
                         >
-                          <span className="block pt-1.5">{s.d}</span>
+                          {/* Room for the longest one on a phone, so the page below never shifts as steps change. */}
+                          <span className="block pt-1.5 max-sm:min-h-[calc(3lh+0.375rem)]">{s.d}</span>
                         </motion.p>
                       )}
                     </AnimatePresence>
@@ -122,9 +123,9 @@ function SignInScene() {
       </motion.div>
       <motion.div
         aria-hidden
-        className="absolute"
-        initial={{ left: "92%", top: "190%", opacity: 0 }}
-        animate={{ left: "58%", top: "48%", opacity: [0, 1, 1, 0] }}
+        className="absolute inset-0"
+        initial={{ transform: "translate(92%, 190%)", opacity: 0 }}
+        animate={{ transform: "translate(58%, 48%)", opacity: [0, 1, 1, 0] }}
         transition={{ duration: 1.6, ease, opacity: { times: [0, 0.1, 0.85, 1], duration: 1.9 } }}
       >
         <MousePointer2 className="h-6 w-6 fill-bone text-ink" />

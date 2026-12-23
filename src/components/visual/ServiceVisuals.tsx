@@ -43,7 +43,7 @@ export function CutVisual() {
               style={{ left: `${s.l}%`, width: `${s.w}%`, animationDelay: `${i * 1.5}s` }}
             />
           ))}
-          <span className="playhead absolute -top-1.5 h-5 w-0.5 bg-bone" />
+          <span className="playhead absolute -top-1.5 h-5 text-bone" />
         </div>
       </div>
       <PortfolioGrid

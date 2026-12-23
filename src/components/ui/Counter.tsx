@@ -1,7 +1,7 @@
 "use client";
 
-import { animate } from "motion/react";
 import { useRef } from "react";
+import { setText } from "@/lib/setText";
 import { useScrollReveal } from "./Reveal";
 
 const fmt = (n: number, suffix: string, decimals = 0) =>
@@ -29,17 +29,21 @@ export function Counter({
   const text = useRef<HTMLSpanElement>(null);
   useScrollReveal(
     ref,
+    () => setText(text.current, fmt(0, suffix, decimals)),
     () => {
-      if (text.current) text.current.textContent = fmt(0, suffix, decimals);
-    },
-    () =>
-      void animate(0, to, {
-        duration,
-        ease: [0.16, 1, 0.3, 1],
-        onUpdate: (v) => {
-          if (text.current) text.current.textContent = fmt(v, suffix, decimals);
+      // A timer, not every frame: 30 new numbers a second, and 15 on phones for half as long, is still a count.
+      const lite = document.documentElement.classList.contains("lite");
+      const length = duration * (lite ? 550 : 1000);
+      const start = performance.now();
+      const id = window.setInterval(
+        () => {
+          const t = Math.min(1, (performance.now() - start) / length);
+          setText(text.current, fmt(t < 1 ? to * (1 - 2 ** (-10 * t)) : to, suffix, decimals));
+          if (t === 1 || !text.current) clearInterval(id);
         },
-      }),
+        lite ? 66 : 33,
+      );
+    },
     // Counts from the first visible pixel, and only numbers that start well below the screen ever show 0:
     // one sitting just under the fold (a phone's hero stats) keeps its real value.
     "0px 0px 0px 0px",

@@ -12,7 +12,7 @@ export function ReelStrip({ reels, back = false }: { reels: Reel[]; /** Drift th
   // Twice over, so the loop has no gap.
   const row = [...reels, ...reels];
   return (
-    <div className="relative overflow-hidden py-2 [mask-image:linear-gradient(90deg,transparent,black_8%,black_92%,transparent)]">
+    <div className="relative overflow-hidden py-2 strip-fade">
       <ul className={`marquee-track [--speed:60s] hover:[animation-play-state:paused] ${back ? "[animation-direction:reverse]" : ""}`} aria-label="Clips posted by Viralytics clippers">
         {row.map((r, i) => (
           <li

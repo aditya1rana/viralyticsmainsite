@@ -1,6 +1,6 @@
 "use client";
 
-import { motion, useReducedMotion } from "motion/react";
+import { useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PlatformIcon } from "@/components/brand/PlatformIcon";
 import { Timecode } from "@/components/visual/Timecode";
@@ -8,7 +8,6 @@ import { reelSrc, type Reel } from "@/content/reels";
 import { useLite, useSaveData, useSlowConnection } from "@/lib/lite";
 
 const platformName = { instagram: "Instagram Reels", youtube: "YouTube Shorts", tiktok: "TikTok" } as const;
-const ease = [0.16, 1, 0.3, 1] as const;
 /** How long each clip plays before the deck moves on. */
 const CLIP_MS = 4000;
 /** A clip that can't start within this long (very slow network) is skipped; its poster shows meanwhile. */
@@ -110,19 +109,16 @@ export function ReelDeck({ reels, className = "" }: { reels: Reel[]; className?:
           const { video, poster } = reelSrc(r, lite || slow);
           const withVideo = seen && !saveData && (active || (isNext && warm));
           return (
-            <motion.div
+            <div
               key={r.id}
               aria-hidden={!active}
-              initial={false}
-              animate={{
-                x: reduce ? `${pos * 100}%` : `${pos * 58}%`,
-                rotate: reduce ? 0 : pos * 7,
-                scale: active ? 1 : 0.84,
+              // A CSS transition, so the browser moves the cards by itself, even while the page scrolls.
+              style={{
+                transform: `translateX(${pos * (reduce ? 100 : 58)}%) rotate(${reduce ? 0 : pos * 7}deg) scale(${active ? 1 : 0.84})`,
                 opacity: visible ? 1 : 0,
+                zIndex: 10 - Math.abs(d),
               }}
-              transition={{ duration: reduce ? 0 : 0.7, ease }}
-              style={{ zIndex: 10 - Math.abs(d) }}
-              className={`absolute inset-0 overflow-hidden rounded-[22px] border border-line-2 bg-panel ${
+              className={`absolute inset-0 transition-[transform,opacity] duration-700 ease-[var(--ease-out-expo)] motion-reduce:transition-none overflow-hidden rounded-[22px] border border-line-2 bg-panel ${
                 lite ? "" : "shadow-[0_40px_100px_-30px_rgba(0,0,0,0.9)]"
               }`}
               onClick={() => !active && visible && setIndex(i)}
@@ -171,7 +167,7 @@ export function ReelDeck({ reels, className = "" }: { reels: Reel[]; className?:
                 className={`pointer-events-none absolute inset-0 bg-ink transition-opacity duration-700 ${active ? "opacity-0" : "opacity-60"}`}
               />
               {active && <span className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-ink/50 to-transparent" />}
-            </motion.div>
+            </div>
           );
         })}
       </div>

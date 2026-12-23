@@ -32,7 +32,7 @@ export function ClippingLoop() {
               style={{ left: `${s.l}%`, width: `${s.w}%`, animationDelay: `${i * 2}s` }}
             />
           ))}
-          <span className="playhead absolute -top-1.5 h-4 w-0.5 bg-bone" />
+          <span className="playhead absolute -top-1.5 h-4 text-bone" />
         </div>
       </div>
       <div className="flex items-end justify-center gap-3 sm:gap-4">

@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import { ArrowUpRight, CalendarClock, Mail } from "lucide-react";
 import { PageHero } from "@/components/ui/PageHero";
@@ -38,7 +39,7 @@ export default function ContactPage() {
                   rel="noopener noreferrer"
                   className="group relative block overflow-hidden rounded-[28px] bg-signal p-8 text-ink transition-transform duration-500 ease-[var(--ease-out-expo)] hover:-translate-y-1 active:scale-[0.99] sm:p-10"
                 >
-                  <div aria-hidden className="absolute -bottom-20 -right-16 h-64 w-64 rounded-full bg-flare/70 blur-3xl" />
+                  <div aria-hidden className="glow absolute -bottom-20 -right-16 h-64 w-64" style={{ "--glow": "rgb(255 196 107 / 0.7)", "--soft": "64px" } as CSSProperties} />
                   <div className="relative flex items-center justify-between">
                     <CalendarClock className="h-7 w-7" />
                     <ArrowUpRight className="h-6 w-6 transition-transform group-hover:rotate-45" />

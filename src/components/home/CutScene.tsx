@@ -1,12 +1,14 @@
 "use client";
 
-import { useMotionValueEvent, useScroll, useSpring } from "motion/react";
+import { useMotionValue, useMotionValueEvent, useSpring } from "motion/react";
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { PlatformIcon } from "@/components/brand/PlatformIcon";
 import { reelPlatform } from "@/components/reels/ClipPoster";
+import { useScrollProgress } from "@/components/ui/useScrollProgress";
 import { reelSrc, reels } from "@/content/reels";
 import { useLite, useSaveData } from "@/lib/lite";
+import { setText } from "@/lib/setText";
 import { site } from "@/lib/site";
 
 /*
@@ -61,6 +63,12 @@ const inOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2,
 const out = (t: number) => 1 - Math.pow(1 - t, 3);
 const outBack = (t: number) => 1 + 2.1 * Math.pow(t - 1, 3) + 1.1 * Math.pow(t - 1, 2);
 
+/** Sets how visible something is. At nothing it is switched off, so the phone doesn't draw an invisible picture. */
+const see = (el: HTMLElement, opacity: number) => {
+  el.style.opacity = String(opacity);
+  el.style.visibility = opacity > 0.01 ? "" : "hidden";
+};
+
 const cardWidth = (w: number, h: number) => (w < 640 ? Math.min(w * 0.4, h * 0.21) : Math.min(w * 0.15, h * 0.27));
 const pad = (n: number) => String(Math.floor(n)).padStart(2, "0");
 
@@ -80,8 +88,9 @@ export function CutScene() {
   const lite = useLite();
   const saveData = useSaveData();
 
-  const { scrollYProgress } = useScroll({ target: section, offset: ["start start", "end end"] });
-  const progress = useSpring(scrollYProgress, { stiffness: 220, damping: 34, mass: 0.35 });
+  const at = useRef(0);
+  const scrolled = useMotionValue(0);
+  const glide = useSpring(scrolled, { stiffness: 220, damping: 34, mass: 0.35 });
 
   const paint = useCallback((p: number) => {
     const { w, h } = size.current;
@@ -98,7 +107,7 @@ export function CutScene() {
     const stripY = mix(h * 0.06, h * 0.36, settle) + gone * h * 0.24;
     const at = mix(START_FRAME, END_FRAME, part(p, ROLL[0], ROLL[1])) - (1 - part(p, 0, ROLL[0])) * 0.6;
     strip.current.style.transform = `translate3d(${-at * frameW * zoom}px, ${stripY}px, 0) scale(${zoom})`;
-    strip.current.style.opacity = String(1 - gone);
+    see(strip.current, 1 - gone);
 
     let flash = 0;
     CUTS.forEach((_, i) => {
@@ -111,13 +120,13 @@ export function CutScene() {
     });
     if (head.current) {
       head.current.style.transform = `translate3d(0, ${stripY}px, 0) scale(${1 + flash * 1.6}, ${zoom * (1 + flash * 0.25)})`;
-      head.current.style.opacity = String(1 - gone);
+      see(head.current, 1 - gone);
     }
     if (clock.current) {
       const s = at * 173;
-      clock.current.textContent = `${pad(s / 3600)}:${pad((s / 60) % 60)}:${pad(s % 60)}`;
+      setText(clock.current, `${pad(s / 3600)}:${pad((s / 60) % 60)}:${pad(s % 60)}`);
       clock.current.style.transform = `translate3d(0, ${stripY + (phone ? 42 : 54) * zoom}px, 0)`;
-      clock.current.style.opacity = String(1 - gone);
+      see(clock.current, 1 - gone);
     }
 
     // Lines: one at a time, each leaves upwards as the next arrives.
@@ -125,11 +134,10 @@ export function CutScene() {
     lines.current.forEach((el, i) => {
       if (!el) return;
       const leaving = i === 0 ? p > 0.09 : i === 1 && p > 0.5;
-      el.style.opacity = String(show[i]);
+      see(el, show[i]);
       el.style.transform = `translate3d(0, ${(1 - out(show[i])) * (leaving ? -40 : 48)}px, 0)`;
-      el.style.visibility = show[i] > 0.01 ? "visible" : "hidden";
     });
-    if (shade.current) shade.current.style.opacity = String(part(p, 0.6, 0.74));
+    if (shade.current) see(shade.current, part(p, 0.6, 0.74));
 
     // Cards: cut from the playhead into a fan, then out to the wall with their reposts behind them.
     const fan = (i: number) => {
@@ -147,7 +155,7 @@ export function CutScene() {
       const own = i < CUTS.length;
       const cell = own ? wall.own[i] : spare[i - CUTS.length];
       if (cell === undefined) {
-        el.style.opacity = "0";
+        see(el, 0);
         return;
       }
       const c = cell % wall.cols;
@@ -179,19 +187,31 @@ export function CutScene() {
       y = mix(y, toY, t);
       turn = mix(turn, 0, t);
       scale = mix(scale, wallScale, t);
-      el.style.opacity = String(opacity);
+      see(el, opacity);
       el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) rotate(${turn.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
     });
   }, []);
 
-  useMotionValueEvent(progress, "change", paint);
+  // A wheel moves in steps, so the scene glides after it. A finger is already smooth: on phones the scene stays
+  // right under it instead of trailing behind.
+  const follow = useCallback(
+    (p: number) => {
+      at.current = p;
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      if (lite) paint(p);
+      else scrolled.set(p);
+    },
+    [lite, paint, scrolled],
+  );
+  useScrollProgress(section, 0, 1, follow);
+  useMotionValueEvent(glide, "change", paint);
 
   useEffect(() => {
     const el = stage.current;
     const root = section.current;
     if (!el || !root) return;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const now = () => paint(still.matches ? 0.5 : scrollYProgress.get());
+    const now = () => paint(still.matches ? 0.5 : at.current);
     runs.current = CUTS.map((_, i) => [...(strip.current?.querySelectorAll<HTMLElement>(`[data-cut="${i}"]`) ?? [])]);
     const ro = new ResizeObserver(([e]) => {
       const { width: w, height: h } = e.contentRect;
@@ -202,13 +222,13 @@ export function CutScene() {
       now();
     });
     ro.observe(el);
-    const io = new IntersectionObserver(([e]) => setNear(e.isIntersecting));
+    const io = new IntersectionObserver(([e]) => setNear(e.isIntersecting), { rootMargin: "300px" });
     io.observe(root);
     return () => {
       ro.disconnect();
       io.disconnect();
     };
-  }, [paint, scrollYProgress]);
+  }, [paint]);
 
   // Clips play while the scene is on screen: three on a computer, one on a phone.
   const plays = (i: number) => near && !saveData && (lite ? i === MIDDLE : i > 0 && i < 4);
@@ -219,12 +239,13 @@ export function CutScene() {
     <section
       ref={section}
       aria-labelledby="cut-title"
-      className="relative h-[400svh] border-t border-line [content-visibility:visible]! motion-reduce:h-[100svh] sm:h-[440svh]"
+      className="relative h-[400svh] border-t border-line [contain:none]! motion-reduce:h-[100svh] sm:h-[440svh]"
     >
       <div ref={stage} className="sticky top-0 h-[100svh] overflow-clip bg-ink" style={{ "--card": "15vw" } as CSSProperties}>
         <div aria-hidden className="absolute inset-0 bg-[radial-gradient(60%_45%_at_50%_58%,rgba(255,90,31,0.13),transparent_70%)]" />
 
-        <div aria-hidden className="absolute inset-0 isolate">
+        {/* Cards get their own layers only while the scene is near: twenty-one of them is a lot of phone memory. */}
+        <div aria-hidden className={`absolute inset-0 isolate ${near ? "[&>*]:will-change-transform" : ""}`}>
           {Array.from({ length: CARDS }, (_, i) => {
             const own = i < CUTS.length;
             const cell = own ? wall.own[i] : spare[i - CUTS.length];
@@ -236,7 +257,7 @@ export function CutScene() {
                 ref={(el) => {
                   cards.current[i] = el;
                 }}
-                className="absolute left-1/2 top-1/2 aspect-[9/16] w-[var(--card)] overflow-hidden rounded-[14px] bg-panel-2 will-change-transform"
+                className="absolute left-1/2 top-1/2 aspect-[9/16] w-[var(--card)] overflow-hidden rounded-[14px] bg-panel-2"
                 style={{ marginLeft: "calc(var(--card) / -2)", marginTop: "calc(var(--card) * -0.889)", opacity: 0, zIndex: own ? 10 - Math.abs(i - MIDDLE) : 1 }}
               >
                 <Image src={src.poster} alt="" fill sizes="(min-width: 640px) 220px, 130px" className="object-cover" />
@@ -269,7 +290,7 @@ export function CutScene() {
         <div aria-hidden className="absolute left-1/2 top-1/2 [--fh:54px] [--fw:96px] sm:[--fh:72px] sm:[--fw:128px]">
           <div
             ref={strip}
-            className="absolute flex origin-left will-change-transform"
+            className={`absolute flex origin-left ${near ? "will-change-transform" : ""}`}
             style={{ top: "calc(var(--fh) / -2)", transform: "translate3d(calc(var(--fw) * -6.4), 6svh, 0) scale(2.2)" }}
           >
             {FRAMES.map((f, i) => (
@@ -286,7 +307,7 @@ export function CutScene() {
           <div ref={head} className="absolute -left-px w-[2px] bg-signal" style={{ height: "calc(var(--fh) + 26px)", top: "calc((var(--fh) + 26px) / -2)" }}>
             <span className="absolute -left-[5px] -top-1 h-3 w-3 rotate-45 rounded-[3px] bg-signal" />
           </div>
-          <span ref={clock} className="mono absolute -left-9 w-[72px] text-center text-[0.75rem] text-signal">
+          <span ref={clock} className="mono absolute -left-9 h-[18px] w-[72px] text-center text-[0.75rem] leading-[18px] text-signal [contain:strict]">
             00:10:05
           </span>
         </div>

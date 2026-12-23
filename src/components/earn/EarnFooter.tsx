@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { CalmLink as Link } from "@/components/ui/CalmLink";
 import { LogoMark } from "@/components/brand/Logo";
 import { CrossLink } from "@/components/layout/CrossLink";
 import { site } from "@/lib/site";

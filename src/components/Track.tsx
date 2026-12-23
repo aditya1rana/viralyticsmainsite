@@ -74,7 +74,13 @@ export function Track() {
     let sent = false;
     const shownAt = performance.now();
     let seen = 0;
+    // Reading the page's height makes the browser finish its layout, so not on every scroll step.
+    let due = 0;
+    const onScroll = () => {
+      due ||= window.setTimeout(measure, 250);
+    };
     const measure = () => {
+      due = 0;
       const height = document.documentElement.scrollHeight;
       const pct = height > 0 ? Math.round(Math.min(1, (scrollY + innerHeight) / height) * 100) : 100;
       if (pct > seen) seen = pct;
@@ -88,12 +94,13 @@ export function Track() {
       if (document.visibilityState === "hidden") report();
     };
     measure();
-    addEventListener("scroll", measure, { passive: true });
+    addEventListener("scroll", onScroll, { passive: true });
     // Some browsers skip the visibility change when a tab closes; pagehide still fires then.
     addEventListener("pagehide", report);
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
-      removeEventListener("scroll", measure);
+      removeEventListener("scroll", onScroll);
+      clearTimeout(due);
       removeEventListener("pagehide", report);
       document.removeEventListener("visibilitychange", onVisibility);
       report();

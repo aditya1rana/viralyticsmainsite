@@ -89,7 +89,7 @@ export function Header({ side, viewer, discord }: { side: Side; viewer?: ReactNo
       </a>
       <header
         style={{ viewTransitionName: "site-header" }}
-        className={`fixed inset-x-0 top-0 z-50 border-b transition-[background-color,border-color] duration-500 ${
+        className={`fixed inset-x-0 top-0 z-50 border-b transition-[background-color,border-color] duration-500 [.lite_&]:duration-150 ${
           open ? "border-line bg-ink" : scrolled ? "border-line bg-ink/80 backdrop-blur-xl [.lite_&]:bg-ink/95" : "border-transparent"
         }`}
       >

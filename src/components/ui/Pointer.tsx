@@ -4,7 +4,8 @@ import { useEffect } from "react";
 
 /**
  * The site's pointer feedback:
- * - every press or tap leaves a small ripple where it landed (all devices);
+ * - every press or tap leaves a small ripple where it landed (all devices). A finger leaves it when it lifts:
+ *   touching the screen to scroll isn't a tap, and drawing one then made every swipe start with a stutter;
  * - with a mouse, elements marked `data-magnetic` lean a few pixels toward the cursor.
  * The cursor itself is left alone. Nothing moves under reduced motion.
  */
@@ -22,9 +23,23 @@ export function Pointer() {
       document.body.appendChild(r);
       r.addEventListener("animationend", () => r.remove(), { once: true });
     };
-    window.addEventListener("pointerdown", ripple, { passive: true });
+    let from = { x: 0, y: 0 };
+    const onDown = (e: PointerEvent) => {
+      from = { x: e.clientX, y: e.clientY };
+      if (e.pointerType === "mouse") ripple(e);
+    };
+    // Browsers cancel a touch that turns into a scroll, and one that wandered isn't a tap either.
+    const onUp = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse" && Math.hypot(e.clientX - from.x, e.clientY - from.y) < 10) ripple(e);
+    };
+    window.addEventListener("pointerdown", onDown, { passive: true });
+    window.addEventListener("pointerup", onUp, { passive: true });
+    const stop = () => {
+      window.removeEventListener("pointerdown", onDown);
+      window.removeEventListener("pointerup", onUp);
+    };
 
-    if (!window.matchMedia("(pointer: fine)").matches) return () => window.removeEventListener("pointerdown", ripple);
+    if (!window.matchMedia("(pointer: fine)").matches) return stop;
 
     let magnet: HTMLElement | null = null;
     const release = () => {
@@ -54,7 +69,7 @@ export function Pointer() {
 
     return () => {
       release();
-      window.removeEventListener("pointerdown", ripple);
+      stop();
       document.removeEventListener("pointerover", onOver);
       window.removeEventListener("pointermove", onMove);
       document.documentElement.removeEventListener("pointerleave", release);

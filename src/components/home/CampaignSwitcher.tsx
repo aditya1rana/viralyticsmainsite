@@ -80,12 +80,12 @@ function CreativeDiagram({ reduce }: { reduce: boolean }) {
             <motion.span
               aria-hidden
               className="absolute inset-y-0 w-1/4 bg-gradient-to-r from-transparent via-signal/40 to-transparent"
-              animate={{ left: ["-25%", "100%"] }}
+              animate={{ transform: ["translateX(-100%)", "translateX(400%)"] }}
               transition={{ duration: 2.4, repeat: Infinity, ease: "linear" }}
             />
           )}
           <span className="absolute inset-x-[6%] bottom-[10%] h-1 rounded-full bg-bone/30">
-            <span className="playhead absolute -top-1 h-3 w-0.5 bg-signal" />
+            <span className="playhead absolute -top-1 h-3 text-signal" />
           </span>
         </div>
         <p className="label mt-3 text-mute">Raw footage + your guidelines</p>

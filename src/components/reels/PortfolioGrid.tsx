@@ -28,6 +28,8 @@ export function PortfolioGrid({
   className?: string;
 }) {
   const [active, setActive] = useState<string | null>(null);
+  // The row's middle clip stays the big one after the row leaves the screen. Scrolling past must not resize all of them.
+  const [middle, setMiddle] = useState<string | null>(null);
   const list = useRef<HTMLUListElement>(null);
 
   useEffect(() => {
@@ -39,6 +41,7 @@ export function PortfolioGrid({
         for (const e of entries) {
           const id = (e.target as HTMLElement).dataset.reel!;
           setActive((a) => (e.isIntersecting ? id : a === id ? null : a));
+          setMiddle((m) => (e.isIntersecting ? id : (m ?? (el.firstElementChild as HTMLElement).dataset.reel!)));
         }
       },
       { rootMargin: "-20% -49% -20% -49%" },
@@ -67,7 +70,7 @@ export function PortfolioGrid({
             key={r.id}
             data-reel={r.id}
             className={`${big ? "col-span-2 sm:row-span-2" : ""} ${rail ? "w-[62vw] shrink-0 snap-center transition-[scale,opacity] duration-500 ease-[var(--ease-out-expo)] sm:w-auto" : ""} ${
-              rail && active && active !== r.id ? "max-sm:scale-[0.93] max-sm:opacity-60" : ""
+              rail && middle && (active ?? middle) !== r.id ? "max-sm:scale-[0.93] max-sm:opacity-60" : ""
             }`}
           >
             <HoverClip

@@ -1,11 +1,11 @@
 "use client";
 
-import { animate, stagger } from "motion/react";
 import { Check } from "lucide-react";
 import { useRef } from "react";
-import { useScrollReveal } from "@/components/ui/Reveal";
+import { hide, playIn, useScrollReveal } from "@/components/ui/Reveal";
 
-const ease = [0.16, 1, 0.3, 1] as const;
+const RAIL = { transform: "scaleY(0)" };
+const STEP = { opacity: "0", transform: "translateX(-12px)" };
 
 /**
  * An open checklist timeline. Shown complete by default; when it starts below the screen, the rail draws down
@@ -16,12 +16,12 @@ export function PipelineSteps({ title, steps }: { title: string; steps: string[]
   useScrollReveal(
     list,
     (el) => {
-      void animate(el.querySelector("[data-rail]")!, { scaleY: 0 }, { duration: 0 });
-      void animate(el.querySelectorAll("li"), { opacity: 0, x: -12 }, { duration: 0 });
+      hide(el.querySelector("[data-rail]")!, RAIL);
+      el.querySelectorAll("li").forEach((li) => hide(li, STEP));
     },
     (el) => {
-      void animate(el.querySelector("[data-rail]")!, { scaleY: 1 }, { duration: 0.25 * steps.length, ease: "linear" });
-      void animate(el.querySelectorAll("li"), { opacity: 1, x: 0 }, { duration: 0.7, ease, delay: stagger(0.25) });
+      playIn(el.querySelector("[data-rail]")!, RAIL, { duration: 0.25 * steps.length, ease: "linear" });
+      el.querySelectorAll("li").forEach((li, i) => playIn(li, STEP, { duration: 0.7, delay: i * 0.25 }));
     },
     "0px 0px -40px 0px",
   );

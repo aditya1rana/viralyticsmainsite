@@ -6,7 +6,8 @@ type Pulse = { clip: number; dot: number; t: number; speed: number; stage: 0 | 1
 
 /**
  * One source video → a handful of clips → a field of 1,000 clipper nodes.
- * Pulses travel the paths and light up the nodes they reach.
+ * Pulses travel the paths and light up the nodes they reach. Everything that stands still is drawn once
+ * and kept as a picture; a frame only adds the lit nodes and the pulses.
  * Pauses offscreen; renders a still frame for reduced motion.
  */
 export function NetworkCanvas({ nodes = 1000, className = "" }: { nodes?: number; className?: string }) {
@@ -29,6 +30,7 @@ export function NetworkCanvas({ nodes = 1000, className = "" }: { nodes?: number
     let dots: { x: number; y: number; heat: number }[] = [];
     let clips: { x: number; y: number }[] = [];
     let src = { x: 0, y: 0 };
+    const still = document.createElement("canvas");
     const pulses: Pulse[] = [];
     const CLIPS = 7;
 
@@ -61,6 +63,13 @@ export function NetworkCanvas({ nodes = 1000, className = "" }: { nodes?: number
         const a = i * golden;
         return { x: cx + Math.cos(a) * r * rx, y: cy + Math.sin(a) * r * ry, heat: 0 };
       });
+      still.width = canvas.width;
+      still.height = canvas.height;
+      const s = still.getContext("2d");
+      if (s) {
+        s.setTransform(dpr, 0, 0, dpr, 0, 0);
+        paintStill(s);
+      }
     };
 
     const ctrl = (a: { x: number; y: number }, b: { x: number; y: number }) =>
@@ -71,8 +80,7 @@ export function NetworkCanvas({ nodes = 1000, className = "" }: { nodes?: number
       y: (1 - t) * (1 - t) * a.y + 2 * (1 - t) * t * c.y + t * t * b.y,
     });
 
-    const drawStatic = () => {
-      ctx.clearRect(0, 0, w, h);
+    const paintStill = (ctx: CanvasRenderingContext2D) => {
       // source → clips
       ctx.strokeStyle = "rgba(243,239,232,0.10)";
       ctx.lineWidth = 1;
@@ -84,19 +92,8 @@ export function NetworkCanvas({ nodes = 1000, className = "" }: { nodes?: number
         ctx.stroke();
       }
       // nodes
-      for (const d of dots) {
-        const heat = d.heat;
-        if (heat > 0.02) {
-          ctx.fillStyle = `rgba(255,${Math.round(90 + 60 * (1 - heat))},31,${0.35 + heat * 0.65})`;
-          const s = 1.6 + heat * 2.6;
-          ctx.beginPath();
-          ctx.roundRect(d.x - s, d.y - s * 1.7, s * 2, s * 3.4, 1);
-          ctx.fill();
-        } else {
-          ctx.fillStyle = "rgba(243,239,232,0.42)";
-          ctx.fillRect(d.x - 1, d.y - 1.7, 2, 3.4);
-        }
-      }
+      ctx.fillStyle = "rgba(243,239,232,0.42)";
+      for (const d of dots) ctx.fillRect(d.x - 1, d.y - 1.7, 2, 3.4);
       // clippers as small person glyphs
       for (const c of clips) {
         const r = vertical ? 11 : 13;
@@ -129,6 +126,20 @@ export function NetworkCanvas({ nodes = 1000, className = "" }: { nodes?: number
       ctx.lineTo(src.x - 5, src.y + 7);
       ctx.closePath();
       ctx.fill();
+    };
+
+    const drawStatic = () => {
+      ctx.clearRect(0, 0, w, h);
+      if (still.width && still.height) ctx.drawImage(still, 0, 0, w, h);
+      for (const d of dots) {
+        const heat = d.heat;
+        if (heat <= 0.02) continue;
+        ctx.fillStyle = `rgba(255,${Math.round(90 + 60 * (1 - heat))},31,${0.35 + heat * 0.65})`;
+        const s = 1.6 + heat * 2.6;
+        ctx.beginPath();
+        ctx.roundRect(d.x - s, d.y - s * 1.7, s * 2, s * 3.4, 1);
+        ctx.fill();
+      }
     };
 
     const spawn = () => {

@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { Archivo, Geist_Mono, Instrument_Sans } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { Track } from "@/components/Track";
+import { RestLoops } from "@/components/ui/RestLoops";
 import { site } from "@/lib/site";
 import { LITE_SCRIPT } from "@/lib/liteScript";
 import { JsonLd } from "@/components/JsonLd";
@@ -100,9 +101,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {/* Each section (brand site, clipper site, dashboards) brings its own header and footer. */}
         {children}
         <Analytics />
-        {/* The page path is request data on dynamic routes, so the counter waits behind its own boundary. */}
+        {/* The page path is request data on dynamic routes, so what reads it waits behind its own boundary. */}
         <Suspense fallback={null}>
           <Track />
+          <RestLoops />
         </Suspense>
       </body>
     </html>

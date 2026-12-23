@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { CalmLink as Link } from "@/components/ui/CalmLink";
 import { ArrowUpRight } from "lucide-react";
 import { LogoMark } from "@/components/brand/Logo";
 import { PlatformIcon } from "@/components/brand/PlatformIcon";
