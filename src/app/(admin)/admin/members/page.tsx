@@ -30,7 +30,7 @@ export default async function Members({ searchParams }: PageProps<"/admin/member
   const query = { q: sp.q, status: status === "ALL" ? undefined : status, sort: sort === "joined" ? undefined : sort };
   return (
     <>
-      <PageTitle title="Members" sub={`${count(data.total, "person", "people")} the bot tracks in the Discord server.`} />
+      <PageTitle title="Members" sub={`${count(data.total, "person matches", "people match")}. Everyone the bot tracks in the Discord server: verification, XP, invites and clips.`} />
       <FilterRow>
         <Tabs base="/admin/members" param="status" value={status} options={STATUSES} query={query} label="Filter members" />
         <form className={searchForm} action="/admin/members">

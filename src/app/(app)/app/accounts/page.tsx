@@ -35,12 +35,12 @@ export default async function AccountsPage() {
     <>
       <PageTitle
         title="Accounts"
-        sub={`Connect the pages you post from, up to ${MAX_ACCOUNTS_PER_USER}. It proves your clips are yours.`}
+        sub={`Connect the pages you post from. A verified account proves your clips are yours. You can connect up to ${MAX_ACCOUNTS_PER_USER}.`}
       />
       <div className="grid grid-cols-1 gap-x-14 gap-y-14 xl:grid-cols-12">
         <div className="xl:col-span-5">
           <ConnectFlow />
-          <p className="mt-6 text-[0.9rem] text-dim">Accounts work here and with the Viralytics bot in Discord.</p>
+          <p className="mt-6 text-[0.9rem] text-dim">Accounts connected here also work with the Viralytics bot in Discord, and the other way round.</p>
         </div>
         <div className="space-y-14 xl:col-span-7">
           {pending.length > 0 && (
@@ -60,7 +60,7 @@ export default async function AccountsPage() {
                 ))}
               </ul>
             ) : (
-              <p className="text-mute">None yet. Connect one to join campaigns that need it.</p>
+              <p className="text-mute">No verified accounts yet. Connect one to join campaigns that need it.</p>
             )}
           </Panel>
         </div>

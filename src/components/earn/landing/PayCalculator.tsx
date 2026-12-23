@@ -116,7 +116,7 @@ export function PayCalculator() {
             </dd>
           </div>
         </dl>
-        <p className="mt-8 max-w-sm text-[0.9rem] text-mute">Only an estimate. Real pay depends on approved views, the campaign&apos;s rate and its budget.</p>
+        <p className="mt-8 max-w-sm text-[0.9rem] text-mute">An example, not a promise. Only views on approved clips count, and a campaign stops paying when its budget runs out.</p>
       </div>
     </div>
   );

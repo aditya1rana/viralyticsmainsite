@@ -81,7 +81,7 @@ export function CampaignPhotoForm({ id, name, imageUrl, enabled }: { id: string;
         <div className="lg:col-span-8">
           <h2 className="wide text-[1.25rem] font-semibold leading-snug text-bone">Campaign photo</h2>
           <p className="mt-1 max-w-prose text-[0.9375rem] text-mute">
-            Clippers see it on the board and at the top of the campaign. Use a landscape picture with the subject in the middle.
+            Shown on the campaign cards and at the top of the campaign page, so clippers can tell campaigns apart. Use a landscape image with the subject in the middle. JPG, PNG, WebP or AVIF.
           </p>
           {!enabled ? (
             <p className="mt-4 max-w-prose border-l-2 border-line-2 pl-4 text-[0.9375rem] text-mute">

@@ -161,6 +161,15 @@ export function ViewsToMoney({ reels }: { reels: Reel[] }) {
           <p className="text-mute">You earn</p>
           <p className="display mt-2 text-[clamp(2.1rem,9.4vw,2.9rem)] leading-none tabular-nums text-signal sm:text-[3.6rem]">{dollars(earned)}</p>
           <p className="mt-3 text-[0.9rem] leading-snug text-mute">{dollars(RATE)} per 1,000 approved views</p>
+          <div className="mt-7 border-t border-line pt-4">
+            <p className="text-[0.875rem] text-mute">Clips posted by the network</p>
+            <div className="mt-3 flex -space-x-2">
+              {reels.slice(0, 5).map((r) => (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img key={r.id} src={reelSrc(r).poster} alt="" loading="lazy" className="h-12 w-[34px] rounded-md border-2 border-ink object-cover" />
+              ))}
+            </div>
+          </div>
         </div>
       </div>
       <p className="mt-6 text-center text-[0.8125rem] text-mute">Example numbers. Every campaign sets its own rate and budget.</p>

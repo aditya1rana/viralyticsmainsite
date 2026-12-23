@@ -28,6 +28,8 @@ function Figure({ label, value }: { label: string; value: string }) {
 }
 
 /** One clipper: who they are, how they use the site, their accounts, campaigns, clips and money. */
+const FULL = "h-11 shrink-0 items-center rounded-full border border-line-2 px-5 text-[0.9375rem] text-bone transition-colors hover:border-bone/40";
+
 function Clipper({ c }: { c: WebsiteClipper }) {
   const name = c.globalName || c.username;
   return (
@@ -40,7 +42,7 @@ function Clipper({ c }: { c: WebsiteClipper }) {
               {name}
             </Link>
             <NewMark seenKey="admin-clippers" at={c.first} />
-            {isGoogleId(c.id) ? <Pill>Google sign-in</Pill> : c.joined == null ? <Pill>Not in the server</Pill> : c.hasLeft ? <Pill tone="bad">Left the server</Pill> : null}
+            {isGoogleId(c.id) ? <Pill>Google sign-in</Pill> : c.joined == null ? <Pill>Not in the server</Pill> : c.hasLeft ? <Pill tone="bad">Left the server</Pill> : <Pill tone="live">In the server</Pill>}
             {c.signedIn && (
               <Pill tone="live" dot>
                 Signed in now
@@ -51,10 +53,16 @@ function Clipper({ c }: { c: WebsiteClipper }) {
             @{c.username}, {accountLabel(c.id)}
           </p>
           <p className="mt-1.5 text-[0.9375rem] text-mute">
-            Here since {shortDate(c.first)}, last signed in {ago(c.last)}, {count(c.logins, "sign-in", "sign-ins")}. {device(c)}
+            On the site since {shortDate(c.first)}, last signed in {ago(c.last)}, {count(c.logins, "sign-in", "sign-ins")}. {device(c)}
             {c.country ? `, ${countryName(c.country)}` : ""}.
           </p>
+          <Link href={`/admin/users/${c.id}`} className={`${FULL} mt-3 inline-flex sm:hidden`}>
+            Full record
+          </Link>
         </div>
+        <Link href={`/admin/users/${c.id}`} className={`${FULL} hidden sm:inline-flex`}>
+          Full record
+        </Link>
       </div>
 
       <div className="mt-5 grid gap-x-10 gap-y-6 sm:grid-cols-2 sm:pl-16 xl:grid-cols-[1.2fr_1fr_1.1fr]">
@@ -71,7 +79,7 @@ function Clipper({ c }: { c: WebsiteClipper }) {
               ))}
             </ul>
           ) : (
-            <p className="text-[0.9375rem] text-mute">None connected yet.</p>
+            <p className="text-[0.9375rem] text-mute">No account connected yet.</p>
           )}
         </div>
 
@@ -124,7 +132,7 @@ export default async function WebsiteClippers({ searchParams }: PageProps<"/admi
   return (
     <>
       <SeenNow seenKey="admin-clippers" />
-      <PageTitle title="Website clippers" sub="Everyone who has signed in to the site with Discord or Google." />
+      <PageTitle title="Website clippers" sub="Everyone who has signed in to the site with Discord or Google: when and from what, every account they've connected, the campaigns they're in, and their clips and earnings." />
       <Stats className="grid-cols-2 md:grid-cols-3 2xl:grid-cols-6">
         <Stat label="Clippers on the site" value={whole(o.people)} hint={`${whole(o.newWeek)} new in 7 days`} />
         <Stat label="Signed in, 7 days" value={whole(o.signedInWeek)} hint={`${whole(o.signedInNow)} signed in now`} />
@@ -161,7 +169,7 @@ export default async function WebsiteClippers({ searchParams }: PageProps<"/admi
 
       {data.rows.length ? (
         <>
-          <p className="mt-4 text-[0.9375rem] text-mute">{count(data.total, "clipper", "clippers")}</p>
+          <p className="mt-4 text-[0.9375rem] text-mute">{count(data.total, "clipper matches", "clippers match")}</p>
           <ul data-dm className="dm-list">
             {data.rows.map((c) => (
               <Clipper key={c.id} c={c} />

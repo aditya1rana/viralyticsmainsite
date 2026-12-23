@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Check } from "lucide-react";
 import { Accordion } from "@/components/ui/Accordion";
+import { DiscordLive } from "@/components/DiscordLive";
+import { Button } from "@/components/ui/Button";
 import { ArrowLink } from "@/components/ui/Open";
 import { Container } from "@/components/ui/Section";
 import { SideBand } from "@/components/layout/SideBand";
@@ -39,11 +41,11 @@ const earnJsonLd = {
 const PLATFORMS: Platform[] = ["instagram", "tiktok", "shorts"];
 
 const RULES = [
-  "Follow the brief: content, captions and tags.",
-  "Post where the campaign allows, while it's live.",
-  "No bought views, bots or engagement pods.",
-  "Don't change approved edits in reposting campaigns.",
-  "Respect the platforms and the people you clip for.",
+  "Follow each campaign's brief: content, captions, tags and disclosure requirements.",
+  "Only post on platforms the campaign allows, inside the campaign window.",
+  "No bought views, bots, engagement pods or other artificial activity.",
+  "Don't alter approved edits in reposting campaigns.",
+  "Respect platform rules and the creators and brands you clip for.",
 ];
 
 
@@ -109,7 +111,7 @@ export default function EarnPage() {
                 <span className="block text-signal">Get paid for the views.</span>
               </h1>
               <p className="earn-rise mt-6 max-w-xl text-lg leading-relaxed text-mute [animation-delay:80ms]">
-                Post clips on your own pages. Earn for every thousand approved views.
+                Join a campaign, post clips on your own pages, and earn for every thousand approved views they get.
               </p>
               <div className="earn-rise mt-8 flex flex-col items-start gap-4 [animation-delay:160ms] sm:flex-row sm:items-center">
                 <Cta size="lg" />
@@ -140,8 +142,9 @@ export default function EarnPage() {
       <section id="how" className="scroll-mt-16 border-t border-line py-16 sm:py-24 lg:py-32">
         <Container>
           <h2 className="display text-[clamp(2.4rem,6vw,5rem)] text-balance">
-            Paid in <span className="text-signal">four steps.</span>
+            From Discord to paid in <span className="text-signal">four steps.</span>
           </h2>
+          <p className="mt-5 max-w-2xl text-pretty text-lg text-mute">Everything runs through our community server: campaigns, briefs and announcements.</p>
           <div className="mt-6 sm:mt-12">
             <StepsPlayer />
           </div>
@@ -155,8 +158,8 @@ export default function EarnPage() {
       <section id="pay" className="scroll-mt-16 border-t border-line py-16 sm:py-24 lg:py-32">
         <Container>
           <div className="flex flex-wrap items-end justify-between gap-4">
-            <h2 className="display max-w-4xl text-[clamp(2.4rem,6vw,5rem)] text-balance">What could you make?</h2>
-            <p className="max-w-sm text-lg text-mute">Move the sliders.</p>
+            <h2 className="display max-w-4xl text-[clamp(2.4rem,6vw,5rem)] text-balance">Work out what you could make.</h2>
+            <p className="max-w-sm text-lg text-mute">Move the sliders. Pay is approved views times the campaign&apos;s rate.</p>
           </div>
           <div className="mt-10">
             <PayCalculator />
@@ -170,6 +173,9 @@ export default function EarnPage() {
             <h2 className="display text-[clamp(2.4rem,6vw,5rem)] text-balance">
               Real views <span className="text-signal">only.</span>
             </h2>
+            <p className="mt-5 max-w-md text-pretty text-lg leading-relaxed text-mute">
+              Campaigns only work when the reach is real. Submissions are reviewed, and views that can&apos;t be verified don&apos;t count.
+            </p>
             <ArrowLink href="/docs/for-clippers" tone="mute" className="mt-6 min-h-11">
               Read the clipper guide
             </ArrowLink>
@@ -182,6 +188,35 @@ export default function EarnPage() {
               </li>
             ))}
           </ul>
+        </Container>
+      </section>
+
+      {/* The community, with its live member count */}
+      <section className="border-t border-line bg-ink-2 py-16 sm:py-24">
+        <Container className="grid grid-cols-1 items-end gap-x-14 gap-y-8 lg:grid-cols-12">
+          <div className="lg:col-span-8">
+            <h2 className="display text-[clamp(2.4rem,6vw,5rem)] text-balance">
+              Clip for brands. <span className="text-signal">Get paid on results.</span>
+            </h2>
+            <p className="mt-5 max-w-2xl text-pretty text-lg leading-relaxed text-mute">
+              Join a community of {site.clippersLabel} clippers working on short-form campaigns for brands, creators, podcasters and artists.
+            </p>
+          </div>
+          <div className="lg:col-span-4">
+            <p className="flex items-center gap-3 text-mute">
+              <PlatformIcon name="discord" className="h-6 w-6 shrink-0 text-[#8b93ff]" />
+              <span>
+                <span className="block text-bone">Viralytics Discord</span>
+                <DiscordLive variant="inline" className="text-[0.9375rem]" />
+              </span>
+            </p>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Button href={site.discordUrl}>Join the Discord</Button>
+              <Button href="/docs/for-clippers" variant="ghost" arrow={false}>
+                Read the clipper guide
+              </Button>
+            </div>
+          </div>
         </Container>
       </section>
 
@@ -205,6 +240,7 @@ export default function EarnPage() {
           <h2 className="display max-w-4xl text-[clamp(2.9rem,8vw,7rem)] leading-[0.9] text-balance">
             Your first clip can go out <span className="text-signal">today.</span>
           </h2>
+          <p className="mt-6 max-w-xl text-pretty text-lg text-mute">Campaigns, briefs and payouts all live in your dashboard once you sign in.</p>
           <div className="mt-10">
             <Cta size="lg" />
           </div>

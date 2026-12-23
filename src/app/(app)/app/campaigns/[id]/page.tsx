@@ -124,7 +124,7 @@ export default async function AppCampaign({ params }: PageProps<"/app/campaigns/
           </div>
           <div className="absolute inset-x-4 bottom-5 sm:inset-x-7 sm:bottom-7">
             <p className="dm-rise text-[0.9688rem] text-bone/80">
-              {c.brandName || "Viralytics"}, {c.startsAt ? "launched" : "posted"} {shortDate(c.startsAt ?? c.createdAt)}
+              By {c.brandName || "Viralytics"}, {c.startsAt ? "launched" : "posted"} {shortDate(c.startsAt ?? c.createdAt)}
             </p>
             <h1 className="display mt-2 max-w-[20ch] text-balance text-[clamp(2.1rem,5vw,3.9rem)] text-bone">
               <span className="dtitle">
@@ -165,7 +165,7 @@ export default async function AppCampaign({ params }: PageProps<"/app/campaigns/
             <Link href={`${here}/submit?status=APPROVED`} className="group mb-11 flex items-start gap-4 border-l-2 border-flare py-1 pl-5">
               <span>
                 <span className="block text-[1.0625rem] font-medium text-bone transition-colors group-hover:text-signal">Upload your analytics</span>
-                <span className="mt-1 block max-w-[60ch] text-[0.9688rem] text-mute">Add screenshots or a screen recording of each approved clip&apos;s analytics. You&apos;re paid once they&apos;re approved.</span>
+                <span className="mt-1 block max-w-[60ch] text-[0.9688rem] text-mute">This campaign needs screenshots or a screen recording of each approved clip&apos;s analytics. Your earnings here are paid once they&apos;re approved.</span>
               </span>
             </Link>
           )}

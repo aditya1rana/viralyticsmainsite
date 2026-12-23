@@ -15,7 +15,7 @@ import { PLATFORMS, platformInfo, type PlatformKey } from "@/lib/platforms";
 import { isAccountId } from "@/lib/identity";
 import { COLLECTING_ANALYTICS } from "@/lib/clipAnalytics";
 
-export const PAGE = 25;
+export const PAGE = 50;
 /** Clips fill a grid two, three or four across, so a page ends on a full row. */
 const CLIP_PAGE = 48;
 

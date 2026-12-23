@@ -13,7 +13,7 @@ export const metadata = { title: "Clipper guide" };
 export default function GuidePage() {
   return (
     <>
-      <PageTitle title="Clipper guide" sub="From your first account to your first payout." action={<ReplayGuide />} />
+      <PageTitle title="Clipper guide" sub="Everything you need to start earning: connecting accounts, joining campaigns, getting clips approved and getting paid." action={<ReplayGuide />} />
 
       <ol data-dm className="dm-list grid gap-x-8 gap-y-10 sm:grid-cols-2 2xl:grid-cols-4">
         {GUIDE_STEPS.map((s, i) => (
@@ -58,7 +58,7 @@ export default function GuidePage() {
           ))}
           <section data-dm className="drule pt-5">
             <h2 className="display text-[clamp(1.7rem,3vw,2.2rem)] text-bone">Still stuck?</h2>
-            <p className="mt-3 max-w-[60ch] text-mute">Open a ticket in the Discord and the team will help.</p>
+            <p className="mt-3 max-w-[60ch] text-mute">Open a ticket in the Discord and the team will help. Include the clip id if it&apos;s about a clip.</p>
             <a href={site.discordUrl} target="_blank" rel="noopener noreferrer" className="mt-5 inline-flex h-12 items-center rounded-full bg-[#5865f2] px-6 text-[0.9688rem] font-medium text-white transition-colors hover:bg-[#4752c4]">
               Open the Discord
             </a>

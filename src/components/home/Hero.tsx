@@ -81,7 +81,7 @@ export function Hero() {
 
           <Reveal delay={0.45} className="mt-6 max-w-xl sm:mt-8" load>
             <p className="text-pretty text-[1.075rem] leading-relaxed text-mute sm:text-xl">
-              We cut your videos into short clips and post them on hundreds of creator pages.
+              We cut your videos into short clips and get them posted on hundreds of creator pages across Instagram, TikTok and YouTube.
             </p>
           </Reveal>
 
@@ -95,7 +95,7 @@ export function Hero() {
           </Reveal>
           <Reveal delay={0.6} className="mt-2 flex justify-between sm:mt-5" load>
             <ArrowLink href="/services" tone="mute" className="min-h-11 text-[0.95rem] font-normal">
-              Explore our services
+              or explore our services
             </ArrowLink>
             <ArrowLink href="/contact" tone="mute" className="min-h-11 text-[0.95rem] font-normal sm:hidden">
               Send an inquiry

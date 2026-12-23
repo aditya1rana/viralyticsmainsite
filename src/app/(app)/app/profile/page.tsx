@@ -4,7 +4,7 @@ import { CLIPPER_CAMPAIGNS_SINCE } from "@/lib/server/campaigns";
 import { requireViewer } from "@/lib/server/auth";
 import { dashboard, myAccounts, myCampaigns } from "@/lib/server/clipper";
 import { clipsPerDay } from "@/lib/server/analytics";
-import { Panel, Stat, Stats, Table } from "@/components/app/Shell";
+import { Note, Panel, Stat, Stats, Table } from "@/components/app/Shell";
 import { SplitStat } from "@/components/app/Cards";
 import { DailyColumns } from "@/components/charts/Charts";
 import { Avatar, PlatformGlyph, StatusPill } from "@/components/earn/bits";
@@ -24,6 +24,7 @@ export default async function Profile() {
 
   return (
     <>
+      <p className="dm-rise mb-6 text-[1.0313rem] text-mute">Your profile</p>
       <header className="flex flex-wrap items-center gap-x-6 gap-y-5">
         <span className="dm-rise">
           <Avatar src={viewer.avatarUrl} name={viewer.name} size={92} />
@@ -43,7 +44,7 @@ export default async function Profile() {
           <p className="flex items-baseline justify-between gap-3">
             <span className="display text-[1.5rem] text-bone">Level {d.level}</span>
             <span className="text-[0.9rem] tabular-nums text-mute">
-              {whole(lp.into)} / {whole(lp.needed)} XP
+              {whole(lp.into)} / {whole(lp.needed)} XP to level {d.level + 1}
             </span>
           </p>
           <div className="mt-3 h-1.5 bg-bone/[0.08]" role="progressbar" aria-valuemin={0} aria-valuemax={lp.needed} aria-valuenow={lp.into} aria-label="Progress to next level">
@@ -55,24 +56,34 @@ export default async function Profile() {
 
       <div className="mt-14">
         <Stats className="grid-cols-2 lg:grid-cols-4">
-          <Stat label="Earned in all" value={usd(d.estimated)} hint={`${usd(d.paid)} paid out`} href="/app/payouts" />
-          <Stat label="Last 7 days" value={usd(d.week)} hint={`${usd(d.today)} of it today`} href="/app/payouts" />
-          <Stat label="Followers" value={compact(d.followers)} hint={`on ${whole(d.verifiedAccounts)} connected ${d.verifiedAccounts === 1 ? "account" : "accounts"}`} href="/app/accounts" />
-          <Stat label="Approval rate" value={d.approvalRate == null ? "None yet" : `${Math.round(d.approvalRate * 1000) / 10}%`} hint={d.approvalRate == null ? "No clips reviewed yet" : "of your reviewed clips"} href="/app/clips" />
+          <Stat label="Followers" value={compact(d.followers)} hint="on your connected accounts" href="/app/accounts" />
+          <Stat label="Accounts" value={whole(d.verifiedAccounts)} hint="connected and verified" href="/app/accounts" />
+          <Stat label="Campaigns" value={whole(d.campaigns)} hint="joined so far" href="/app/campaigns" />
+          <Stat label="Approval rate" value={d.approvalRate == null ? "None yet" : `${Math.round(d.approvalRate * 1000) / 10}%`} hint={d.approvalRate == null ? "No clips reviewed yet" : "of your reviewed clips were approved"} href="/app/clips" />
         </Stats>
       </div>
 
-      <div data-dm className="mt-11 grid gap-x-8 gap-y-10 md:grid-cols-2">
-        <SplitStat label="Views on your clips" total={d.totalViews} parts={{ approved: d.approvedViews, pending: d.pendingViews, rejected: d.rejectedViews }} href="/app/clips" />
-        <SplitStat label="Clips submitted" total={d.submissions} parts={{ approved: d.approved, pending: d.pending, rejected: d.rejected }} format={whole} href="/app/clips" />
+      <Panel title="Your earnings" hint="Estimated from approved views at each campaign's rate." action={<Link href="/app/payouts">Payout history</Link>} className="mt-14">
+        <Stats className="grid-cols-2 lg:grid-cols-4">
+          <Stat label="Not paid yet" value={usd(d.unpaid)} />
+          <Stat label="Lifetime" value={usd(d.estimated)} />
+          <Stat label="Last 7 days" value={usd(d.week)} />
+          <Stat label="Today" value={usd(d.today)} />
+        </Stats>
+        <Note className="mt-7">Last 7 days and today count clips posted in that time. Paid so far: {usd(d.paid)}.</Note>
+      </Panel>
+
+      <div data-dm className="mt-14 grid gap-x-8 gap-y-10 md:grid-cols-2">
+        <SplitStat label="Total views" total={d.totalViews} parts={{ approved: d.approvedViews, pending: d.pendingViews, rejected: d.rejectedViews }} href="/app/clips" />
+        <SplitStat label="Total clips" total={d.submissions} parts={{ approved: d.approved, pending: d.pending, rejected: d.rejected }} format={whole} href="/app/clips" />
       </div>
 
-      <Panel title="Clips a day" className="mt-14">
+      <Panel title="Clips you submitted, last 30 days" className="mt-14">
         <DailyColumns data={perDay} unit={["clip", "clips"]} />
       </Panel>
 
       <div className="mt-14 grid grid-cols-1 gap-x-14 gap-y-14 xl:grid-cols-12">
-        <Panel title="Campaigns you joined" className="xl:col-span-7" action={campaigns.length > 0 && <Link href="/app/campaigns">See all</Link>}>
+        <Panel title="Joined campaigns" className="xl:col-span-7" action={campaigns.length > 0 && <Link href="/app/campaigns">See all</Link>}>
           {campaigns.length ? (
             <Table head={["Campaign", ">Clips", ">Views", ">Earned"]}>
               {campaigns.slice(0, 8).map((c) => (
@@ -91,11 +102,11 @@ export default async function Profile() {
             </Table>
           ) : (
             <p className="text-mute">
-              None yet. <Link href="/app/discover" className="hit text-bone underline underline-offset-4">Find one</Link>.
+              No campaigns yet. <Link href="/app/discover" className="hit text-bone underline underline-offset-4">Find one</Link>.
             </p>
           )}
         </Panel>
-        <Panel title="Your accounts" className="xl:col-span-5" action={accounts.length > 0 && <Link href="/app/accounts">Manage</Link>}>
+        <Panel title="Connected accounts" className="xl:col-span-5" action={accounts.length > 0 && <Link href="/app/accounts">Manage</Link>}>
           {accounts.length ? (
             <ul data-dm className="dm-list">
               {accounts.map((a) => (
@@ -113,7 +124,7 @@ export default async function Profile() {
             </ul>
           ) : (
             <p className="text-mute">
-              None yet. <Link href="/app/accounts" className="hit text-bone underline underline-offset-4">Connect one</Link>.
+              No accounts yet. <Link href="/app/accounts" className="hit text-bone underline underline-offset-4">Connect one</Link>.
             </p>
           )}
         </Panel>

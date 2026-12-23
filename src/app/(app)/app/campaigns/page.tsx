@@ -101,10 +101,10 @@ export default async function MyCampaigns({ searchParams }: PageProps<"/app/camp
         sub={
           all.length ? (
             <>
-              <span className="text-bone">{money(totals.earned, "USD", { cents: true })}</span> from {compact(totals.views)} views on {count(totals.clips, "clip", "clips")}.
+              {count(all.length, "campaign", "campaigns")} joined. <span className="text-bone">{money(totals.earned, "USD", { cents: true })}</span> estimated from {compact(totals.views)} views on {count(totals.clips, "clip", "clips")}.
             </>
           ) : (
-            "The campaigns you join, with your clips and earnings in each."
+            "Campaigns you join show up here with your own views, clips and earnings in each."
           )
         }
         action={

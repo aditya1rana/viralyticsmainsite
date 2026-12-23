@@ -55,7 +55,7 @@ export default async function Member({ params }: PageProps<"/admin/members/[user
       </Stats>
 
       <div className="mt-14 grid grid-cols-1 gap-x-14 gap-y-14 xl:grid-cols-12">
-        <Panel title="Correct this member" hint="Changing verification here doesn't change their Discord roles." className="xl:col-span-5">
+        <Panel title="Correct this member" hint="The same fields the bot dashboard lets staff fix. Changing verification here doesn't change their Discord roles." className="xl:col-span-5">
           <ActionForm action={saveMemberAction} hidden={{ userId: m.userId }}>
             <div className="fgrid grid-cols-2 gap-x-4 sm:gap-x-6">
               <Field label="Verification" className="col-span-2">
@@ -83,9 +83,9 @@ export default async function Member({ params }: PageProps<"/admin/members/[user
           </ActionForm>
         </Panel>
 
-        <Panel title="People they invited" className="xl:col-span-7">
+        <Panel title={`People they invited (${whole(invited.length)})`} className="xl:col-span-7">
           {invited.length ? (
-            <LongList first={12} more={`Show all ${whole(invited.length)}`}>
+            <LongList first={50} more={`Show all ${whole(invited.length)}`}>
               {invited.map((i) => (
                 <PersonRow
                   key={i.id}

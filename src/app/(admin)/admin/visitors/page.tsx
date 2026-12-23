@@ -2,10 +2,11 @@ import { requireAdmin } from "@/lib/server/auth";
 import { recentVisits, visitOverview, VISIT_FILTERS } from "@/lib/server/visits";
 import { visitorsPerDay } from "@/lib/server/analytics";
 import { missingTable } from "@/lib/server/logins";
-import { Empty, PageTitle, Pager, Panel, Stat, Stats, Table } from "@/components/app/Shell";
+import { Empty, Group, PageTitle, Pager, Panel, Stat, Stats, Table } from "@/components/app/Shell";
 import { Who } from "@/components/app/Rows";
 import { Bars, DailyColumns } from "@/components/charts/Charts";
-import { Tabs, qs, searchButton, searchForm } from "@/components/admin/Filters";
+import { Tabs, qs } from "@/components/admin/Filters";
+import { Pill } from "@/components/earn/bits";
 import { ago, count, duration, plural, whole } from "@/lib/format";
 import { countryName } from "@/lib/countries";
 
@@ -24,11 +25,12 @@ const placeLine = (city: string | null, region: string | null, country: string |
   [city, region, country ? countryName(country) : null].filter(Boolean).join(", ") || "Unknown";
 
 const VIEWS = [
-  ["ALL", "How they found us"],
+  ["ALL", "Everything"],
+  ["found", "How they found us"],
   ["pages", "What they did"],
   ["people", "Who they are"],
-  ["visits", "Every visit"],
   ["crawlers", "Search and AI crawlers"],
+  ["visits", "Every visit"],
 ] as const;
 
 const GRID = "grid grid-cols-1 gap-x-14 gap-y-14 lg:grid-cols-2";
@@ -37,6 +39,9 @@ export default async function Visitors({ searchParams }: PageProps<"/admin/visit
   await requireAdmin();
   const sp = (await searchParams) as { page?: string; filter?: string; view?: string };
   const view = VIEWS.find(([k]) => k === sp.view)?.[0] ?? "ALL";
+  // The page opens with everything on it; a tab leaves only its own part.
+  const all = view === "ALL";
+  const part = all ? "mt-20" : "";
   const [o, perDay] = await Promise.all([
     visitOverview(),
     visitorsPerDay(30).catch((e) => {
@@ -47,7 +52,7 @@ export default async function Visitors({ searchParams }: PageProps<"/admin/visit
 
   return (
     <>
-      <PageTitle title="Visitors" sub="Everyone who opens the site, signed in or not. Each person counts once a day." />
+      <PageTitle title="Visitors" sub="Everyone who opens the site, signed in or not. Visitors are counted once a day; a cookie with a random code recognises a browser that comes back on another day." />
 
       {!o || !perDay ? (
         <Panel title="Visitor stats aren't switched on yet">
@@ -60,25 +65,26 @@ export default async function Visitors({ searchParams }: PageProps<"/admin/visit
           <Stats className="grid-cols-2 lg:grid-cols-5">
             <Stat label="On the site now" value={whole(o.live)} hint="last 5 minutes" />
             <Stat label="Visitors today" value={whole(o.today)} hint="since midnight UTC" />
-            <Stat label="Visitors, 7 days" value={whole(o.week)} />
+            <Stat label="Visitors, 7 days" value={whole(o.week)} hint="counted once a day" />
             <Stat label="Visitors, 30 days" value={whole(o.month)} hint={count(o.visits, "visit", "visits")} />
             <Stat label="Page views, 30 days" value={whole(o.views)} hint={o.visits ? `${(o.views / o.visits).toFixed(1)} pages a visit` : "no visits yet"} />
             <Stat label="Signed in, 30 days" value={whole(o.people)} hint={plural(o.people, "person", "people")} />
             <Stat label="Typical visit" value={o.tracked ? duration(o.medianSeconds) : "None yet"} hint="median time on the site" />
             <Stat label="Left after one page" value={pct(o.bounced, o.tracked)} hint={`of ${count(o.tracked, "timed visit", "timed visits")}`} />
-            <Stat label="Members who came back" value={whole(o.returningMembers)} hint="on 2 or more days" />
-            <Stat label="Returning browsers" value={whole(o.returningBrowsers)} hint="on 2 or more days" />
+            <Stat label="Members who came back" value={whole(o.returningMembers)} hint="signed in on 2 or more days" />
+            <Stat label="Returning browsers" value={whole(o.returningBrowsers)} hint="seen on 2 or more days" />
           </Stats>
 
-          <Panel title="Visitors a day" className="mt-14">
+          <Panel title="Visitors per day" className="mt-14">
             <DailyColumns data={perDay} unit={["visitor", "visitors"]} />
           </Panel>
 
-          <div className="mb-10 mt-14">
+          <div className="mb-12 mt-14">
             <Tabs base="/admin/visitors" param="view" value={view} options={VIEWS} query={{}} label="What to show" />
           </div>
 
-          {view === "ALL" && (
+          {(all || view === "found") && (
+            <Group title="How they found the site" className="">
             <div className={GRID}>
               <Panel title="Where they came from">
                 <Bars rows={bars(o.sources)} format={whole} empty="No visits yet." />
@@ -98,15 +104,17 @@ export default async function Visitors({ searchParams }: PageProps<"/admin/visit
                   empty="No visits from links tagged with utm_campaign yet."
                 />
               </Panel>
-              <Panel title="Which address">
+              <Panel title="Which site">
                 <Bars rows={bars(o.hosts)} format={whole} empty="No page views yet." />
               </Panel>
             </div>
+            </Group>
           )}
 
-          {view === "pages" && (
+          {(all || view === "pages") && (
+            <Group title="What they did" className={part}>
             <div className={GRID}>
-              <Panel title="Top pages" hint="Views, with the average time on the page and how far down people scrolled." className="lg:col-span-2">
+              <Panel title="Top pages" hint="Views, with the average time on the page and how far down it people scrolled." className="lg:col-span-2">
                 <Bars
                   rows={o.pages.map((p) => ({
                     key: p.label,
@@ -125,11 +133,13 @@ export default async function Visitors({ searchParams }: PageProps<"/admin/visit
                 <Bars rows={bars(o.clicks, (s) => s, 10)} format={whole} empty="Nobody has clicked a link out yet." />
               </Panel>
             </div>
+            </Group>
           )}
 
-          {view === "people" && (
+          {(all || view === "people") && (
+            <Group title="Who they are" sub="Where they are, what they browse on and who runs their connection." className={part}>
             <div className={GRID}>
-              <Panel title="Companies and internet providers" hint="An office network shows the company; at home or on mobile it's the internet provider." className="lg:col-span-2">
+              <Panel title="Companies and internet providers" hint="Who runs the connection a visit came from. An office network shows the company's name; at home or on mobile it shows the internet provider." className="lg:col-span-2">
                 <Bars rows={bars(o.networks, (s) => s, 10)} format={whole} empty="No networks looked up yet." />
               </Panel>
               <Panel title="Countries">
@@ -151,10 +161,20 @@ export default async function Visitors({ searchParams }: PageProps<"/admin/visit
                 <Bars rows={bars(o.screens)} format={whole} empty="No visits yet." />
               </Panel>
             </div>
+            </Group>
           )}
 
-          {view === "crawlers" && (
-            <Panel title="Last 30 days" hint={<>&quot;Reading for a user&quot; means an AI assistant opened the page while answering someone&apos;s question.</>}>
+          {(all || view === "crawlers") && (
+            <Group
+              title="Search engines and AI crawlers, 30 days"
+              sub={
+                <>
+                  Google and Bing crawl pages to list them in search; ChatGPT search uses Bing&apos;s index too. &quot;Reading for a user&quot; means an AI assistant opened the page while
+                  answering someone&apos;s question.
+                </>
+              }
+              className={part}
+            >
               {o.bots.length ? (
                 <Table head={["Crawler", ">Pages fetched", ">Last visit"]}>
                   {o.bots.map((b) => (
@@ -172,33 +192,31 @@ export default async function Visitors({ searchParams }: PageProps<"/admin/visit
               ) : (
                 <p className="text-mute">No crawlers have visited since visitor stats started.</p>
               )}
-            </Panel>
+            </Group>
           )}
 
-          {view === "visits" && <Visits page={Number(sp.page) || 1} filter={sp.filter} />}
+          {(all || view === "visits") && <Visits page={Number(sp.page) || 1} filter={sp.filter} view={all ? undefined : view} className={part} />}
         </>
       )}
     </>
   );
 }
 
-async function Visits({ page, filter }: { page: number; filter?: string }) {
+async function Visits({ page, filter, view, className }: { page: number; filter?: string; view?: string; className?: string }) {
   const data = await recentVisits({ page, filter });
-  const now = data.filter === "all" ? undefined : data.filter;
+  const query = { view, filter: data.filter === "all" ? undefined : data.filter };
   return (
-    <section aria-label="Every visit">
-      <form className={`${searchForm} mb-3`} action="/admin/visitors">
-        <input type="hidden" name="view" value="visits" />
-        <select name="filter" defaultValue={data.filter} className="field !w-auto" aria-label="Which visits">
-          {Object.entries(VISIT_FILTERS).map(([k, v]) => (
-            <option key={k} value={k}>
-              {v}
-            </option>
-          ))}
-        </select>
-        <button className={searchButton}>Show</button>
-        <p className="flex items-center pl-2 text-[0.9375rem] text-mute">{count(data.total, "visit", "visits")}</p>
-      </form>
+    <Group title="Recent visits" sub={`${count(data.total, "visit", "visits")}. A visit starts when someone opens the site and lists the pages they went on to. Time counts only while the page is on screen.`} id="visits" className={className}>
+      <div className="mb-2">
+        <Tabs
+          base="/admin/visitors"
+          param="filter"
+          value={data.filter === "all" ? "ALL" : data.filter}
+          options={Object.entries(VISIT_FILTERS).map(([k, v]) => [k === "all" ? "ALL" : k, v] as const)}
+          query={query}
+          label="Which visits"
+        />
+      </div>
       {data.rows.length ? (
         <Table head={["Visitor", "Came from", "Pages", "Time", "Where", ">When"]}>
           {data.rows.map((r) => {
@@ -208,7 +226,11 @@ async function Visits({ page, filter }: { page: number; filter?: string }) {
               <tr key={r.id} className="[&>td]:align-top">
                 <td>
                   {r.user ? <Who href={`/admin/users/${r.user.id}`} src={r.user.avatarUrl} name={r.user.globalName || r.user.username} size={28} /> : <span className="text-mute">Not signed in</span>}
-                  {r.returning && <span className="mt-1 block text-[0.875rem] text-go">Came back</span>}
+                  {r.returning && (
+                    <span className="mt-1.5 block">
+                      <Pill>Returning</Pill>
+                    </span>
+                  )}
                 </td>
                 <td data-l="Came from" className="max-w-[15rem]">
                   <span className="text-bone">{r.source ?? "Direct"}</span>
@@ -261,8 +283,7 @@ async function Visits({ page, filter }: { page: number; filter?: string }) {
       ) : (
         <Empty title="No visits match" />
       )}
-      <p className="mt-5 max-w-[70ch] text-[0.9rem] text-dim">A visit starts when someone opens the site and lists the pages they went on to. Time counts only while the page is on screen.</p>
-      <Pager page={data.page} pages={data.pages} href={(p) => qs("/admin/visitors", { view: "visits", filter: now, page: p })} />
-    </section>
+      <Pager page={data.page} pages={data.pages} href={(p) => `${qs("/admin/visitors", { ...query, page: p })}#visits`} />
+    </Group>
   );
 }

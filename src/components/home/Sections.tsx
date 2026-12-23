@@ -2,13 +2,14 @@ import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Check } from "lucide-react";
 import { LiveClipperCount } from "@/components/DiscordLive";
 import { Button } from "@/components/ui/Button";
+import { Counter } from "@/components/ui/Counter";
 import { Reveal, StaggerWords } from "@/components/ui/Reveal";
 import { Container, Eyebrow, SectionHeading } from "@/components/ui/Section";
 import { SIDES } from "@/components/layout/sides";
-import { ClipFan } from "@/components/reels/ClipFan";
 import { ArrowLink } from "@/components/ui/Open";
 import { NetworkCanvas } from "./NetworkCanvas";
 import { ViewsCount } from "./ViewsCount";
+import { ClippingLoop, DistributionLoop } from "@/components/visual/ServiceLoops";
 import { TrackerDemo } from "@/components/visual/TrackerDemo";
 import { PortfolioGrid } from "@/components/reels/PortfolioGrid";
 import { publishedCaseStudies } from "@/content/caseStudies";
@@ -23,33 +24,37 @@ export function ServicesOverview() {
       href: "/services/short-form-clipping",
       title: "Short-form clipping",
       body: "Long videos, cut into short clips made for Reels, TikTok and Shorts.",
-      // Different clips, cut from different videos.
-      fan: [reels[2], reels[3], reels[5]].map((reel) => ({ reel, platform: undefined })),
+      points: ["Hooks that hold", "Captions & subtitles", "Many variations", "Platform-specific edits"],
+      // One long video, its best moments rising out as clips.
+      visual: <ClippingLoop />,
     },
     {
       href: "/services/content-distribution",
       title: "Content distribution",
       body: "Your clips, posted on hundreds of clipper pages at once.",
-      // One clip, posted in three places.
-      fan: (["instagram", "tiktok", "shorts"] as const).map((platform) => ({ reel: reels[1], platform })),
+      points: ["1,000+ clippers", "Multi-platform", "Campaign coordination", "Performance tracking"],
+      // One clip, running out to a ring of clipper pages.
+      visual: <DistributionLoop />,
     },
   ];
   return (
     <section className="relative border-t border-line py-16 sm:py-24 lg:py-32">
       <Container>
         <SectionHeading
-          tc="02"
+          align="split"
+          tc="03"
           eyebrow="What we do"
           title={
             <>
-              Clip it, post it, <span className="text-signal">or both.</span>
+              Two services. <span className="text-mute">One goal: reach.</span>
             </>
           }
+          intro="Clip it, share it, or both."
         />
         <div className="mt-10 border-t border-line-2 sm:mt-14">
           {services.map((s) => (
             <Reveal key={s.href} y={30}>
-              <Link href={s.href} className="group relative isolate grid grid-cols-[1fr_auto] items-center gap-x-6 border-b border-line py-9 sm:py-12">
+              <Link href={s.href} className="group relative isolate grid items-center gap-x-12 gap-y-8 border-b border-line py-9 sm:py-12 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
                 <span
                   aria-hidden
                   className="absolute inset-y-0 -left-4 -right-4 -z-10 origin-left scale-x-0 bg-panel transition-transform duration-500 ease-[var(--ease-out-expo)] group-hover:scale-x-100 sm:-left-6 sm:-right-6"
@@ -57,12 +62,20 @@ export function ServicesOverview() {
                 <span className="transition-transform duration-500 ease-[var(--ease-out-expo)] group-hover:translate-x-2">
                   <h3 className="display text-balance text-[clamp(1.9rem,5.4vw,4.6rem)]">{s.title}</h3>
                   <span className="mt-4 block max-w-lg text-pretty leading-relaxed text-mute sm:text-lg">{s.body}</span>
-                  <span className="mt-5 inline-flex items-center gap-2 font-medium text-bone transition-colors group-hover:text-ember">
-                    <span className="link-u">See how</span>
+                  <span className="mt-5 flex max-w-xl flex-wrap gap-x-7 gap-y-2.5 text-[0.95rem] text-bone/85">
+                    {s.points.map((p) => (
+                      <span key={p} className="inline-flex items-center gap-2.5">
+                        <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-signal" />
+                        {p}
+                      </span>
+                    ))}
+                  </span>
+                  <span className="mt-6 inline-flex items-center gap-2 font-medium text-bone transition-colors group-hover:text-ember">
+                    <span className="link-u">More on {s.title.toLowerCase()}</span>
                     <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                   </span>
                 </span>
-                <ClipFan items={s.fan} />
+                <div className="h-[290px] overflow-hidden sm:h-[340px]">{s.visual}</div>
               </Link>
             </Reveal>
           ))}
@@ -79,17 +92,17 @@ export function WorkSection() {
       <Container>
         <SectionHeading
           align="split"
-          tc="01"
-          eyebrow="Our work"
+          tc="02"
+          eyebrow="Portfolio"
           title={
             <>
-              Real clips. <span className="text-mute">Real views.</span>
+              Our work, <span className="text-mute">clip by clip.</span>
             </>
           }
           intro={
             <>
-              Posted by our clippers for brands and creators. <span className="sm:hidden">Swipe through them.</span>
-              <span className="max-sm:hidden">Hover or tap one to play it.</span>
+              Short-form posts our clippers have published for brands and creators. <span className="sm:hidden">Swipe through them, and tap a clip to play it.</span>
+              <span className="max-sm:hidden">Hover or tap a clip to play it.</span>
             </>
           }
         />
@@ -120,7 +133,8 @@ export function WorkSection() {
                     )}
                   </span>
                   <span className="mt-1 block text-mute transition-colors duration-300 group-hover:text-ink/75">
-                    views{study.asOf ? " so far" : ""}, {study.metrics.find((m) => m.label.startsWith("Clips"))?.value} clips
+                    {study.headline.label.includes("Reels") ? study.headline.label : "views"}
+                    {study.asOf ? " so far" : ""}, {study.metrics.find((m) => m.label.startsWith("Clips"))?.value} clips
                     {study.metrics.some((m) => m.label === "Clippers") && `, ${study.metrics.find((m) => m.label === "Clippers")?.value} clippers`}
                   </span>
                 </span>
@@ -131,11 +145,19 @@ export function WorkSection() {
             </Reveal>
           ))}
         </ul>
-        <Reveal delay={0.1} className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-3">
-          <Button href="/case-studies">Read the case studies</Button>
-          <ArrowLink href="/work" tone="mute" className="min-h-11">
-            See the full portfolio
-          </ArrowLink>
+        <Reveal delay={0.1} className="mt-10 flex flex-wrap items-end justify-between gap-x-12 gap-y-9">
+          <p>
+            <span className="display block text-[clamp(2.4rem,4vw,3.4rem)] leading-none text-bone">
+              <Counter to={site.postsPublished} suffix="+" />
+            </span>
+            <span className="mt-3 block text-mute">Posts published by the network</span>
+          </p>
+          <div className="flex flex-wrap items-center gap-x-8 gap-y-3">
+            <Button href="/work">See the full portfolio</Button>
+            <ArrowLink href="/case-studies" tone="mute" className="min-h-11">
+              Read the case studies
+            </ArrowLink>
+          </div>
         </Reveal>
       </Container>
     </section>
@@ -149,7 +171,7 @@ export function NetworkSection() {
       <Container>
         <div className="grid gap-12 lg:grid-cols-12 lg:items-end">
           <Reveal className="lg:col-span-7">
-            <Eyebrow tc="04">The network</Eyebrow>
+            <Eyebrow tc="05">The network</Eyebrow>
             <p className="display mt-8 whitespace-nowrap text-[clamp(4.2rem,15vw,10rem)] leading-[0.8] text-bone">
               <LiveClipperCount />
             </p>
@@ -167,6 +189,24 @@ export function NetworkSection() {
             </div>
           </Reveal>
         </div>
+
+        <Reveal delay={0.1} className="mt-14">
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-8 border-t border-line pt-7 sm:grid-cols-3">
+            {[
+              { k: "Posts published by the network", v: <Counter to={site.postsPublished} suffix="+" /> },
+              { k: "Accounts across our clippers", v: <Counter to={site.accounts} suffix="+" /> },
+              { k: "Core platforms", v: <span>3</span>, note: "Reels · TikTok · Shorts, plus X" },
+            ].map((x) => (
+              <div key={x.k} className="flex flex-col-reverse justify-end last:max-sm:col-span-2">
+                <dt className="mt-3 text-[0.9688rem] text-mute">
+                  {x.k}
+                  {x.note && <span className="block text-dim">{x.note}</span>}
+                </dt>
+                <dd className="display text-[clamp(2.2rem,4.4vw,3.6rem)] leading-none text-bone">{x.v}</dd>
+              </div>
+            ))}
+          </dl>
+        </Reveal>
 
         <Reveal delay={0.15} className="mt-14">
           <div className="relative border-t border-line">
@@ -195,10 +235,10 @@ export function NetworkSection() {
 /* ─────────────── Performance & verification ─────────────── */
 export function PerformanceSection() {
   const checks = [
-    { t: "Follows the brief", d: "Right content, caption and tags." },
-    { t: "Posted where agreed", d: "On an approved platform, on time." },
-    { t: "Checked at the source", d: "Against each platform's own analytics." },
-    { t: "Or it doesn't count", d: "Views we can't verify are left out." },
+    { t: "Follows the brief", d: "The submission matches the campaign's content, caption and tagging rules." },
+    { t: "Published where agreed", d: "Posted on an approved platform, inside the campaign window." },
+    { t: "Verified at the source", d: "Views are checked against each platform's own analytics." },
+    { t: "Eligible or excluded", d: "Views that can't be verified don't count toward the campaign." },
   ];
   return (
     <section className="relative border-y border-line bg-ink-2 py-16 sm:py-24 lg:py-32">
@@ -206,22 +246,23 @@ export function PerformanceSection() {
         <div className="grid gap-10 lg:grid-cols-12 lg:gap-14">
           <div className="lg:col-span-5">
             <SectionHeading
-              tc="06"
+              tc="07"
               eyebrow="Performance"
               title={
                 <>
                   Measured, <span className="text-signal">not promised.</span>
                 </>
               }
-              intro="We only count the views we can verify."
+              intro="We only count what we can verify: every clip, every view, checked at the source."
             />
             <Reveal delay={0.1}>
               <ul className="mt-8 border-t border-line">
                 {checks.map((c) => (
-                  <li key={c.t} className="group flex items-baseline gap-4 border-b border-line py-3.5">
+                  <li key={c.t} className="group flex items-baseline gap-4 border-b border-line py-4">
                     <Check aria-hidden strokeWidth={3} className="h-4 w-4 shrink-0 translate-y-0.5 text-signal transition-transform duration-300 group-hover:scale-125" />
-                    <p>
-                      <span className="font-semibold text-bone">{c.t}</span> <span className="text-mute">{c.d}</span>
+                    <p className="text-pretty">
+                      <span className="block font-semibold text-bone">{c.t}</span>
+                      <span className="mt-0.5 block text-mute">{c.d}</span>
                     </p>
                   </li>
                 ))}
@@ -245,7 +286,7 @@ export function AudiencesSection() {
       <Container>
         <SectionHeading
           align="split"
-          tc="07"
+          tc="08"
           eyebrow="Who we work with"
           title="If it's worth watching, it's worth distributing."
           intro="Pick yours to see how we'd do it."
@@ -264,13 +305,58 @@ export function AudiencesSection() {
                 </span>
                 <span className="text-pretty text-mute sm:col-start-2 lg:col-start-auto">
                   {a.short}
-                  <span className="mt-1 hidden text-sm text-dim sm:block">We clip: {a.source.slice(0, 3).join(", ").toLowerCase()}</span>
+                  <span className="mt-1 block text-sm text-dim">We clip: {a.source.slice(0, 3).join(", ").toLowerCase()}</span>
                 </span>
                 <ArrowUpRight className="hidden h-6 w-6 justify-self-end text-dim transition-all duration-300 group-hover:rotate-45 group-hover:text-signal sm:block sm:col-start-3 sm:row-start-1 lg:col-start-4" />
               </Link>
             </Reveal>
           ))}
         </ol>
+      </Container>
+    </section>
+  );
+}
+
+/* ─────────────── Why Viralytics ─────────────── */
+export function DifferentiatorsSection() {
+  const items = [
+    { t: "A large clipping network", d: "1,000+ clippers and 4,000+ accounts ready to take part in distributed campaigns." },
+    { t: "Multi-platform distribution", d: "Instagram Reels, TikTok and YouTube Shorts in a single campaign, with X when relevant." },
+    { t: "Scalable production", d: "One long-form video becomes many short-form pieces, each with its own shot at an audience." },
+    { t: "Flexible structures", d: "Reposting, creative clipping or end-to-end, chosen for each campaign, or combined." },
+    { t: "Creator-powered marketing", d: "Real pages and real audiences, instead of depending entirely on paid ad slots." },
+    { t: "Performance-focused", d: "Built around measurable distribution and verified eligible views, not promises." },
+  ];
+  return (
+    <section className="border-t border-line py-16 sm:py-24 lg:py-32">
+      <Container>
+        <div className="grid gap-x-14 gap-y-10 lg:grid-cols-12">
+          <div className="lg:sticky lg:top-28 lg:col-span-5 lg:self-start">
+            <SectionHeading
+              tc="09"
+              eyebrow="Why Viralytics"
+              title={
+                <>
+                  Not an ad agency. <span className="text-signal">A distribution engine.</span>
+                </>
+              }
+              intro="Six reasons brands and creators put their content through our network."
+            />
+          </div>
+          <ol className="border-t border-line-2 lg:col-span-7">
+            {items.map((x, i) => (
+              <Reveal as="li" key={x.t} y={20} className="group grid grid-cols-[44px_minmax(0,1fr)] gap-x-4 border-b border-line py-6 sm:grid-cols-[72px_minmax(0,1fr)] sm:py-8">
+                <span aria-hidden className="display pt-1 text-base text-dim transition-colors duration-300 group-hover:text-signal">
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <span className="transition-transform duration-500 ease-[var(--ease-out-expo)] group-hover:translate-x-1.5">
+                  <h3 className="wide text-[clamp(1.3rem,2.2vw,1.75rem)] font-bold leading-tight">{x.t}</h3>
+                  <span className="mt-2 block max-w-xl text-pretty leading-relaxed text-mute">{x.d}</span>
+                </span>
+              </Reveal>
+            ))}
+          </ol>
+        </div>
       </Container>
     </section>
   );

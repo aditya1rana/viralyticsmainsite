@@ -24,7 +24,7 @@ export default async function ClientLogin() {
             <span style={{ animationDelay: "80ms" }}>reports</span>
           </span>
         </h1>
-        <p className="dm-rise mt-4 text-[1.0313rem] leading-relaxed text-mute [--i:3]">Use the username and password your Viralytics contact sent you.</p>
+        <p className="dm-rise mt-4 text-[1.0313rem] leading-relaxed text-mute [--i:3]">Sign in with the username and password your Viralytics contact sent you.</p>
         <div className="dm-rise [--i:5]">
           <ClientSignInForm />
         </div>

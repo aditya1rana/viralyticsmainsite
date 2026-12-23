@@ -45,8 +45,8 @@ function Totals({ c, m }: { c: CampaignDetail; m: MyCampaignStats }) {
   return (
     <>
       <Stats className="grid-cols-2">
-        <Stat label="Estimated earnings" value={usd(m.estimated)} hint={m.paid > 0 ? `${usd(m.paid)} paid out so far` : "from your approved views"} />
-        <Stat label="Approved views" value={compact(m.approvedViews)} hint={m.pendingViews > 0 ? `${compact(m.pendingViews)} more in review` : `${compact(m.views)} on all your clips`} />
+        <Stat label="Estimated earnings" value={usd(m.estimated)} hint={m.paid > 0 ? `${usd(m.paid)} paid out so far` : "From your approved views"} />
+        <Stat label="Approved views" value={compact(m.approvedViews)} hint={m.pendingViews > 0 ? `${compact(m.pendingViews)} more on clips in review` : `${compact(m.views)} views on all your clips`} />
       </Stats>
       <div data-dm className="mt-9 grid gap-x-8 gap-y-9 md:grid-cols-2">
         <SplitStat label={c.maxSubmissionsPerUser ? `Clips submitted, of ${c.maxSubmissionsPerUser}` : "Clips submitted"} total={m.total} parts={{ approved: m.approved, pending: m.pending, rejected: m.rejected }} format={whole} />
@@ -61,7 +61,7 @@ function Totals({ c, m }: { c: CampaignDetail; m: MyCampaignStats }) {
             </p>
           </div>
           <Meter value={m.estimated / cap} ticks={60} height={14} className="mt-3" />
-          {m.estimated >= cap && <p className="mt-3 text-[0.9375rem] text-flare">You&apos;ve reached the cap. New views here won&apos;t add to your pay.</p>}
+          {m.estimated >= cap && <p className="mt-3 text-[0.9375rem] text-flare">You&apos;ve reached the cap. New views in this campaign won&apos;t add to your pay.</p>}
         </div>
       )}
     </>
@@ -93,7 +93,10 @@ function ViewsNote({ c, views, status }: { c: CampaignDetail; views: number; sta
 function ClipList({ c, m, filter, query, analytics }: { c: CampaignDetail; m: MyCampaignStats; filter: Filter; query: Record<string, string | undefined>; analytics: Map<string, MyClipAnalytics> | null }) {
   const rows = m.clips.filter((s) => inFilter(s.status, filter));
   return (
-    <section aria-label="Your clips in this campaign" className="mt-14">
+    <section aria-labelledby="your-clips" className="mt-14">
+      <h2 id="your-clips" className="wide mb-3 text-[1.25rem] font-semibold text-bone">
+        Your clips in this campaign
+      </h2>
       <Tabs base={`/app/campaigns/${c.id}/submit`} param="status" value={filter} options={FILTERS} query={query} counts={Object.fromEntries(FILTERS.map(([k]) => [k, whole(m.clips.filter((x) => inFilter(x.status, k)).length)]))} />
       {rows.length ? (
         <ul data-dm className="dm-list">
@@ -115,7 +118,7 @@ function ClipList({ c, m, filter, query, analytics }: { c: CampaignDetail; m: My
                   </span>
                 </p>
                 {s.uncountedViews > 0 && <p className="mt-0.5 text-[0.875rem] text-dim">+{compact(s.uncountedViews)} after the campaign stopped, not paid</p>}
-                {s.reviewNote && <p className="mt-2 border-l-2 border-line-2 pl-3 text-[0.9375rem] text-mute">From the team: {s.reviewNote}</p>}
+                {s.reviewNote && <p className="mt-2 border-l-2 border-line-2 pl-3 text-[0.9375rem] text-mute">Note from the team: {s.reviewNote}</p>}
               </div>
               <StatusPill status={s.status} />
               {analytics && s.status === "APPROVED" && (
@@ -133,7 +136,7 @@ function ClipList({ c, m, filter, query, analytics }: { c: CampaignDetail; m: My
       )}
       {m.total > m.clips.length && (
         <p className="mt-4 text-[0.9375rem] text-dim">
-          Your latest {m.clips.length} clips. <Link href="/app/clips" className="hit text-mute underline underline-offset-4 hover:text-bone">See all of them</Link>
+          Showing your latest {m.clips.length} clips. <Link href="/app/clips" className="hit text-mute underline underline-offset-4 hover:text-bone">See all on My clips</Link>
         </p>
       )}
     </section>
@@ -259,13 +262,18 @@ export default async function SubmitPage({ params, searchParams }: PageProps<"/a
         title="Your clips"
         sub={
           <span className="flex flex-wrap items-center gap-3">
-            {c.brandName || c.name} <StatusPill status={c.status} />
+            {c.brandName && c.brandName !== c.name ? `${c.name}, ${c.brandName}` : c.name} <StatusPill status={c.status} />
           </span>
         }
         action={
-          <Link href={`/app/campaigns/${c.id}`} className={ghostButton}>
-            Campaign rules
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link href={`/app/campaigns/${c.id}`} className={ghostButton}>
+              Campaign rules
+            </Link>
+            <Link href="/app/campaigns" className={ghostButton}>
+              My campaigns
+            </Link>
+          </div>
         }
       />
 

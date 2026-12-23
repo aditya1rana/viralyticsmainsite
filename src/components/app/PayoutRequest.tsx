@@ -13,7 +13,7 @@ export function PayoutRequest({ unpaid, min, waiting, lastMethod }: { unpaid: nu
         <p className="text-[1.0625rem] text-bone">
           {waiting ? `Your request for ${money(waiting.amount, "USD", { cents: true })} from ${shortDate(waiting.at)} is with the team.` : state?.ok ? state.message : null}
         </p>
-        <p className="mt-1 text-[0.9688rem] text-mute">You&apos;ll get a Discord DM when it&apos;s sent.</p>
+        <p className="mt-1 text-[0.9688rem] text-mute">You&apos;ll get a Discord DM when it&apos;s sent. It shows under Payouts below as pending until then.</p>
       </div>
     );
   }

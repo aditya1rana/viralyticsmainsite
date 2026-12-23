@@ -11,7 +11,7 @@ export default async function NewCampaign() {
   await requireAdmin();
   return (
     <>
-      <PageTitle title="New campaign" back={{ href: "/admin/campaigns", label: "Campaigns" }} sub="Save it as a draft first to check the page before it goes live. Discord roles and channels are set up with the bot." />
+      <PageTitle title="New campaign" back={{ href: "/admin/campaigns", label: "Campaigns" }} sub="Save it as a draft first if you want to check the page before it goes live. Discord roles and channels are still set up with the bot." />
       <CampaignForm />
     </>
   );

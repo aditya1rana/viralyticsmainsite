@@ -74,7 +74,7 @@ export default async function AdminLeaderboardPage({ searchParams }: PageProps<"
 
   return (
     <>
-      <PageTitle title="Leaderboard" sub="Clippers ranked by approved views. Only staff see this page." />
+      <PageTitle title="Leaderboard" sub="Clippers ranked by approved views across every campaign. Only staff can see this page." />
       <div className="mb-12">
         <Tabs base="/admin/leaderboard" param="range" value={range} options={RANGES} query={sp} label="Period" />
       </div>

@@ -203,7 +203,7 @@ export async function recordBot(bot: string, host: string, path: string, country
 // ── Admin views ───────────────────────────────────────────────────────────
 
 const MIN = 60_000;
-export const VISIT_PAGE = 25;
+export const VISIT_PAGE = 50;
 
 const tally = (rows: [string | null, number][], unknown = "Unknown") => rows.map(([label, n]) => ({ label: label ?? unknown, n })).sort((a, b) => b.n - a.n);
 /** UTC midnight of the day `d` falls on: visitor ids, and so visits without a visit id, end there. */

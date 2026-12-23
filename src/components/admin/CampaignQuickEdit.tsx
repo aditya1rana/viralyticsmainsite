@@ -73,7 +73,7 @@ export function CampaignQuickEdit({ c }: { c: QuickValues }) {
       </div>
       <div className="mt-7 flex flex-wrap items-center justify-between gap-4">
         <div className="min-w-0 flex-1">
-          {state ? <Result state={state} /> : <p className="text-[0.9375rem] text-dim">The brief, dates, accounts and Discord are in the full editor.</p>}
+          {state ? <Result state={state} /> : <p className="text-[0.9375rem] text-dim">Everything else (brief, platforms, accounts, dates, Discord) is in the full editor.</p>}
         </div>
         <Submit pendingText="Saving" pending={pending} className="!h-12 !px-6">
           Save changes

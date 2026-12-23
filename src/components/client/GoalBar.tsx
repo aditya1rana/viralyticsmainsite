@@ -12,7 +12,7 @@ export function GoalBar({ views, goal, big = false }: { views: number; goal: num
       <span className={`block text-mute ${big ? "mt-4 text-[0.9688rem]" : "mt-2.5 text-[0.9rem]"}`}>
         {pct >= 100 ? (
           <>
-            <span className="text-bone">Goal reached:</span> {compact(goal)} views
+            <span className="tabular-nums text-bone">{pct}%</span> of the {compact(goal)} goal. <span className="text-bone">Goal reached</span>
           </>
         ) : (
           <>

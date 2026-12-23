@@ -241,12 +241,16 @@ export function CampaignSwitcher() {
           {/* Explanation */}
           <div className="lg:col-span-5">
             <h3 className="display text-[clamp(1.8rem,3vw,2.6rem)]">{c.name}</h3>
+            <p className="mt-2 text-[0.95rem] text-dim sm:hidden">
+              Model {c.code}. {c.tagline}
+            </p>
             <p className="mt-4 text-pretty text-lg leading-relaxed text-mute sm:mt-5">{c.summary}</p>
+            <p className="mt-4 text-pretty leading-relaxed text-mute">{c.whyItWorks}</p>
 
             <dl className="mt-8 grid grid-cols-3 gap-5">
               <Level name="Brand control" value={c.brandControl} />
               <Level name="Creative range" value={c.creativeRange} />
-              <Level name="Your time" value={c.involvement} />
+              <Level name="Your involvement" value={c.involvement} />
             </dl>
             <dl className="mt-8 border-t border-line">
               {[

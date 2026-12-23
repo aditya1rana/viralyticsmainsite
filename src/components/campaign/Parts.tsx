@@ -187,7 +187,7 @@ export function ContentLock({ className = "" }: { className?: string }) {
       <Lock className="mt-0.5 h-5 w-5 shrink-0 text-mute" strokeWidth={1.8} aria-hidden />
       <div>
         <p className="font-medium text-bone">Content opens once you join</p>
-        <p className="mt-1 text-[0.9688rem] leading-relaxed text-mute">The content folders show here as soon as you&apos;re in.</p>
+        <p className="mt-1 text-[0.9688rem] leading-relaxed text-mute">The content folders for this campaign show here as soon as you&apos;re in.</p>
       </div>
     </div>
   );

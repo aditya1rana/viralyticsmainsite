@@ -6,8 +6,8 @@ import { lastActive } from "@/lib/server/visits";
 import { revokeLoginAction } from "@/app/actions/admin";
 import { ActionButton } from "@/components/admin/ActionButton";
 import { SESSION_MAX_AGE } from "@/lib/server/session";
-import { Empty, PageTitle, Pager, Panel, Stat, Stats, Table } from "@/components/app/Shell";
-import { Fold, Who } from "@/components/app/Rows";
+import { Empty, Note, PageTitle, Pager, Panel, Stat, Stats, Table } from "@/components/app/Shell";
+import { Who } from "@/components/app/Rows";
 import { Bars, DailyColumns } from "@/components/charts/Charts";
 import { FilterRow, Tabs, qs, searchButton, searchForm } from "@/components/admin/Filters";
 import { Pill } from "@/components/earn/bits";
@@ -23,7 +23,6 @@ export const metadata = { title: "Website logins" };
 const VIEWS = [
   ["ALL", "People"],
   ["log", "Every sign-in"],
-  ["charts", "Charts"],
 ] as const;
 
 const device = (r: { browser: string | null; os: string | null; device: string | null }) =>
@@ -45,7 +44,7 @@ const COOKIES = [
 export default async function Logins({ searchParams }: PageProps<"/admin/logins">) {
   const admin = await requireAdmin();
   const sp = (await searchParams) as { view?: string; q?: string; page?: string; state?: string; user?: string };
-  const view = sp.view === "log" || sp.view === "charts" ? sp.view : "people";
+  const view = sp.view === "log" ? "log" : "people";
   const page = Number(sp.page) || 1;
   const [o, perDay] = await Promise.all([
     loginOverview(),
@@ -58,7 +57,7 @@ export default async function Logins({ searchParams }: PageProps<"/admin/logins"
   return (
     <>
       <SeenNow seenKey="admin-logins" />
-      <PageTitle title="Website logins" sub="Who has signed in to the site, when and from what." />
+      <PageTitle title="Website logins" sub="Everyone who has signed in to the site with Discord or Google, when and from what, and whether their sign-in cookie still works." />
 
       {!o || !perDay ? (
         <Panel title="Login history isn't switched on yet">
@@ -73,58 +72,49 @@ export default async function Logins({ searchParams }: PageProps<"/admin/logins"
             <Stat label="Signed in, 24 hours" value={whole(o.day)} hint={plural(o.day, "person", "people")} />
             <Stat label="Signed in, 7 days" value={whole(o.week)} hint={plural(o.week, "person", "people")} />
             <Stat label="Signed in, 30 days" value={whole(o.month)} hint={count(o.signIns, "sign-in", "sign-ins")} />
-            <Stat label="Signed in now" value={whole(o.activePeople)} hint={`on ${count(o.active, "browser", "browsers")}`} />
+            <Stat label="Active cookies" value={whole(o.active)} hint={`${count(o.activePeople, "person", "people")} signed in now`} />
             <Stat label="Signed out, 30 days" value={whole(o.signOuts)} hint="used Sign out" />
             <Stat label="Ever signed in" value={whole(o.ever)} hint={plural(o.ever, "person", "people")} />
           </Stats>
 
-          <div className="mt-14">
+          <Panel title="Sign-ins per day" className="mt-14">
+            <DailyColumns data={perDay} unit={["sign-in", "sign-ins"]} />
+          </Panel>
+
+          <div className="mt-14 grid grid-cols-1 gap-x-14 gap-y-14 lg:grid-cols-3">
+            <Panel title="Devices, 30 days">
+              <Bars rows={o.devices.map((r) => ({ key: r.label, label: r.label, value: r.n }))} format={whole} empty="No sign-ins yet." />
+            </Panel>
+            <Panel title="Browsers, 30 days">
+              <Bars rows={o.browsers.slice(0, 6).map((r) => ({ key: r.label, label: r.label, value: r.n }))} format={whole} empty="No sign-ins yet." />
+            </Panel>
+            <Panel title="Countries, 30 days">
+              <Bars rows={o.countries.slice(0, 6).map((r) => ({ key: r.label, label: countryName(r.label), value: r.n }))} format={whole} empty="No sign-ins yet." />
+            </Panel>
+          </div>
+
+          <div className="mt-16">
             <FilterRow>
               <Tabs base="/admin/logins" param="view" value={view === "people" ? "ALL" : view} options={VIEWS} query={{ q: sp.q }} label="What to show" />
-              {view !== "charts" && (
-                <form className={searchForm} action="/admin/logins">
-                  {view === "log" && <input type="hidden" name="view" value="log" />}
-                  {view === "log" && sp.user && <input type="hidden" name="user" value={sp.user} />}
-                  {view === "log" && (
-                    <select name="state" defaultValue={sp.state ?? "all"} className="field !w-auto" aria-label="Which sign-ins">
-                      {Object.entries(COOKIE_FILTERS).map(([k, v]) => (
-                        <option key={k} value={k}>
-                          {v}
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                  <input name="q" defaultValue={sp.q} placeholder="Name or Discord id" aria-label="Name or Discord id" className="field" />
-                  <button className={searchButton}>Search</button>
-                </form>
-              )}
+              <form className={searchForm} action="/admin/logins">
+                {view === "log" && <input type="hidden" name="view" value="log" />}
+                {view === "log" && sp.user && <input type="hidden" name="user" value={sp.user} />}
+                {view === "log" && sp.state && <input type="hidden" name="state" value={sp.state} />}
+                <input name="q" defaultValue={sp.q} placeholder="Name or Discord id" aria-label="Name or Discord id" className="field" />
+                <button className={searchButton}>Search</button>
+              </form>
             </FilterRow>
           </div>
 
           {view === "people" ? (
             <People q={sp.q} page={page} me={admin.id} />
-          ) : view === "log" ? (
-            <Log q={sp.q} page={page} state={sp.state} user={sp.user} me={admin.id} />
           ) : (
-            <div className="mt-10 grid grid-cols-1 gap-x-14 gap-y-14 lg:grid-cols-3">
-              <Panel title="Sign-ins a day" className="lg:col-span-3">
-                <DailyColumns data={perDay} unit={["sign-in", "sign-ins"]} />
-              </Panel>
-              <Panel title="Devices, 30 days">
-                <Bars rows={o.devices.map((r) => ({ key: r.label, label: r.label, value: r.n }))} format={whole} empty="No sign-ins yet." />
-              </Panel>
-              <Panel title="Browsers, 30 days">
-                <Bars rows={o.browsers.slice(0, 6).map((r) => ({ key: r.label, label: r.label, value: r.n }))} format={whole} empty="No sign-ins yet." />
-              </Panel>
-              <Panel title="Countries, 30 days">
-                <Bars rows={o.countries.slice(0, 6).map((r) => ({ key: r.label, label: countryName(r.label), value: r.n }))} format={whole} empty="No sign-ins yet." />
-              </Panel>
-            </div>
+            <Log q={sp.q} page={page} state={sp.state} user={sp.user} me={admin.id} />
           )}
         </>
       )}
 
-      <Fold title="Cookies the site sets" hint="What each one is for and how long it lasts." className="mt-16">
+      <Panel title="Cookies the site sets" className="mt-20">
         <Table head={["Cookie", "What it does", "Lasts", "Sent to"]}>
           {COOKIES.map((c) => (
             <tr key={c.name}>
@@ -140,10 +130,11 @@ export default async function Logins({ searchParams }: PageProps<"/admin/logins"
           ))}
         </Table>
         <p className="mt-5 max-w-[75ch] text-[0.9375rem] leading-relaxed text-mute">
-          Page scripts can&apos;t read either cookie, and the site sets no analytics or advertising cookies. Signing a device out here stops its cookie working at
+          Page scripts can&apos;t read either cookie, and the site sets no analytics or advertising cookies. An active cookie means it hasn&apos;t expired, been signed out or been replaced by a new sign-in in
+          that browser. Signing a device out here stops its cookie working at
           once. The site can&apos;t see someone clearing cookies in their own browser.
         </p>
-      </Fold>
+      </Panel>
     </>
   );
 }
@@ -152,10 +143,10 @@ export default async function Logins({ searchParams }: PageProps<"/admin/logins"
 async function People({ q, page, me }: { q?: string; page: number; me: string }) {
   const data = await loginPeople({ q, page });
   const active = await lastActive(data.rows.map((r) => r.id));
-  if (!data.rows.length) return <Empty title={q ? "No one matches" : "No one has signed in yet"} />;
+  if (!data.rows.length) return <Empty title={q ? "No one who has signed in matches" : "No one has signed in since login history started"} />;
   return (
     <>
-      <Table head={["Person", "Last sign-in", "Last active", "Latest browser", ">Sign-ins", "Now", "First sign-in"]} wide>
+      <Table head={["Person", "Last sign-in", "Last active", "Latest browser", ">Sign-ins", "Cookies", "First sign-in"]} wide>
         {data.rows.map((r) => (
           <tr key={r.id}>
             <td>
@@ -179,8 +170,14 @@ async function People({ q, page, me }: { q?: string; page: number; me: string })
                 {whole(r.logins)}
               </Link>
             </td>
-            <td data-l="Now" className="whitespace-nowrap">
-              {r.active ? <span className="text-go">Signed in{r.active > 1 ? ` on ${whole(r.active)}` : ""}</span> : <span className="text-dim">Signed out</span>}
+            <td data-l="Cookies" className="whitespace-nowrap">
+              {r.active ? (
+                <Pill tone="live" dot>
+                  {whole(r.active)} active
+                </Pill>
+              ) : (
+                <Pill>None active</Pill>
+              )}
             </td>
             <td data-l="First sign-in" className="whitespace-nowrap text-mute">
               {shortDate(r.first)}
@@ -188,6 +185,7 @@ async function People({ q, page, me }: { q?: string; page: number; me: string })
           </tr>
         ))}
       </Table>
+      <Note>{count(data.total, "person", "people")}. Several active cookies means they&apos;re signed in on more than one browser or device.</Note>
       <Pager page={data.page} pages={data.pages} href={(p) => qs("/admin/logins", { q, page: p })} />
     </>
   );
@@ -199,6 +197,16 @@ async function Log({ q, page, state, user, me }: { q?: string; page: number; sta
   const query = { view: "log", q, user, state: data.state === "all" ? undefined : data.state };
   return (
     <>
+      <div className="mt-5">
+        <Tabs
+          base="/admin/logins"
+          param="state"
+          value={data.state === "all" ? "ALL" : data.state}
+          options={Object.entries(COOKIE_FILTERS).map(([k, v]) => [k === "all" ? "ALL" : k, v] as const)}
+          query={query}
+          label="Which cookies"
+        />
+      </div>
       <p className="mt-4 text-[0.9375rem] text-mute">
         {count(data.total, "sign-in", "sign-ins")}
         {user && (
@@ -212,7 +220,7 @@ async function Log({ q, page, state, user, me }: { q?: string; page: number; sta
         )}
       </p>
       {data.rows.length ? (
-        <Table head={["Person", "Signed in", "Browser", "Address", "Now", ">Change"]}>
+        <Table head={["Person", "Signed in", "Browser", "Address", "Cookie", ">Change"]}>
           {data.rows.map((r) => {
             const s = cookieState(r, now);
             return (
@@ -234,7 +242,7 @@ async function Log({ q, page, state, user, me }: { q?: string; page: number; sta
                 <td data-l="Address" className="text-mute">
                   {r.host}
                 </td>
-                <td data-l="Now">
+                <td data-l="Cookie">
                   <Pill tone={STATE[s].tone} dot={s === "active"}>
                     {STATE[s].label}
                   </Pill>
@@ -245,7 +253,7 @@ async function Log({ q, page, state, user, me }: { q?: string; page: number; sta
                 <td className="text-right">
                   {s === "active" && (
                     <ActionButton action={revokeLoginAction} fields={{ id: r.id }} confirm="Sign this browser out? They'll need to sign in again there.">
-                      Sign it out
+                      Sign out this device
                     </ActionButton>
                   )}
                 </td>

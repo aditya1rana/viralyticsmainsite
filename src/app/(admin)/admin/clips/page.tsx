@@ -5,6 +5,7 @@ import { requireAdmin } from "@/lib/server/auth";
 import { adminCampaign, adminCampaigns, adminSubmissions, campaignClipCounts, campaignClippers } from "@/lib/server/admin";
 import { db } from "@/lib/server/db";
 import { PageTitle, Pager, Empty } from "@/components/app/Shell";
+import { CampaignArt } from "@/components/campaign/Art";
 import { ClipGrid } from "@/components/admin/ClipGrid";
 import { toClipRows } from "@/components/admin/clipRows";
 import { AdminCampaignCard } from "@/components/admin/AdminCampaignCard";
@@ -14,7 +15,7 @@ import { ghostButton } from "@/components/app/Cards";
 import { Fold } from "@/components/app/Rows";
 import { StatusPill } from "@/components/earn/bits";
 import { PLATFORMS, platformInfo } from "@/lib/platforms";
-import { compact, count, plural, whole } from "@/lib/format";
+import { compact, count, plural, shortDate, whole } from "@/lib/format";
 import { SyncViewsButtons } from "@/components/admin/ViewSync";
 import { AddClipsForm } from "@/components/admin/AddClipsForm";
 
@@ -74,7 +75,7 @@ async function CampaignPicker({ sp }: { sp: Query }) {
     <>
       <PageTitle
         title="Clips"
-        sub={waiting ? `${count(waiting, "clip is", "clips are")} waiting. Open a campaign to review its clips.` : "Nothing is waiting for review."}
+        sub={waiting ? `${count(waiting, "clip is", "clips are")} waiting for review. Open a campaign to see its clips and review them there.` : "Nothing is waiting for review. Open a campaign to see its clips."}
       />
       <div className="mb-10">
         <SearchBox sp={sp} placeholder="Find a clip by id, link, handle or clipper" />
@@ -118,35 +119,56 @@ async function CampaignClips({ id, sp }: { id: string; sp: Query }) {
         title={c.name}
         back={{ href: "/admin/clips", label: "All campaigns" }}
         sub={
-          <span className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <StatusPill status={c.status} />
-            {counts.PENDING ? `${count(counts.PENDING, "clip", "clips")} to review` : "Nothing to review"}
+          <span className="flex items-center gap-4">
+            <span className="relative h-14 w-14 shrink-0 overflow-hidden rounded-[12px]">
+              <CampaignArt name={c.brandName || c.name} imageUrl={c.imageUrl} sizes="56px" />
+            </span>
+            <span className="min-w-0">
+              <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                <StatusPill status={c.status} />
+                {counts.PENDING ? `${count(counts.PENDING, "clip", "clips")} to review` : "Nothing to review"}
+              </span>
+              <span className="mt-1 block text-[0.9375rem] text-dim">
+                {c.brandName || "No brand"}, updated {shortDate(c.updatedAt)}
+              </span>
+            </span>
           </span>
         }
         action={
           <>
             <Link href={`/admin/campaigns/${c.id}`} className={`${ghostButton} !h-11 !px-5`}>
-              Campaign
+              Campaign overview
             </Link>
             <SyncViewsButtons campaignId={c.id} />
           </>
         }
       />
 
+      <Fold title="Add clips for a clipper" hint="Submit on someone's behalf. Clipper limits and the account check don't apply, but the same video can't be added twice." className="mb-8">
+        <AddClipsForm campaignId={c.id} clippers={clippers} />
+      </Fold>
+
+      <div className="mb-3">
+        <TabStrip
+          label="Which videos"
+          value={status === "ELIGIBLE" ? "ELIGIBLE" : "ALL"}
+          items={[
+            { key: "ALL", label: "All videos", href: link("ALL"), count: whole(counts.ALL) },
+            // Without a minimum every clip can be paid, so there's nothing to tell apart.
+            ...(minViews > 0 ? [{ key: "ELIGIBLE", label: "Eligible videos", href: link("ELIGIBLE"), count: whole(counts.ELIGIBLE) }] : []),
+          ]}
+        />
+      </div>
       <FilterRow>
         <TabStrip label="Filter clips" value={status} items={chips.map(([k, label]) => ({ key: k, label, href: link(k), count: whole(counts[k]) }))} />
-        <SearchBox sp={sp} placeholder="Id, link, handle or clipper" />
+        <SearchBox sp={sp} placeholder="Search id, link, handle or clipper" />
       </FilterRow>
-      {status === "ELIGIBLE" && <p className="mt-4 text-[0.9375rem] text-mute">Approved and pending clips with at least {whole(minViews)} views, this campaign&apos;s minimum.</p>}
+      {status === "ELIGIBLE" && <p className="mt-4 text-[0.9375rem] text-mute">Approved and pending clips with at least {whole(minViews)} views, the campaign&apos;s minimum per video.</p>}
 
       <div className="mt-3">
         <ClipGrid key={`${status}-${sp.q ?? ""}-${sp.platform ?? ""}-${data.page}`} rows={toClipRows(data.rows)} showCampaign={false} />
       </div>
       <Pager page={data.page} pages={data.pages} href={(p) => qs("/admin/clips", { ...sp, page: p })} />
-
-      <Fold title="Add clips for a clipper" hint="Submit on someone's behalf. Limits and the account check don't apply." className="mt-16">
-        <AddClipsForm campaignId={c.id} clippers={clippers} />
-      </Fold>
     </>
   );
 }
@@ -167,7 +189,7 @@ async function ClipSearch({ sp }: { sp: Query }) {
       />
       <FilterRow>
         <Tabs base="/admin/clips" param="status" value={status} options={STATUSES} query={sp} />
-        <SearchBox sp={sp} placeholder="Id, link, handle or clipper" />
+        <SearchBox sp={sp} placeholder="Search id, link, handle or clipper" />
       </FilterRow>
       <div className="mt-3">
         <ClipGrid key={`${status}-${sp.q ?? ""}-${sp.platform ?? ""}-${data.page}`} rows={toClipRows(data.rows)} />

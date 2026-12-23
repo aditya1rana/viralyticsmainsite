@@ -121,7 +121,7 @@ export function DailyColumns({ data, unit: [one, many], height = 190 }: { data: 
         live={Boolean(at)}
         value={at ? whole(at.n) : whole(total)}
         unit={at ? plural(at.n, one, many) : plural(total, one, many)}
-        note={at ? at.label : total ? `in ${data.length} days, most on ${peak.label} (${whole(peak.n)})` : `in the last ${data.length} days`}
+        note={at ? at.label : total ? `in ${data.length} days. Busiest day was ${peak.label} with ${whole(peak.n)}.` : `in the last ${data.length} days`}
       />
       <div className="flex gap-3">
         <Axis ticks={[top, top / 2, 0]} height={height} />

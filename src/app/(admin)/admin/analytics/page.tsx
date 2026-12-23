@@ -35,10 +35,18 @@ export default async function AnalyticsReview({ searchParams }: PageProps<"/admi
 
   return (
     <>
-      <PageTitle title="Clip analytics" sub="Screenshots and recordings from clippers. Earnings in a campaign are paid once all of a clipper's analytics are approved." />
+      <PageTitle title="Clip analytics" sub="Screenshots and screen recordings clippers uploaded for their approved clips. A clipper's earnings in a campaign are paid once all their clips' analytics are approved." />
 
       {campaigns.length > 0 && (
         <ul data-dm className="dm-list mb-12 grid gap-x-10 sm:grid-cols-2 xl:grid-cols-3" aria-label="Campaigns collecting analytics">
+          <li className="border-t border-line">
+            <Link href={qs("/admin/analytics", { status: sp.status })} aria-current={sp.campaign ? undefined : "true"} className="group block py-4">
+              <span className={`block transition-colors group-hover:text-signal ${sp.campaign ? "text-bone" : "text-signal"}`}>All campaigns</span>
+              <span className="mt-2 block text-[0.9rem] text-mute">
+                {whole(campaigns.reduce((n, c) => n + c.approved, 0))} of {whole(campaigns.reduce((n, c) => n + c.approvedClips, 0))} clips done, {whole(campaigns.reduce((n, c) => n + c.pending, 0))} to review
+              </span>
+            </Link>
+          </li>
           {campaigns.map((c, i) => {
             const on = sp.campaign === c.id;
             return (
@@ -93,7 +101,10 @@ export default async function AnalyticsReview({ searchParams }: PageProps<"/admi
                     </p>
                     <a href={s.originalUrl} target="_blank" rel="noopener noreferrer" className="mt-2 flex min-h-9 min-w-0 items-center gap-2 text-[0.9375rem] text-bone transition-colors hover:text-signal">
                       <PlatformGlyph platform={s.platform as PlatformKey} className="h-4 w-4 shrink-0" />
-                      Watch the clip{s.creatorHandle ? ` by @${s.creatorHandle}` : ""}
+                      <span className="min-w-0 break-all">
+                        {s.creatorHandle ? `@${s.creatorHandle}, ` : ""}
+                        {s.originalUrl.replace(/^https?:\/\/(www\.)?/, "").split("?")[0]}
+                      </span>
                       <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden />
                     </a>
                   </div>

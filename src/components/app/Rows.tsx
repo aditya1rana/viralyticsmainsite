@@ -111,7 +111,7 @@ export function CaseRow({ n, action, target, reason, by, when, active }: { n: nu
               </Link>
             </>
           )}
-          {active && <span className="ml-2.5 text-[0.9rem] text-go">In force</span>}
+          {active != null && <span className={`ml-2.5 text-[0.9rem] ${active ? "text-go" : "text-dim"}`}>{active ? "Live" : "Ended"}</span>}
         </p>
         <p className="mt-0.5 break-words text-[0.9375rem] text-mute">{reason ?? "No reason given"}</p>
       </div>

@@ -53,7 +53,7 @@ async function AnalyticsToDo({ clips }: { clips: AskedClip[] }) {
         {toUpload ? `Upload analytics for ${toUpload} clip${toUpload === 1 ? "" : "s"}` : "Your analytics are with the team"}
       </h2>
       <p className="mt-1 max-w-[70ch] text-[0.9375rem] text-mute">
-        Screenshots or a screen recording of each approved clip&apos;s analytics. You&apos;re paid for these once the team approves them.
+        These campaigns ask for each approved clip&apos;s analytics: screenshots of its analytics and audience demographics, or a screen recording. Your earnings there are paid once the team approves them.
         {done ? ` ${done} of ${clips.length} approved so far.` : ""}
       </p>
       <ul className="mt-5 divide-y divide-line [&>li]:py-4">
@@ -90,7 +90,7 @@ export default async function ClipsPage({ searchParams }: PageProps<"/app/clips"
   return (
     <>
       {!viewer.canClip && <MemberNotice next="/app/clips" />}
-      <PageTitle title="My clips" sub="Every clip you've sent, with its views and what it's earned." />
+      <PageTitle title="My clips" sub="Every clip you've sent, with its views, review status and what it's earned." />
       <div className="grid grid-cols-1 gap-x-14 gap-y-10 xl:grid-cols-12">
         <aside className="xl:order-2 xl:col-span-4">
           <div className="xl:sticky xl:top-[92px]">
@@ -149,15 +149,18 @@ export default async function ClipsPage({ searchParams }: PageProps<"/app/clips"
                         <PlatformGlyph platform={s.platform} className="h-3.5 w-3.5 shrink-0" />
                         <span className="truncate">
                           {s.creatorHandle ? `@${s.creatorHandle}, ` : ""}
-                          {shortDate(s.createdAt)}
+                          Sent {shortDate(s.createdAt)}
                         </span>
                       </p>
+                      <a href={s.originalUrl} target="_blank" rel="noopener noreferrer" className="hit mt-1 block truncate text-[0.9rem] text-mute underline decoration-line-2 underline-offset-4 transition-colors hover:text-bone">
+                        {host(s.originalUrl)}
+                      </a>
                       <p className="mt-2.5 flex flex-wrap items-center gap-2 sm:hidden">
                         <StatusPill status={s.status === "FLAGGED" ? "PENDING" : s.status} />
                         <NewSince seenKey="clips" at={s.reviewedAt} label="Updated" />
                       </p>
                       {short && <p className="mt-2 text-[0.9rem] text-mute">{compact(min - s.viewsCount)} more views until it pays</p>}
-                      {s.uncountedViews > 0 && <p className="mt-2 text-[0.9rem] text-dim">{compact(s.uncountedViews)} more after the campaign stopped, not paid</p>}
+                      {s.uncountedViews > 0 && <p className="mt-2 text-[0.9rem] text-dim">{compact(s.uncountedViews)} more views after the campaign stopped, not paid</p>}
                       {s.status === "REJECTED" && s.reviewNote && <p className="mt-2 border-l-2 border-[#ff7a5c] pl-3 text-[0.9375rem] leading-snug text-bone/85">{s.reviewNote}</p>}
                       {need && (
                         <Link href={href(1, "APPROVED") + "#analytics"} className={`hit mt-2 inline-block text-[0.9375rem] hover:underline ${need.tone}`}>
@@ -178,7 +181,7 @@ export default async function ClipsPage({ searchParams }: PageProps<"/app/clips"
             </ul>
           ) : (
             <div className="pt-6">
-              <Empty title={status === "ALL" ? "No clips yet" : "No clips with this status"}>{status === "ALL" ? "Post a clip on one of your accounts, then paste its link here." : null}</Empty>
+              <Empty title={status === "ALL" ? "No clips yet" : "No clips with this status"}>{status === "ALL" ? "Post a clip on one of your accounts, then paste the link in the form." : "Try another filter."}</Empty>
             </div>
           )}
           <Pager page={data.page} pages={data.pages} href={(p) => href(p)} />

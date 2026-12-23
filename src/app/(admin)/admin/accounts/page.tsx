@@ -27,12 +27,12 @@ export default async function Accounts({ searchParams }: PageProps<"/admin/accou
   return (
     <>
       <SeenNow seenKey="admin-accounts" />
-      <PageTitle title="Connected accounts" sub="Social accounts clippers proved are theirs with a bio code, here or in Discord." />
+      <PageTitle title="Connected accounts" sub={`Social accounts clippers connected with a bio code, here or in Discord. ${whole(data.total)} shown.`} />
       <Stats className="grid-cols-2 lg:grid-cols-4">
         <Stat label="Pages connected" value={whole(t.pages)} hint="Verified with a bio code" />
         <Stat label="Clippers with pages" value={whole(t.clippers)} hint={t.clippers ? `${(t.pages / t.clippers).toFixed(1)} pages each on average` : undefined} />
-        <Stat label="Total followers" value={compact(t.followers)} hint={`${whole(t.followers)} across verified pages`} />
-        <Stat label="Waiting for code" value={whole(t.waiting)} hint="Started, not verified yet" />
+        <Stat label="Total followers" value={compact(t.followers)} hint={`${whole(t.followers)} across every verified page`} />
+        <Stat label="Waiting for code" value={whole(t.waiting)} hint="Started connecting, not verified yet" />
       </Stats>
       {t.platforms.length > 0 && (
         <Panel title="Followers by platform" className="mt-14">
@@ -60,7 +60,7 @@ export default async function Accounts({ searchParams }: PageProps<"/admin/accou
                 </option>
               ))}
             </select>
-            <input name="q" defaultValue={sp.q ?? ""} placeholder="Handle or clipper" aria-label="Handle or clipper" className="field" />
+            <input name="q" defaultValue={sp.q ?? ""} placeholder="Search handle or clipper" aria-label="Handle or clipper" className="field" />
             <button type="submit" className={searchButton}>
               Search
             </button>

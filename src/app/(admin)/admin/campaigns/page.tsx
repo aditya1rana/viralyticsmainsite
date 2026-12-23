@@ -23,7 +23,7 @@ export default async function AdminCampaigns() {
     <>
       <PageTitle
         title="Campaigns"
-        sub={list.length ? `${count(list.length, "campaign", "campaigns")}, ${live} live on the clipper board now.` : undefined}
+        sub={`Create and run campaigns. Live campaigns appear on the clipper board straight away. Open a campaign or press Edit to change its rate, view rules, limits and clips.${list.length ? ` ${count(list.length, "campaign", "campaigns")}, ${live} live on the board now.` : ""}`}
         action={
           <Link href="/admin/campaigns/new" className={primaryButton}>
             New campaign

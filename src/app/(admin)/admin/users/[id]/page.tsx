@@ -59,12 +59,12 @@ export default async function UserPage({ params }: PageProps<"/admin/users/[id]"
         <Stat label="Paid out" value={money(paid)} hint={owed ? `${money(owed)} pending` : "Nothing pending"} />
         <Stat label="Clips" value={whole(sum((c) => c.clips))} hint={`${approved} approved, ${sum((c) => c.pending)} in review`} />
         <Stat label="Approval rate" value={approved + rejected ? `${Math.round((approved / (approved + rejected)) * 100)}%` : "None yet"} hint={`${rejected} rejected`} />
-        <Stat label="Approved views" value={compact(sum((c) => c.approvedViews))} hint={`${compact(sum((c) => c.views))} on all clips`} />
-        <Stat label="Followers" value={compact(verified.reduce((n, a) => n + (a.followers ?? 0), 0))} hint={`on ${count(verified.length, "verified account", "verified accounts")}`} />
+        <Stat label="Approved views" value={compact(sum((c) => c.approvedViews))} hint={`${compact(sum((c) => c.views))} total`} />
+        <Stat label="Followers" value={compact(verified.reduce((n, a) => n + (a.followers ?? 0), 0))} hint={count(verified.length, "verified account", "verified accounts")} />
       </Stats>
 
       <div className="mt-14 grid grid-cols-1 gap-x-14 gap-y-14 xl:grid-cols-12">
-        <Panel title="Clips a day" className="xl:col-span-8">
+        <Panel title="Clips submitted, last 30 days" className="xl:col-span-8">
           <DailyColumns data={perDay} unit={["clip", "clips"]} />
         </Panel>
         <Panel title="Activity" className="xl:col-span-4">
@@ -188,7 +188,7 @@ export default async function UserPage({ params }: PageProps<"/admin/users/[id]"
                       {app.campaign.name}
                     </Link>
                     <span className="flex items-center gap-2.5 text-[0.9rem] text-dim">
-                      {shortDate(app.createdAt)} <StatusPill status={app.status} />
+                      Applied {shortDate(app.createdAt)} <StatusPill status={app.status} />
                     </span>
                   </div>
                   {app.accounts.length > 0 ? (
@@ -225,7 +225,7 @@ export default async function UserPage({ params }: PageProps<"/admin/users/[id]"
 
         <Panel title="Payouts" className="xl:col-span-6">
           {payouts.length ? (
-            <LongTable head={["Date", "Campaign", "Method", "Status", ">Amount"]} first={10} more={`Show all ${whole(payouts.length)} payouts`}>
+            <LongTable head={["Date", "Campaign", "Method", "Status", ">Amount"]} first={50} more={`Show all ${whole(payouts.length)} payouts`}>
               {payouts.map((p) => (
                 <tr key={p.id}>
                   <td className="whitespace-nowrap text-bone">{shortDate(p.createdAt)}</td>

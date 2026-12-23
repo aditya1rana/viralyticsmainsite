@@ -32,7 +32,7 @@ export default async function Payouts({ searchParams }: PageProps<"/admin/payout
     <>
       <PageTitle
         title="Payouts"
-        sub="Clippers see each payout and its status, and get a Discord DM when it's marked paid. The money itself is sent outside this site."
+        sub="Record what you've paid clippers. They see each payout and its status in their dashboard, and get a Discord DM when it's sent. Money itself is sent outside this site. Payout requests from clippers show up here as pending."
         action={
           <>
             <a href="/admin/payouts/export" className={ghostButton}>
@@ -47,7 +47,7 @@ export default async function Payouts({ searchParams }: PageProps<"/admin/payout
           <Tabs base="/admin/payouts" param="status" value={status} options={STATUSES} query={sp} label="Filter payouts" />
           <div className="mt-2">
             {rows.length ? (
-              <LongTable head={["Clipper", "Campaign", "Status", ">Amount", ">Change"]} first={25} more={`Show all ${whole(rows.length)} payouts`}>
+              <LongTable head={["Clipper", "Campaign", "Status", ">Amount", ">Change"]} first={100} more={`Show all ${whole(rows.length)} payouts`}>
                 {rows.map((p) => (
                   <tr key={p.id}>
                     <td>
@@ -88,7 +88,7 @@ export default async function Payouts({ searchParams }: PageProps<"/admin/payout
                 ))}
               </LongTable>
             ) : (
-              <Empty title="No payouts here">{status === "ALL" ? "Requests from clippers show up here as pending." : undefined}</Empty>
+              <Empty title="No payouts here">{status === "ALL" ? "Payout requests from clippers show up here as pending." : undefined}</Empty>
             )}
           </div>
       <Panel id="add" title="Add a payout" hint="For money you've sent or are about to send." className="mt-16 scroll-mt-24">

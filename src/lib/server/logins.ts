@@ -123,7 +123,7 @@ export function cookieState(l: { expiresAt: Date; endedAt: Date | null; endReaso
 // ── Admin views ───────────────────────────────────────────────────────────
 
 const DAY = 86_400_000;
-export const LOGIN_PAGE = 25;
+export const LOGIN_PAGE = 50;
 
 /** Search by name, username or exact Discord id; null matches everyone. */
 const matchUser = (q: string | null) =>

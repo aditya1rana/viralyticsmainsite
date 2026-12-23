@@ -53,10 +53,10 @@ export default async function ClientPage({ params }: PageProps<"/admin/clients/[
           </ActionForm>
         </Panel>
         <div className="space-y-14 xl:col-span-4">
-          <Panel title="Password" hint="Never shown again after it's made. If they lost it, make a new one.">
+          <Panel title="Password" hint="Passwords are never shown after they're made. If the client lost theirs, make a new one.">
             <ResetPasswordForm id={c.id} />
           </Panel>
-          <Panel title="Delete this login" hint="Campaigns and clips aren't touched.">
+          <Panel title="Delete this login" hint="Deletes the login. Campaigns and clips aren't touched.">
             <ActionButton action={deleteClientAction} fields={{ id: c.id }} variant="danger" small={false} confirm={`Delete the login for ${c.displayName || c.username}? This can't be undone.`}>
               Delete client
             </ActionButton>

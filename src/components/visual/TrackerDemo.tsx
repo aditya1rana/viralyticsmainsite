@@ -58,10 +58,12 @@ export function TrackerDemo() {
     >
       <div className="flex items-center justify-between border-b border-line py-4">
         <div className="flex items-center gap-3">
-          <span className="rec-dot" aria-hidden />
           <span className="label text-mute">Campaign tracker</span>
+          <span className="label flex items-center gap-1.5 text-go">
+            <span className="rec-dot green !h-1.5 !w-1.5" aria-hidden /> Live
+          </span>
         </div>
-        <span className="label text-mute">Example</span>
+        <span className="label text-mute">Illustration</span>
       </div>
 
       {/* Summary counters, driven by the rows below */}
@@ -146,7 +148,7 @@ export function TrackerDemo() {
           })}
         </ul>
       </div>
-      <p className="border-t border-line py-4 text-sm text-mute">An example board. Rates, budgets and rules are set for each campaign.</p>
+      <p className="border-t border-line py-4 text-sm text-mute">Illustrative interface. Budgets, CPM rates, minimum views, payout caps and eligibility rules are set per campaign.</p>
     </div>
   );
 }

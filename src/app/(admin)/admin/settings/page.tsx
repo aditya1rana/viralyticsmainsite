@@ -17,7 +17,7 @@ export default async function Settings() {
   const value = (k: string) => (config?.[k] == null ? "" : String(config[k]));
   return (
     <>
-      <PageTitle title="Bot settings" sub="The same settings as the bot dashboard. A change reaches the bot within 10 minutes. An empty id means not set." />
+      <PageTitle title="Bot settings" sub="The same settings as the bot dashboard. The bot keeps its settings in memory for up to 10 minutes, so a change reaches it within that time. Empty id boxes mean not set." />
       <ActionForm action={saveBotConfigAction}>
         {CONFIG_GROUPS.map((g) => (
           <fieldset key={g.title} data-dm className="drule grid gap-x-14 gap-y-6 pb-12 pt-6 lg:grid-cols-12">

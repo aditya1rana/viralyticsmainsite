@@ -34,7 +34,7 @@ export default async function Inquiries({ searchParams }: PageProps<"/admin/inqu
     <>
       <PageTitle
         title="Inquiries"
-        sub={data ? `${count(data.open, "message", "messages")} waiting. Also emailed to the team.` : "Messages from the contact and support forms."}
+        sub={data ? `${count(data.open, "message", "messages")} waiting. Everything sent through the contact and support forms, also emailed to the team.` : "Messages sent through the contact and support forms."}
       />
       {!data ? (
         <Panel title="Saved inquiries aren't switched on yet">

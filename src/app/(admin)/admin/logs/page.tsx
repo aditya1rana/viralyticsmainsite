@@ -33,7 +33,7 @@ export default async function Logs({ searchParams }: PageProps<"/admin/logs">) {
   const action = sp.action && data.actions.some((a) => a.action === sp.action) ? sp.action : "ALL";
   return (
     <>
-      <PageTitle title="Activity log" sub={`${count(data.total, "entry", "entries")}. Everything the bot records: verifications, moderation, clips, campaigns and payouts.`} />
+      <PageTitle title="Activity log" sub={`${count(data.total, "entry", "entries")}. Everything the bot records: verifications, moderation, clips, campaigns, payouts and settings changes.`} />
       <form className={`${searchForm} mb-3`} action="/admin/logs">
         <select name="action" defaultValue={action} className="field !w-auto max-w-full flex-1 sm:flex-none" aria-label="Show">
           <option value="ALL">Everything</option>
@@ -46,12 +46,14 @@ export default async function Logs({ searchParams }: PageProps<"/admin/logs">) {
         <button className={searchButton}>Show</button>
       </form>
       {data.rows.length ? (
-        <Table head={["What", "By", "Target", "Details"]}>
+        <Table head={["When", "What", "By", "Target", "Details"]}>
           {data.rows.map((r) => (
             <tr key={r.id}>
-              <td className="text-bone" title={r.createdAt.toISOString()}>
+              <td className="whitespace-nowrap text-mute" title={r.createdAt.toISOString()}>
+                {ago(r.createdAt)}
+              </td>
+              <td data-l="What" className="text-bone">
                 {words(r.action)}
-                <span className="block text-[0.875rem] text-dim">{ago(r.createdAt)}</span>
               </td>
               <td data-l="By">
                 {r.actor ? (

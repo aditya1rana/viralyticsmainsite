@@ -27,8 +27,9 @@ export default async function Moderation({ searchParams }: PageProps<"/admin/mod
   const query = { status: status === "ALL" ? undefined : status };
   return (
     <>
-      <PageTitle title="Tickets and moderation" sub="Support tickets opened in Discord, and every warning, mute, kick and ban the bot recorded." />
+      <PageTitle title="Tickets and moderation" sub="Support tickets people opened in Discord, and every warning, mute, kick and ban the bot recorded." />
       <Tabs base="/admin/moderation" param="status" value={status} options={STATUSES} query={query} label="Filter tickets" />
+      <p className="mt-4 text-[0.9375rem] text-mute">{count(tickets.total, "ticket", "tickets")}</p>
       <div className="mt-2">
         {tickets.rows.length ? (
           <Table head={["Ticket", "Opened by", "Type", "Status", "Handled by", ">Messages", "Opened"]} wide>
@@ -69,7 +70,7 @@ export default async function Moderation({ searchParams }: PageProps<"/admin/mod
       </div>
       <Pager page={tickets.page} pages={tickets.pages} href={(p) => qs("/admin/moderation", { ...query, page: p })} />
 
-      <Panel title="Moderation cases" hint={cases.total ? `${count(cases.total, "case", "cases")} on record.` : undefined} className="mt-16">
+      <Panel title={`Moderation cases (${whole(cases.total)})`} className="mt-16">
         {cases.rows.length ? (
           <ul data-dm className="dm-list">
             {cases.rows.map((c) => (

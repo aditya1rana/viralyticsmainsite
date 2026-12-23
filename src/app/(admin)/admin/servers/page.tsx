@@ -14,7 +14,7 @@ export default async function Servers() {
   const servers = await botServers();
   return (
     <>
-      <PageTitle title="Servers" sub="Every Discord server the bot has joined. Turn subscriptions on or off in the bot dashboard, which also installs the bot's commands there." />
+      <PageTitle title="Servers" sub="Every Discord server the bot has joined and whether its subscription is on. Turn subscriptions on or off in the bot dashboard: switching one on also installs the bot's commands in that server, which only the bot can do." />
       {servers.length ? (
         <Table head={["Server", "Subscription", "Plan", "Expires", ">Members", "Bot joined"]}>
           {servers.map((g) => (

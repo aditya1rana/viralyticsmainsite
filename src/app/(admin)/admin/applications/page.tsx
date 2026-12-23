@@ -24,7 +24,7 @@ export default async function Applications({ searchParams }: PageProps<"/admin/a
   const rows = await adminApplications(status);
   return (
     <>
-      <PageTitle title="Applications" sub="Accounts clippers want to use in campaigns that need your approval." />
+      <PageTitle title="Applications" sub="Accounts clippers want to use in campaigns that need staff approval." />
       <Tabs base="/admin/applications" param="status" value={status} options={STATUSES} query={{}} label="Filter applications" />
       <div className="mt-2">
         {rows.length ? (

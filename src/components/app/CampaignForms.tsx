@@ -215,7 +215,7 @@ export function SubmitClipForm({ targets, fixed = false }: { targets: SubmitTarg
         <Submit pendingText={ready > 1 ? `Checking ${ready} links` : "Checking the link"} pending={pending} disabled={tooMany || !target || ready === 0} className="!h-12 w-full">
           {ready > 1 ? `Submit ${ready} clips` : "Submit clip"}
         </Submit>
-        <p className="text-[0.875rem] text-dim">We check who posted each video before it goes in.</p>
+        <p className="text-[0.875rem] text-dim">Post the clip first, then paste its link. We check who posted it before it goes in.</p>
       </div>
       <Result state={state} />
     </form>

@@ -21,9 +21,9 @@ export default async function Clients() {
   ]);
   return (
     <>
-      <PageTitle title="Clients" sub="Logins for brands. A client signs in at /client and sees only the campaigns you give them." />
+      <PageTitle title="Clients" sub="Brand logins. A client signs in at /client and sees only the campaigns you give them: views, videos and a CSV export. These are the same logins as the bot's client portal." />
       {clients.length ? (
-        <Table head={["Client", "Username", "Campaigns", "Login", "Last sign-in", "Created"]}>
+        <Table head={["Client", "Username", "Campaigns", "Status", "Last sign-in", "Created"]}>
           {clients.map((c) => (
             <tr key={c.id}>
               <td>
@@ -38,7 +38,7 @@ export default async function Clients() {
               <td data-l="Campaigns" data-wide className="max-w-[320px] text-mute">
                 {c.campaignNames.length ? c.campaignNames.join(", ") : "None"}
               </td>
-              <td data-l="Login">{c.isActive ? <Pill tone="live">On</Pill> : <Pill>Off</Pill>}</td>
+              <td data-l="Status">{c.isActive ? <Pill tone="live">On</Pill> : <Pill>Off</Pill>}</td>
               <td data-l="Last sign-in" className="text-mute">
                 {c.lastLoginAt ? ago(c.lastLoginAt) : "Never"}
               </td>

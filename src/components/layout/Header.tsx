@@ -14,7 +14,7 @@ import { SideSwitch } from "./SideSwitch";
 const EASE = [0.16, 1, 0.3, 1] as const;
 
 const MENU: Record<Side, NavItem[]> = {
-  brands: [...primaryNav, { label: "Docs", href: "/docs" }, { label: "Contact", href: "/contact" }],
+  brands: [...primaryNav, { label: "Clippers", href: SIDES.clippers.href }, { label: "Docs", href: "/docs" }, { label: "Contact", href: "/contact" }],
   clippers: [...clipperNav, { label: "Clipper guide", href: "/docs/for-clippers" }],
 };
 
@@ -28,7 +28,7 @@ function BrandNav() {
         key={item.href}
         href={item.href}
         aria-current={on ? "page" : undefined}
-        className={`relative flex h-11 items-center rounded-full px-3 text-[0.9rem] transition-colors ${on ? "text-bone" : "text-mute hover:text-bone"}`}
+        className={`relative flex h-11 items-center rounded-full px-2 text-[0.9rem] transition-colors 2xl:px-3 ${on ? "text-bone" : "text-mute hover:text-bone"}`}
       >
         {on ? (
           <motion.span
@@ -45,9 +45,9 @@ function BrandNav() {
 
 /**
  * One header for the whole site. The logo and the switch stay exactly where they are on both sides;
- * the rest changes with the side. `viewer` is the clipper side's sign-in slot.
+ * the rest changes with the side. `viewer` is the clipper side's sign-in slot, `discord` the live member count.
  */
-export function Header({ side, viewer }: { side: Side; viewer?: ReactNode }) {
+export function Header({ side, viewer, discord }: { side: Side; viewer?: ReactNode; discord?: ReactNode }) {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const brands = side === "brands";
@@ -93,7 +93,7 @@ export function Header({ side, viewer }: { side: Side; viewer?: ReactNode }) {
           open ? "border-line bg-ink" : scrolled ? "border-line bg-ink/80 backdrop-blur-xl [.lite_&]:bg-ink/95" : "border-transparent"
         }`}
       >
-        <div className="mx-auto flex h-[68px] max-w-[1320px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-10">
+        <div className="mx-auto flex h-[68px] max-w-[1320px] 2xl:max-w-[1490px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-10">
           <div className="flex items-center gap-3 sm:gap-5" onClick={() => setOpen(false)}>
             <Link href={SIDES[side].href} aria-label="Viralytics home" className="group -ml-1 flex h-11 items-center gap-2.5 px-1">
               <LogoMark className="h-[26px] w-auto transition-transform duration-500 ease-[var(--ease-out-expo)] group-hover:-translate-y-0.5" />
@@ -115,9 +115,19 @@ export function Header({ side, viewer }: { side: Side; viewer?: ReactNode }) {
               )}
             </nav>
             {brands ? (
-              <div className="hidden sm:block">
-                <Button href={site.bookingUrl}>Book a call</Button>
-              </div>
+              <>
+                {/* The icon alone where the row is tight, with the word and the live count once there's room. */}
+                <div className="hidden min-[1360px]:block [&_a>span]:!hidden 2xl:[&_a>span]:!inline">{discord}</div>
+                <Link
+                  href="/contact"
+                  className="hidden h-11 items-center whitespace-nowrap rounded-full border border-line-2 px-4 text-[0.9rem] text-bone transition-colors hover:border-bone/40 lg:inline-flex"
+                >
+                  Send an inquiry
+                </Link>
+                <div className="hidden sm:block">
+                  <Button href={site.bookingUrl}>Book a call</Button>
+                </div>
+              </>
             ) : (
               viewer
             )}
@@ -165,6 +175,7 @@ export function Header({ side, viewer }: { side: Side; viewer?: ReactNode }) {
                 >
                   <Link
                     href={item.href}
+                    transitionTypes={brands && item.href === SIDES.clippers.href ? [SIDES.clippers.swipe] : undefined}
                     onClick={() => setOpen(false)}
                     className="display group flex items-center justify-between border-b border-line py-4 text-[clamp(1.5rem,7vw,2rem)] transition-colors active:text-signal"
                   >
@@ -187,6 +198,9 @@ export function Header({ side, viewer }: { side: Side; viewer?: ReactNode }) {
                     </Button>
                     <Button href="/contact" variant="ghost" size="lg" arrow={false}>
                       Send an inquiry
+                    </Button>
+                    <Button href={site.discordUrl} variant="ghost" size="lg">
+                      Join the clipper Discord
                     </Button>
                   </>
                 ) : (

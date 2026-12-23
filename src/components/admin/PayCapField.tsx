@@ -87,7 +87,7 @@ export function PayCapField({
         value={typed ?? derived}
         onChange={(e) => onChange(e.target.value)}
         disabled={rate <= 0}
-        placeholder={rate > 0 ? "No cap" : "Set a rate first"}
+        placeholder={rate > 0 ? "No cap" : "Set a rate per 1,000 views first"}
         className="field disabled:opacity-60"
       />
       {(note || hint) && <span className="mt-1.5 block text-[0.875rem] leading-snug text-dim">{note ?? hint}</span>}

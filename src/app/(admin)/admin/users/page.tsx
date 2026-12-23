@@ -1,6 +1,6 @@
 import { requireAdmin } from "@/lib/server/auth";
 import { adminUsers, USER_FILTERS, USER_SORTS } from "@/lib/server/admin";
-import { Empty, PageTitle, Pager, Table } from "@/components/app/Shell";
+import { Empty, Note, PageTitle, Pager, Table } from "@/components/app/Shell";
 import { Who } from "@/components/app/Rows";
 import { FilterRow, Tabs, qs, searchButton, searchForm } from "@/components/admin/Filters";
 import { ago, compact, count, money, shortDate } from "@/lib/format";
@@ -17,7 +17,7 @@ export default async function Users({ searchParams }: PageProps<"/admin/users">)
   const query = { q: sp.q, filter: data.filter === "all" ? undefined : data.filter, sort: data.sort === "active" ? undefined : data.sort };
   return (
     <>
-      <PageTitle title="Clippers" sub={`${count(data.total, "person", "people")} from the site and the bot, with their accounts, clips and earnings.`} />
+      <PageTitle title="Clippers" sub={`${count(data.total, "person matches", "people match")}. Everyone who has signed in here or used the bot, with their server status, accounts, clips and earnings.`} />
       <FilterRow>
         <Tabs base="/admin/users" param="filter" value={data.filter === "all" ? "ALL" : data.filter} options={Object.entries(USER_FILTERS).map(([k, v]) => [k === "all" ? "ALL" : k, v] as const)} query={query} label="Filter clippers" />
         <form className={searchForm} action="/admin/users">
@@ -63,6 +63,7 @@ export default async function Users({ searchParams }: PageProps<"/admin/users">)
       ) : (
         <Empty title="No one matches">Try another name, or a different filter.</Empty>
       )}
+      <Note>Last active is the last time this person&apos;s record changed, from signing in here or from the bot.</Note>
       <Pager page={data.page} pages={data.pages} href={(p) => qs("/admin/users", { ...query, page: p })} />
     </>
   );

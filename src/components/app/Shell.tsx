@@ -142,6 +142,27 @@ export function Panel({ title, action, hint, children, className = "", id }: { t
   );
 }
 
+/** A named part of a long page: its name large, a line saying what's in it and a link beside it, then its panels. */
+export function Group({ title, sub, action, id, className = "mt-20", children }: { title: string; sub?: React.ReactNode; action?: React.ReactNode; id?: string; className?: string; children: React.ReactNode }) {
+  return (
+    <section id={id} aria-label={title} className={`min-w-0 ${className}`}>
+      <div data-dm className="mb-9 flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
+        <div className="min-w-0">
+          <h2 className="display dm-rise text-[clamp(1.75rem,3.4vw,2.5rem)] text-bone">{title}</h2>
+          {sub && <p className="dm-rise mt-2.5 max-w-[64ch] text-pretty leading-relaxed text-mute [--i:1]">{sub}</p>}
+        </div>
+        {action && <div className="dm-rise shrink-0 text-[0.9375rem] text-mute [--i:2] [&_a]:hit [&_a:hover]:text-bone">{action}</div>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** A quiet line under a list or chart: what it counts, or how to read it. */
+export function Note({ children, className = "mt-5" }: { children: React.ReactNode; className?: string }) {
+  return <p className={`max-w-[75ch] text-pretty text-[0.9375rem] leading-relaxed text-mute ${className}`}>{children}</p>;
+}
+
 /** Figures side by side, each on its own hairline. Children are `Stat`s. */
 export function Stats({ children, className = "grid-cols-2 md:grid-cols-3" }: { children: React.ReactNode; className?: string }) {
   return (

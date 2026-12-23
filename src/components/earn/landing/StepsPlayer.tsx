@@ -10,10 +10,10 @@ const STEP_MS = 4600;
 const ease = [0.16, 1, 0.3, 1] as const;
 
 const STEPS = [
-  { t: "Sign in", d: "With Discord or Google. It's free." },
-  { t: "Connect your pages", d: "Put our short code in your bio. We check the page is yours." },
-  { t: "Post clips from a campaign", d: "Pick one, read the brief, post on your own pages." },
-  { t: "Submit the link, get paid", d: "Paste the link. Approved views are paid at the campaign's rate." },
+  { t: "Sign in with Discord or Google", d: "It's free. Not in the Discord server yet? Join it first: that's where campaigns run." },
+  { t: "Connect your pages", d: "Type your handle, put the short code we give you in your bio, and we confirm the page is yours." },
+  { t: "Post clips from a campaign", d: "Pick a live campaign, read the brief, and post your clips on your connected pages." },
+  { t: "Submit the link, get paid", d: "Paste each video link. Approved views are tracked and paid at the campaign's rate." },
 ];
 
 /**
@@ -230,7 +230,7 @@ function PostScene() {
           </motion.div>
         ))}
       </div>
-      <p className="mt-5 text-center text-[0.95rem] text-mute">Same clip, your pages, three platforms.</p>
+      <p className="mt-5 text-center text-[0.95rem] text-mute">Same clip, your own pages, three platforms.</p>
     </div>
   );
 }

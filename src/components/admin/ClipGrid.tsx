@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Check, Heart, Pencil, Play, X } from "lucide-react";
+import { Check, ExternalLink, Heart, Pencil, Play, X } from "lucide-react";
 import { clipViewsAction, reviewClipsAction } from "@/app/actions/admin";
 import { Avatar, PlatformGlyph, StatusPill } from "@/components/earn/bits";
 import { ClipThumb } from "@/components/earn/ClipThumb";
@@ -148,7 +148,12 @@ function ClipCard({ c, selected, onToggle, showCampaign }: { c: ClipRow; selecte
           </span>
           <span className="absolute inset-0 bg-gradient-to-b from-ink/55 via-transparent to-transparent" aria-hidden />
           <span aria-hidden className="absolute inset-0 grid place-items-center bg-ink/40 opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100">
-            <Play className="h-8 w-8 fill-current text-bone" />
+            <span className="flex flex-col items-center gap-2 text-[0.9375rem] text-bone">
+              <Play className="h-8 w-8 fill-current" />
+              <span className="inline-flex items-center gap-1.5">
+                Watch <ExternalLink className="h-3.5 w-3.5" />
+              </span>
+            </span>
           </span>
         </a>
         {/* The whole corner is the tick's tap area. */}
@@ -161,7 +166,12 @@ function ClipCard({ c, selected, onToggle, showCampaign }: { c: ClipRow; selecte
         <Views c={c} />
         <p className="-mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
           <StatusPill status={c.status} />
-          <span className="text-[0.9rem] tabular-nums text-mute">{c.status === "APPROVED" ? `Earns ${money(c.campaign.earn, c.campaign.currency, { cents: true })}` : c.when}</span>
+          {c.status === "APPROVED" && (
+            <span className="text-[0.9rem] tabular-nums text-bone" title="Earns at the campaign's rate">
+              Earns {money(c.campaign.earn, c.campaign.currency, { cents: true })}
+            </span>
+          )}
+          <span className="text-[0.9rem] tabular-nums text-mute">{c.when}</span>
         </p>
         <div className="min-w-0">
           <a href={`/admin/users/${c.user.id}`} className="flex min-w-0 items-center gap-2.5 text-[0.9688rem] text-bone transition-colors hover:text-signal">
@@ -190,9 +200,32 @@ function ClipCard({ c, selected, onToggle, showCampaign }: { c: ClipRow; selecte
   );
 }
 
+/** The four decisions for every ticked clip, with the reason the clipper sees. */
+function Decide({ disabled = false }: { disabled?: boolean }) {
+  return (
+    <>
+      <input name="note" placeholder="Reason for the clipper (optional)" aria-label="Reason for the clipper" disabled={disabled} className="field !h-11 min-w-[11rem] flex-1 disabled:opacity-60" />
+      <div className="grid w-full grid-cols-2 gap-2 min-[480px]:flex sm:w-auto [&>button]:!h-11 [&>button]:!px-4 min-[480px]:[&>button]:flex-1 sm:[&>button]:flex-none">
+        <Submit name="decision" value="APPROVED" variant="primary" disabled={disabled}>
+          Approve
+        </Submit>
+        <Submit name="decision" value="REJECTED" variant="danger" disabled={disabled}>
+          Reject
+        </Submit>
+        <Submit name="decision" value="FLAGGED" variant="ghost" disabled={disabled}>
+          Flag
+        </Submit>
+        <Submit name="decision" value="PENDING" variant="ghost" disabled={disabled}>
+          Reset
+        </Submit>
+      </div>
+    </>
+  );
+}
+
 /**
- * Clips with their own frame, views and quick approve or reject. Ticking clips brings up a bar at the foot of
- * the screen that reviews all of them at once, with an optional note.
+ * Clips with their own frame, views and quick approve or reject. The line above the clips reviews every ticked
+ * one at once, with an optional note; while clips are ticked the same controls follow at the foot of the screen.
  */
 export function ClipGrid({ rows, showCampaign = true }: { rows: ClipRow[]; showCampaign?: boolean }) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -208,18 +241,29 @@ export function ClipGrid({ rows, showCampaign = true }: { rows: ClipRow[]; showC
       return n;
     });
 
+  const review = async (f: FormData) => {
+    await action(f);
+    setSelected(new Set());
+  };
+
   if (!rows.length) return <p className="border-t border-line py-10 text-mute">No clips match these filters.</p>;
   return (
     <div>
-      <div className="flex min-h-14 flex-wrap items-center justify-between gap-x-6 pb-3">
+      <form action={review} className="flex flex-wrap items-center gap-x-6 gap-y-2.5 pb-7 pt-1">
+        {picked.map((id) => (
+          <input key={id} type="hidden" name="id" value={id} />
+        ))}
         <label className="flex min-h-11 items-center gap-3 text-[0.9688rem] text-mute">
           <input type="checkbox" checked={all} onChange={() => setSelected(all ? new Set() : new Set(rows.map((r) => r.id)))} />
-          Select all on this page
+          {picked.length ? `${picked.length} selected` : "Select all on this page"}
         </label>
-        <div className="[&>p]:!mt-0">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2.5 max-sm:basis-full lg:justify-end lg:[&>input]:max-w-[20rem]">
+          <Decide disabled={!picked.length} />
+        </div>
+        <div className="basis-full empty:hidden [&>p]:!mt-0">
           <Result state={state} />
         </div>
-      </div>
+      </form>
 
       <ul data-dm className="dm-list grid grid-cols-1 gap-x-6 gap-y-6 min-[620px]:grid-cols-2 min-[620px]:gap-y-12 lg:grid-cols-3 xl:grid-cols-4">
         <AnimatePresence initial={false} mode="popLayout">
@@ -232,10 +276,7 @@ export function ClipGrid({ rows, showCampaign = true }: { rows: ClipRow[]; showC
       <AnimatePresence>
         {picked.length > 0 && (
           <motion.form
-            action={async (f) => {
-              await action(f);
-              setSelected(new Set());
-            }}
+            action={review}
             initial={{ y: 90, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 90, opacity: 0 }}
@@ -251,21 +292,7 @@ export function ClipGrid({ rows, showCampaign = true }: { rows: ClipRow[]; showC
                 <X className="h-4 w-4" aria-hidden />
               </button>
             </p>
-            <input name="note" placeholder="Reason (optional)" aria-label="Reason for the clipper" className="field !h-11 min-w-[11rem] flex-1 !bg-ink/50" />
-            <div className="flex w-full gap-2 sm:w-auto [&>button]:flex-1 [&>button]:!px-4 sm:[&>button]:flex-none">
-              <Submit name="decision" value="APPROVED" variant="primary">
-                Approve
-              </Submit>
-              <Submit name="decision" value="REJECTED" variant="danger">
-                Reject
-              </Submit>
-              <Submit name="decision" value="FLAGGED" variant="ghost">
-                Flag
-              </Submit>
-              <Submit name="decision" value="PENDING" variant="ghost">
-                Reset
-              </Submit>
-            </div>
+            <Decide />
           </motion.form>
         )}
       </AnimatePresence>

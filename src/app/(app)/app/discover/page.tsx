@@ -21,13 +21,14 @@ export default async function Discover() {
               {live.length} live {live.length === 1 ? "campaign" : "campaigns"}
               {open > 0 && (
                 <>
-                  , <span className="text-bone">{money(open)}</span> still to earn
+                  {" "}
+                  with <span className="text-bone">{money(open)}</span> of budget open
                 </>
               )}
-              .
+              . Open one to read the brief and join.
             </>
           ) : (
-            "Live campaigns show up here."
+            "Live campaigns show up here, with their rate and budget left."
           )
         }
       />

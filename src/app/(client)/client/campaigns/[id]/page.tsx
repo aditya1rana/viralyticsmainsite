@@ -64,7 +64,7 @@ export default async function ClientCampaign({ params }: PageProps<"/client/camp
 
       <div className="mt-12">
         <Stats className="grid-cols-2 lg:grid-cols-4">
-          <Stat label="Videos posted" value={whole(r.videos)} hint={r.pending ? `${whole(r.approved)} approved, ${whole(r.pending)} in review` : "All approved"} />
+          <Stat label="Videos posted" value={whole(r.videos)} hint={`${whole(r.approved)} approved, ${whole(r.pending)} in review`} />
           <Stat label="Creators" value={whole(r.creators)} hint="posting for you" />
           <Stat label="Average views" value={compact(r.videos ? r.views / r.videos : 0)} hint="per video" />
           <Stat label="Likes" value={compact(r.likes)} />
@@ -74,7 +74,7 @@ export default async function ClientCampaign({ params }: PageProps<"/client/camp
       <BestVideos videos={best} />
 
       <div className="mt-14 grid grid-cols-1 gap-x-14 gap-y-14 xl:grid-cols-12">
-        <Panel title="Videos posted a day" className="xl:col-span-8">
+        <Panel title="Videos posted per day" className="xl:col-span-8">
           <DailyColumns data={r.perDay} unit={["video", "videos"]} />
         </Panel>
         <Panel title="Views by platform" className="xl:col-span-4">
@@ -85,9 +85,9 @@ export default async function ClientCampaign({ params }: PageProps<"/client/camp
         </Panel>
       </div>
 
-      <Panel title="Every video" hint={r.list.length ? `${count(r.list.length, "video", "videos")}, most watched first.${uncounted > 0 ? ` ${whole(uncounted)} rejected or still being checked, so not in the totals.` : ""}` : undefined} className="mt-14">
+      <Panel title={`Every video (${whole(r.list.length)})`} hint={r.list.length ? `${count(r.list.length, "video", "videos")}, most watched first.${uncounted > 0 ? ` ${whole(uncounted)} rejected or still being checked, so not in the totals.` : ""}` : undefined} className="mt-14">
         {r.list.length ? (
-          <LongTable head={["Video", "Creator", "Status", ">Views", ">Likes", ">Posted"]} first={12} more={`Show all ${whole(r.list.length)} videos`}>
+          <LongTable head={["Video", "Creator", "Status", ">Views", ">Likes", ">Posted"]} first={100} more={`Show all ${whole(r.list.length)} videos`}>
             {r.list.map((v) => (
               <tr key={v.id}>
                 <td className="max-w-[360px]">

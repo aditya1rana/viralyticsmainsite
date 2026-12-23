@@ -33,9 +33,12 @@ export default async function ClientHome() {
   }
   return (
     <>
-      <h1 className="sr-only">Your campaigns</h1>
+      <header className="mb-11">
+        <h1 className="wide text-[clamp(1.6rem,3.6vw,2.3rem)] font-semibold leading-tight text-bone">Hi, {client.name}</h1>
+        <p className="mt-2 text-[1.0313rem] text-mute">Your campaigns with Viralytics. Numbers update as the team tracks new views.</p>
+      </header>
       <div className="@container">
-        <p className="dm-rise text-[1.0313rem] text-mute">{client.name}, your videos have reached</p>
+        <p className="dm-rise text-[1.0313rem] text-mute">Your videos have reached</p>
         <p className="display mt-3 text-bone" style={{ fontSize: `clamp(3rem, ${Math.round(158 / Math.max(6, views.length))}cqi, 10rem)`, lineHeight: 0.95 }}>
           <Num value={views} />
         </p>
