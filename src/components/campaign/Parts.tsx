@@ -7,6 +7,7 @@ import { JoinCampaignForm, JoinOpenForm } from "@/components/app/CampaignForms";
 import { getCampaignContent, LINK_RE, type CampaignDetail, type ContentLink } from "@/lib/server/campaigns";
 import { getViewer } from "@/lib/server/auth";
 import { hasJoined, joinState } from "@/lib/server/clipper";
+import { removalFrom } from "@/lib/server/membership";
 import { audienceLabel, nicheLabel, platformInfo } from "@/lib/platforms";
 import { compact, money, shortDate, whole } from "@/lib/format";
 import { site } from "@/lib/site";
@@ -244,6 +245,32 @@ export function BudgetCard({ c, children }: { c: CampaignDetail; children?: Reac
   );
 }
 
+/** In place of the join controls for someone the team took out of the campaign. */
+export function Removed({ note, submitHref }: { note: string | null; /** Their clips and earnings here, which stay theirs to see. */ submitHref?: string }) {
+  return (
+    <div>
+      <h2 className="font-medium text-bone">You were removed from this campaign</h2>
+      <p className="mt-1 text-[0.9375rem] text-mute">You can&apos;t send new clips to it. Clips you already sent and what they earned stay on your account.</p>
+      {note && (
+        <div className="mt-4 border-l-2 border-[#ff7a5c] py-0.5 pl-4">
+          <p className="text-[0.9375rem] font-medium text-[#ff9a80]">Why</p>
+          <p className="mt-1 whitespace-pre-line break-words text-[0.9688rem] text-bone">{note}</p>
+        </div>
+      )}
+      <div className="mt-4 flex flex-col gap-2">
+        {submitHref && (
+          <Link href={submitHref} className="inline-flex h-12 items-center justify-center rounded-full border border-line-2 px-5 text-[0.9375rem] text-bone transition-colors hover:border-bone/40">
+            See your clips here
+          </Link>
+        )}
+        <a href={site.discordUrl} target="_blank" rel="noopener noreferrer" className="hit w-fit text-[0.9375rem] text-mute transition-colors hover:text-bone">
+          Think it&apos;s a mistake? Ask in the Discord
+        </a>
+      </div>
+    </div>
+  );
+}
+
 /** Join and submit controls. Reads the session, so callers stream it in on its own. */
 export async function ActionPanel({ c, here }: { c: CampaignDetail; here: string }) {
   const viewer = await getViewer();
@@ -284,10 +311,11 @@ export async function ActionPanel({ c, here }: { c: CampaignDetail; here: string
       </>
     );
   }
-  const [state, joined] = await Promise.all([joinState(c.id, viewer.id), hasJoined(c.id, viewer.id)]);
+  const [state, joined, removal] = await Promise.all([joinState(c.id, viewer.id), hasJoined(c.id, viewer.id), removalFrom(c.id, viewer.id)]);
   const submitHref = `/app/campaigns/${c.id}/submit`;
   const inApp = here.startsWith("/app/");
 
+  if (removal) return <Removed note={removal.note} submitHref={submitHref} />;
   if (joined) {
     return (
       <div className="space-y-6">

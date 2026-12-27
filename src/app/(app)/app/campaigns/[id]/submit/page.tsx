@@ -11,7 +11,8 @@ import { DeclineNote, SubmitClipForm } from "@/components/app/CampaignForms";
 import { ClipAnalytics } from "@/components/app/AnalyticsUpload";
 import { myClipAnalytics, type MyClipAnalytics } from "@/lib/server/clipAnalytics";
 import { paysOut } from "@/lib/clipAnalytics";
-import { BudgetCard } from "@/components/campaign/Parts";
+import { removalFrom } from "@/lib/server/membership";
+import { BudgetCard, Removed } from "@/components/campaign/Parts";
 import { Tabs } from "@/components/admin/Filters";
 import { Meter } from "@/components/earn/Meter";
 import { Pill, PlatformGlyph, StatusPill } from "@/components/earn/bits";
@@ -180,7 +181,7 @@ function Accounts({ c, m }: { c: CampaignDetail; m: MyCampaignStats }) {
     <section data-dm className="drule pt-5">
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="wide text-[1.25rem] font-semibold text-bone">Your accounts here</h2>
-        {c.requireAccounts && c.status === "ACTIVE" && (
+        {c.requireAccounts && c.status === "ACTIVE" && !m.removed && (
           <Link href={`/app/campaigns/${c.id}`} className="hit text-[0.9375rem] text-mute hover:text-bone">
             Add accounts
           </Link>
@@ -207,7 +208,7 @@ function Accounts({ c, m }: { c: CampaignDetail; m: MyCampaignStats }) {
       ) : (
         <p className="mt-2 text-[0.9375rem] text-mute">No accounts in this campaign yet.</p>
       )}
-      {c.requireAccounts && m.declineNote && (
+      {c.requireAccounts && m.declineNote && !m.removed && (
         <DeclineNote note={m.declineNote} />
       )}
       {c.requireAccounts && m.accounts.some((a) => a.status === "APPROVED") && (
@@ -242,9 +243,10 @@ export default async function SubmitPage({ params, searchParams }: PageProps<"/a
   const { id } = await params;
   const viewer = await requireViewer(`/app/campaigns/${id}/submit`);
   const sp = (await searchParams) as { status?: string };
-  const [c, joined] = await Promise.all([getPublicCampaign(id), hasJoined(id, viewer.id)]);
+  const [c, joined, removal] = await Promise.all([getPublicCampaign(id), hasJoined(id, viewer.id), removalFrom(id, viewer.id)]);
   if (!c) notFound();
-  if (!joined) redirect(`/app/campaigns/${id}`);
+  // Someone removed from the campaign still sees the clips they sent, what they earned and their analytics.
+  if (!joined && !removal) redirect(`/app/campaigns/${id}`);
   const [m, targets, analytics] = await Promise.all([
     campaignStats(viewer.id, id),
     submitTargets(viewer.id, id),
@@ -281,8 +283,10 @@ export default async function SubmitPage({ params, searchParams }: PageProps<"/a
       <div className="grid grid-cols-1 gap-x-14 gap-y-12 xl:grid-cols-12 xl:grid-rows-[auto_1fr] xl:items-start">
         <section aria-label="Submit a clip" className="xl:col-span-4 xl:col-start-9 xl:row-start-1">
           <div className="drule pt-5">
-            <h2 className="wide text-[1.25rem] font-semibold text-bone">Submit a clip</h2>
-            {!live ? (
+            {removal ? null : <h2 className="wide text-[1.25rem] font-semibold text-bone">Submit a clip</h2>}
+            {removal ? (
+              <Removed note={removal.note} />
+            ) : !live ? (
               <p className="mt-2 text-[0.9375rem] text-mute">{c.status === "PAUSED" ? (c.analyticsRequired ? "This campaign is collecting analytics and isn't taking new clips." : "This campaign is paused. You can submit again once it's live.") : "This campaign has ended and isn't taking clips."}</p>
             ) : !targets.length ? (
               <p className="mt-2 text-[0.9375rem] text-mute">This campaign isn&apos;t taking clips right now.</p>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/server/auth";
+import { isRemoved } from "@/lib/server/membership";
 import { adminUser } from "@/lib/server/admin";
 import { disconnectAccountAdminAction, reviewApplicationAction } from "@/app/actions/admin";
 import { PageTitle, Panel, Stat, Stats, Table } from "@/components/app/Shell";
@@ -188,7 +189,7 @@ export default async function UserPage({ params }: PageProps<"/admin/users/[id]"
                       {app.campaign.name}
                     </Link>
                     <span className="flex items-center gap-2.5 text-[0.9rem] text-dim">
-                      Applied {shortDate(app.createdAt)} <StatusPill status={app.status} />
+                      Applied {shortDate(app.createdAt)} <StatusPill status={app.status} label={isRemoved(app.reviewedBy) ? "Removed" : undefined} />
                     </span>
                   </div>
                   {app.accounts.length > 0 ? (

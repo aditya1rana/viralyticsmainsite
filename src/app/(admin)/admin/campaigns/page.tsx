@@ -13,7 +13,7 @@ export const instant = false;
 
 export const metadata = { title: "Campaigns" };
 
-const LINK = "inline-flex h-9 items-center rounded-full px-4 text-[0.9rem] transition-colors pointer-coarse:h-11";
+const LINK = "inline-flex h-9 items-center rounded-full px-4 text-[0.9rem] transition-colors pointer-coarse:h-11 max-sm:px-3";
 
 export default async function AdminCampaigns() {
   await requireAdmin();
@@ -45,14 +45,19 @@ export default async function AdminCampaigns() {
                   <Link href={`/admin/clips?campaign=${c.id}`} className={`${LINK} border border-line-2 text-bone hover:border-bone/40`}>
                     Clips
                   </Link>
-                  <span className="flex-1" />
-                  {c.status === "ACTIVE" && <ActionButton action={campaignStatusAction} fields={{ id: c.id, status: "PAUSED" }}>Pause</ActionButton>}
-                  {(c.status === "PAUSED" || c.status === "DRAFT") && <ActionButton action={campaignStatusAction} fields={{ id: c.id, status: "ACTIVE" }}>Go live</ActionButton>}
-                  {(c.status === "ACTIVE" || c.status === "PAUSED") && (
-                    <ActionButton action={campaignStatusAction} fields={{ id: c.id, status: "CLOSED" }} variant="danger" confirm={`End "${c.name}"? It stops taking clips.`}>
-                      End
-                    </ActionButton>
-                  )}
+                  <Link href={`/admin/campaigns/${c.id}/people`} className={`${LINK} border border-line-2 text-bone hover:border-bone/40`}>
+                    People
+                  </Link>
+                  {/* Kept together, so when the row is too narrow both move to the next one. */}
+                  <span className="flex grow justify-end gap-2 max-[389px]:basis-full max-[389px]:justify-start">
+                    {c.status === "ACTIVE" && <ActionButton action={campaignStatusAction} fields={{ id: c.id, status: "PAUSED" }}>Pause</ActionButton>}
+                    {(c.status === "PAUSED" || c.status === "DRAFT") && <ActionButton action={campaignStatusAction} fields={{ id: c.id, status: "ACTIVE" }}>Go live</ActionButton>}
+                    {(c.status === "ACTIVE" || c.status === "PAUSED") && (
+                      <ActionButton action={campaignStatusAction} fields={{ id: c.id, status: "CLOSED" }} variant="danger" confirm={`End "${c.name}"? It stops taking clips.`}>
+                        End
+                      </ActionButton>
+                    )}
+                  </span>
                 </>
               }
             />

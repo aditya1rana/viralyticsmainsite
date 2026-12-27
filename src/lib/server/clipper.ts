@@ -5,7 +5,7 @@ import type { Campaign, Prisma, SocialAccount } from "@prisma/client";
 import { db } from "./db";
 import { guildId } from "./env";
 import { SORRY, UserError } from "./result";
-import { botApi } from "./discord";
+import { grantCampaignRole, isRemoved, REMOVED_MESSAGE, removalFrom, removedApplication } from "./membership";
 import { accountsApplied, clipsSubmitted, payoutRequested, reportError } from "./notify";
 import { videoMeta, type VideoMeta } from "./urls";
 import { parseVideoUrl } from "@/lib/videoUrl";
@@ -46,12 +46,6 @@ async function liveCampaign(campaignId: string) {
   return c;
 }
 
-/** Gives the campaign's Discord role when the bot token is configured. Best effort. */
-async function grantCampaignRole(userId: string, roleId: string | null) {
-  if (!roleId) return;
-  await botApi(`/guilds/${guildId()}/members/${userId}/roles/${roleId}`, { method: "PUT", reason: "Joined campaign on viralytics.online" });
-}
-
 /** Accounts one clipper can put in a campaign: the campaign's own limit, or null for no limit. */
 export const accountCap = (max: number | null) => (max && max > 0 ? max : null);
 
@@ -90,6 +84,7 @@ export async function joinState(campaignId: string, userId: string) {
 
 export async function joinCampaign(campaignId: string, userId: string, accountIds: string[]) {
   const c = await liveCampaign(campaignId);
+  if (await removalFrom(campaignId, userId)) throw new UserError(REMOVED_MESSAGE);
   if (!c.requireAccounts) {
     // No accounts needed: an approved application with no accounts records the join, so the
     // campaign shows in "My campaigns" before the first clip. The bot reads these rows the same way.
@@ -124,6 +119,8 @@ export async function joinCampaign(campaignId: string, userId: string, accountId
       update: {},
       create: { guildId: c.guildId, campaignId, userId, status },
     });
+    // Removed between the check above and here: the removal stands.
+    if (isRemoved(app.reviewedBy)) throw new UserError(REMOVED_MESSAGE);
     for (const accountId of toAdd) {
       await tx.campaignApplicationAccount.upsert({
         where: { applicationId_accountId: { applicationId: app.id, accountId } },
@@ -205,6 +202,7 @@ async function inBatches<T, R>(items: T[], limit: number, fn: (item: T) => Promi
  */
 export async function submitClips(userId: string, campaignId: string, links: string[]): Promise<ClipResult[]> {
   const c = await liveCampaign(campaignId);
+  if (await removalFrom(campaignId, userId)) throw new UserError(REMOVED_MESSAGE);
   if (!c.requireAccounts && !(await hasJoined(campaignId, userId))) {
     throw new UserError("Join this campaign before submitting clips to it.");
   }
@@ -523,6 +521,8 @@ export async function myPayouts(userId: string) {
 
 export type MyCampaign = CampaignCard & {
   application: "PENDING" | "APPROVED" | "REJECTED" | null;
+  /** Staff took them out of it; their clips and earnings stay. */
+  removed: boolean;
   accountsIn: number;
   accountsWaiting: number;
   clips: number;
@@ -536,7 +536,7 @@ export type MyCampaign = CampaignCard & {
 export async function myCampaigns(userId: string): Promise<MyCampaign[]> {
   const gid = guildId();
   const [apps, subs] = await Promise.all([
-    db.campaignApplication.findMany({ where: { userId, guildId: gid, campaign: clipperCampaign }, select: { campaignId: true, status: true, accounts: { select: { status: true } } } }),
+    db.campaignApplication.findMany({ where: { userId, guildId: gid, campaign: clipperCampaign }, select: { campaignId: true, status: true, reviewedBy: true, accounts: { select: { status: true } } } }),
     db.submission.groupBy({ by: ["campaignId", "status"], where: { userId, guildId: gid, status: { not: "DELETED" }, campaign: clipperCampaign }, _count: { _all: true }, _sum: { viewsCount: true } }),
   ]);
   const ids = [...new Set([...apps.map((a) => a.campaignId), ...subs.map((s) => s.campaignId)])];
@@ -553,6 +553,7 @@ export async function myCampaigns(userId: string): Promise<MyCampaign[]> {
       return {
         ...toCard(c, stats.get(c.id)!, images[c.id] ?? null),
         application: app?.status ?? null,
+        removed: isRemoved(app?.reviewedBy),
         accountsIn: app?.accounts.filter((a) => a.status === "APPROVED").length ?? 0,
         accountsWaiting: app?.accounts.filter((a) => a.status === "PENDING").length ?? 0,
         clips: mine.reduce((n, m) => n + m._count._all, 0),
@@ -596,6 +597,7 @@ async function loadCampaignStats(userId: string, campaignId: string) {
       select: {
         status: true,
         reviewNote: true,
+        reviewedBy: true,
         accounts: {
           orderBy: { createdAt: "asc" },
           select: { status: true, account: { select: { id: true, platform: true, handle: true, followers: true, status: true } } },
@@ -623,6 +625,7 @@ async function loadCampaignStats(userId: string, campaignId: string) {
     paid: payouts.filter((p) => p.status === "COMPLETED").reduce((n, p) => n + Number(p._sum.amount ?? 0), 0),
     clips,
     application: application?.status ?? null,
+    removed: isRemoved(application?.reviewedBy),
     declineNote: application?.accounts.some((a) => a.status === "REJECTED") ? application.reviewNote : null,
     accounts: (application?.accounts ?? []).map((a) => ({
       id: a.account.id,
@@ -638,16 +641,18 @@ export const campaignStats = cache(loadCampaignStats);
 
 /**
  * Whether the viewer is in a campaign: an approved application, an approved account in it, or a clip
- * already sent to it (clips sent through the bot before applications existed). Pending is not joined.
+ * already sent to it (clips sent through the bot before applications existed). Pending is not joined,
+ * and neither is anyone staff removed, whatever they sent before.
  */
 async function isJoined(campaignId: string, userId: string) {
   const [application, clip] = await Promise.all([
     db.campaignApplication.findUnique({
       where: { campaignId_userId: { campaignId, userId } },
-      select: { status: true, accounts: { where: { status: "APPROVED" }, select: { id: true }, take: 1 } },
+      select: { status: true, reviewedBy: true, accounts: { where: { status: "APPROVED" }, select: { id: true }, take: 1 } },
     }),
     db.submission.findFirst({ where: { campaignId, userId, guildId: guildId(), status: { not: "DELETED" } }, select: { id: true } }),
   ]);
+  if (isRemoved(application?.reviewedBy)) return false;
   return application?.status === "APPROVED" || (application?.accounts.length ?? 0) > 0 || clip != null;
 }
 export const hasJoined = cache(isJoined);
@@ -683,6 +688,7 @@ export async function submitTargets(userId: string, campaignId?: string): Promis
         status: "ACTIVE",
         ...clipperCampaign,
         ...(campaignId ? { id: campaignId } : {}),
+        applications: { none: { userId, ...removedApplication } },
         AND: [
           { OR: [{ startsAt: null }, { startsAt: { lte: now } }] },
           { OR: [{ endsAt: null }, { endsAt: { gt: now } }] },

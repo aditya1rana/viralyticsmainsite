@@ -21,6 +21,7 @@ const VIEWS = [
 ] as const;
 
 function JoinStatus({ c }: { c: MyCampaign }) {
+  if (c.removed) return <Pill tone="bad">Removed by the team</Pill>;
   if (c.application === "PENDING" && c.accountsIn === 0) return <Pill tone="warn">Application in review</Pill>;
   if (c.application === "REJECTED" && c.accountsIn === 0) return <Pill tone="bad">Not approved</Pill>;
   if (c.accountsIn > 0)
@@ -33,7 +34,7 @@ function JoinStatus({ c }: { c: MyCampaign }) {
 }
 
 /** Clips can be sent once the campaign is live and at least one account (or none needed) is in. */
-const canSubmit = (c: MyCampaign) => c.status === "ACTIVE" && !((c.application === "PENDING" || c.application === "REJECTED") && c.accountsIn === 0);
+const canSubmit = (c: MyCampaign) => c.status === "ACTIVE" && !c.removed && !((c.application === "PENDING" || c.application === "REJECTED") && c.accountsIn === 0);
 
 function Row({ c }: { c: MyCampaign }) {
   const numbers = [

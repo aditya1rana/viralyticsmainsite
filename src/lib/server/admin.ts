@@ -3,6 +3,7 @@ import { Prisma, type Campaign, type SubmissionStatus } from "@prisma/client";
 import { db } from "./db";
 import { guildId } from "./env";
 import { UserError } from "./result";
+import { grantCampaignRole, isRemoved } from "./membership";
 import { analyticsRequested, clipsReviewed, payoutUpdated } from "./notify";
 import { CLIPPER_CAMPAIGNS_SINCE, isOver, statsFor, toDetail, type CampaignDetail } from "./campaigns";
 import { campaignImages } from "./campaignImages";
@@ -780,23 +781,27 @@ export async function adminApplications(status: "PENDING" | "APPROVED" | "REJECT
 
 /**
  * Approves or declines one account in a campaign. A decline's `note` is the reason the clipper sees;
- * it is kept on the application, the same field the bot's reviews write.
+ * it is kept on the application, the same field the bot's reviews write. Approving an account of someone
+ * who was removed from the campaign lets them back in with it; declining one leaves the removal in place.
  */
 export async function reviewApplicationAccount(id: string, approve: boolean, adminId: string, note?: string) {
   const row = await db.campaignApplicationAccount.findFirst({
     where: { id, application: { guildId: guildId() } },
-    include: { application: { include: { campaign: { select: { name: true } } } }, account: { select: { platform: true, handle: true } } },
+    include: { application: { include: { campaign: { select: { name: true, roleId: true } } } }, account: { select: { platform: true, handle: true } } },
   });
   if (!row) throw new UserError("That application no longer exists.");
+  const removed = isRemoved(row.application.reviewedBy);
+  if (removed && !approve) throw new UserError("They're already removed from this campaign.");
   await db.$transaction(async (tx) => {
     await tx.campaignApplicationAccount.update({ where: { id }, data: { status: approve ? "APPROVED" : "REJECTED" } });
     const statuses = await tx.campaignApplicationAccount.findMany({ where: { applicationId: row.applicationId }, select: { status: true } });
     const overall = statuses.some((s) => s.status === "APPROVED") ? "APPROVED" : statuses.some((s) => s.status === "PENDING") ? "PENDING" : "REJECTED";
     await tx.campaignApplication.update({
       where: { id: row.applicationId },
-      data: { status: overall, reviewedBy: adminId, reviewedAt: new Date(), ...(approve ? {} : { reviewNote: note || null }) },
+      data: { status: overall, reviewedBy: adminId, reviewedAt: new Date(), ...(approve ? (removed ? { reviewNote: null } : {}) : { reviewNote: note || null }) },
     });
   });
+  if (removed) await grantCampaignRole(row.application.userId, row.application.campaign.roleId, "Let back into campaign on viralytics.online");
   return row;
 }
 

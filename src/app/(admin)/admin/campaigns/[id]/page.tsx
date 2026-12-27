@@ -4,6 +4,7 @@ import { ExternalLink } from "lucide-react";
 import { requireAdmin } from "@/lib/server/auth";
 import { CLIPPER_CAMPAIGNS_SINCE } from "@/lib/server/campaigns";
 import { adminCampaign, adminCampaignInsight, adminSubmissions, campaignClippers } from "@/lib/server/admin";
+import { campaignPeople } from "@/lib/server/campaignPeople";
 import { clientsForCampaign } from "@/lib/server/clients";
 import { campaignStatusAction, reviewApplicationAction, stopAnalyticsAction } from "@/app/actions/admin";
 import { analyticsCampaigns } from "@/lib/server/clipAnalytics";
@@ -15,6 +16,7 @@ import { Num } from "@/components/app/Num";
 import { ActionButton } from "@/components/admin/ActionButton";
 import { CampaignQuickEdit } from "@/components/admin/CampaignQuickEdit";
 import { AddClipsForm } from "@/components/admin/AddClipsForm";
+import { CampaignPeopleList } from "@/components/admin/CampaignPeopleList";
 import { ClipGrid } from "@/components/admin/ClipGrid";
 import { SyncViewsButtons } from "@/components/admin/ViewSync";
 import { toClipRows } from "@/components/admin/clipRows";
@@ -24,7 +26,7 @@ import { Avatar, Pill, PlatformGlyph, StatusPill } from "@/components/earn/bits"
 import { rateLine } from "@/components/earn/CampaignCard";
 import { Requirements } from "@/components/campaign/Parts";
 import { CampaignArt } from "@/components/campaign/Art";
-import { compact, money, shortDate, whole } from "@/lib/format";
+import { compact, count, money, shortDate, whole } from "@/lib/format";
 import { audienceLabel, nicheLabel, platformInfo, type PlatformKey } from "@/lib/platforms";
 
 // Per-user page: it renders on request, so it opts out of instant-navigation checks.
@@ -66,15 +68,16 @@ function AnalyticsPanel({ id, a }: { id: string; a: Awaited<ReturnType<typeof an
 export default async function AdminCampaign({ params }: PageProps<"/admin/campaigns/[id]">) {
   await requireAdmin();
   const { id } = await params;
-  const [c, x, clients, clips, clippers, analyticsList] = await Promise.all([
+  const [c, x, clients, clips, clippers, analyticsList, people] = await Promise.all([
     adminCampaign(id),
     adminCampaignInsight(id),
     clientsForCampaign(id),
     adminSubmissions({ campaign: id }),
     campaignClippers(id),
     analyticsCampaigns(),
+    campaignPeople(id, { take: 3 }),
   ]);
-  if (!c || !x) notFound();
+  if (!c || !x || !people) notFound();
   const analytics = analyticsList.find((a) => a.id === c.id);
   const rate = rateLine(c);
   const reviewed = x.approved + x.rejected;
@@ -131,6 +134,9 @@ export default async function AdminCampaign({ params }: PageProps<"/admin/campai
             <Link href={`/admin/campaigns/${c.id}/edit`} className={primaryButton}>
               Edit everything
             </Link>
+            <Link href={`/admin/campaigns/${c.id}/people`} className={ghostButton}>
+              People
+            </Link>
             {c.status !== "DRAFT" && (
               <Link href={`/earn/${c.id}`} className={ghostButton}>
                 Public page <ExternalLink className="h-4 w-4" aria-hidden />
@@ -161,8 +167,8 @@ export default async function AdminCampaign({ params }: PageProps<"/admin/campai
           <Stat label="Waiting for review" value={whole(x.pending)} hint={`${whole(x.rejected)} rejected`} href={`/admin/clips?campaign=${c.id}&status=PENDING`} />
           <Stat label="Approved" value={whole(x.approved)} hint={reviewed ? `${Math.round((x.approved / reviewed) * 100)}% of reviewed` : "None reviewed"} href={`/admin/clips?campaign=${c.id}&status=APPROVED`} />
           <Stat label="Approved views" value={compact(c.stats.approvedViews)} hint={`${compact(x.totalViews)} on all clips`} />
-          <Stat label="Clippers" value={whole(c.stats.clippers)} />
-          <Stat label="Accounts in" value={whole(x.accountsApproved)} hint={`${x.accountsPending} waiting, ${x.accountsRejected} declined`} />
+          <Stat label="People in" value={whole(people.counts.in)} hint={`${whole(c.stats.clippers)} sent clips`} href={`/admin/campaigns/${c.id}/people?show=in`} />
+          <Stat label="Accounts in" value={whole(x.accountsApproved)} hint={`${x.accountsPending} waiting, ${x.accountsRejected} declined`} href={`/admin/campaigns/${c.id}/people`} />
         </Stats>
       </div>
 
@@ -184,6 +190,33 @@ export default async function AdminCampaign({ params }: PageProps<"/admin/campai
             maxTotalSubmissions: c.maxTotalSubmissions,
           }}
         />
+      </Panel>
+
+      <Panel
+        title="People in this campaign"
+        className="mt-14"
+        hint={[
+          `${count(people.counts.in, "person", "people")} in`,
+          people.counts.waiting > 0 && `${whole(people.counts.waiting)} waiting for approval`,
+          people.counts.declined > 0 && `${whole(people.counts.declined)} declined`,
+          people.counts.removed > 0 && `${whole(people.counts.removed)} removed`,
+        ]
+          .filter(Boolean)
+          .join(", ")}
+        action={<Link href={`/admin/campaigns/${c.id}/people`}>See everyone</Link>}
+      >
+        {people.rows.length ? (
+          <>
+            <CampaignPeopleList people={people} campaignId={c.id} currency={c.currency} />
+            {people.total > people.rows.length && (
+              <Link href={`/admin/campaigns/${c.id}/people`} className={`${ghostButton} mt-6`}>
+                See all {whole(people.total)} people
+              </Link>
+            )}
+          </>
+        ) : (
+          <p className="text-mute">No one has joined yet.</p>
+        )}
       </Panel>
 
       {analytics && <AnalyticsPanel id={c.id} a={analytics} />}

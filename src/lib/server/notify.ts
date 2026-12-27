@@ -239,6 +239,45 @@ export function accountDeclined(userId: string, campaignId: string, campaignName
   });
 }
 
+/** Tells a clipper staff took them out of a campaign, with the reason if one was given. */
+export function removedFromCampaign(userId: string, campaignId: string, campaignName: string, note: string) {
+  later(async () => {
+    await tellClipper(userId, {
+      embeds: [
+        {
+          title: `You were removed from ${campaignName}`,
+          url: app(`/app/campaigns/${campaignId}`),
+          color: COLORS.bad,
+          description: [
+            `The team removed you from ${campaignName}, so you can't send new clips to it. Clips you already sent and what they earned stay on your account.`,
+            note ? `\nReason: ${note}` : "",
+          ]
+            .filter(Boolean)
+            .join("\n"),
+          footer: { text: "You can see this on the campaign's page on viralytics.online" },
+        },
+      ],
+    });
+  });
+}
+
+/** Tells a clipper their removal was undone: they're in again, or (`isIn` false) free to join again. */
+export function backInCampaign(userId: string, campaignId: string, campaignName: string, isIn: boolean) {
+  later(async () => {
+    await tellClipper(userId, {
+      embeds: [
+        {
+          title: isIn ? `You're back in: ${campaignName}` : `You can join ${campaignName} again`,
+          url: app(`/app/campaigns/${campaignId}`),
+          color: COLORS.good,
+          description: isIn ? `The team let you back into ${campaignName}. You can submit clips to it again.` : `The team lifted your removal from ${campaignName}. Join it again with one of your accounts to submit clips.`,
+          footer: { text: "The brief and rules are on the campaign's page on viralytics.online" },
+        },
+      ],
+    });
+  });
+}
+
 /** Tells each clipper how their clips were reviewed: one DM per person, however many clips. */
 export function clipsReviewed(ids: string[], status: "APPROVED" | "REJECTED" | string, note: string | null | undefined) {
   if (status !== "APPROVED" && status !== "REJECTED") return;

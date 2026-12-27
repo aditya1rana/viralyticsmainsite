@@ -24,7 +24,8 @@ import {
   setSubmissionViews,
 } from "@/lib/server/admin";
 import { revokeLogin } from "@/lib/server/logins";
-import { accountApproved, accountDeclined, analyticsReviewed, reportError } from "@/lib/server/notify";
+import { addAccountToCampaign, letBackIn, removeFromCampaign } from "@/lib/server/campaignPeople";
+import { accountApproved, accountDeclined, analyticsReviewed, backInCampaign, removedFromCampaign, reportError } from "@/lib/server/notify";
 import { reviewAnalytics } from "@/lib/server/clipAnalytics";
 import { COLLECTING_ANALYTICS } from "@/lib/clipAnalytics";
 import { setInquiryHandled } from "@/lib/server/inquiries";
@@ -178,6 +179,45 @@ export async function reviewApplicationAction(_: unknown, form: FormData): Promi
     if (approve) accountApproved(row.application.userId, row.application.campaignId, row.application.campaign.name, row.account.platform, row.account.handle);
     else accountDeclined(row.application.userId, row.application.campaignId, row.application.campaign.name, row.account.platform, row.account.handle, note);
     return { ok: true, message: approve ? "Approved." : "Declined." };
+  });
+}
+
+/** Takes someone out of a campaign (fields: campaignId, userId, note) and tells them, with the reason if one was given. */
+export async function removeFromCampaignAction(_: unknown, form: FormData): Promise<ActionResult> {
+  return attempt(async () => {
+    const admin = await requireAdmin();
+    const campaignId = String(form.get("campaignId") ?? "");
+    const userId = String(form.get("userId") ?? "");
+    const note = String(form.get("note") ?? "").trim().slice(0, 500);
+    const c = await removeFromCampaign(campaignId, userId, admin.id, note);
+    updateTag(`campaign:${campaignId}`);
+    removedFromCampaign(userId, campaignId, c.name, note);
+    return { ok: true, message: "Removed." };
+  });
+}
+
+/** Undoes a removal (fields: campaignId, userId) and tells the clipper. */
+export async function letBackInAction(_: unknown, form: FormData): Promise<ActionResult> {
+  return attempt(async () => {
+    const admin = await requireAdmin();
+    const campaignId = String(form.get("campaignId") ?? "");
+    const userId = String(form.get("userId") ?? "");
+    const back = await letBackIn(campaignId, userId, admin.id);
+    updateTag(`campaign:${campaignId}`);
+    backInCampaign(userId, campaignId, back.campaign.name, back.in);
+    return { ok: true, message: back.in ? "They're back in." : "They can join again." };
+  });
+}
+
+/** Puts another of a clipper's verified accounts in a campaign, approved (fields: campaignId, accountId). */
+export async function addAccountToCampaignAction(_: unknown, form: FormData): Promise<ActionResult> {
+  return attempt(async () => {
+    const admin = await requireAdmin();
+    const campaignId = String(form.get("campaignId") ?? "");
+    const { campaign, account } = await addAccountToCampaign(campaignId, String(form.get("accountId") ?? ""), admin.id);
+    updateTag(`campaign:${campaignId}`);
+    accountApproved(account.userId, campaignId, campaign.name, account.platform, account.handle);
+    return { ok: true, message: "Added." };
   });
 }
 
