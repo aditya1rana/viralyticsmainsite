@@ -21,6 +21,14 @@ import { Container, Eyebrow, SectionHeading } from "@/components/ui/Section";
 import { homeFaq } from "@/content/faq";
 import { JsonLd, faqJsonLd } from "@/components/JsonLd";
 import { site } from "@/lib/site";
+import { pageMeta } from "@/lib/seo";
+
+export const metadata = pageMeta({
+  title: "Clipping agency for brands, podcasters & creators · Viralytics",
+  description: site.description,
+  path: "/",
+  absolute: true,
+});
 
 export default function Home() {
   return (
@@ -111,6 +119,10 @@ export default function Home() {
               <SectionHeading tc="10" eyebrow="FAQ" title="Straight answers." />
               <Reveal delay={0.1} className="mt-8 text-mute">
                 More detail in the{" "}
+                <Link href="/guides" className="text-bone underline decoration-signal underline-offset-4">
+                  guides
+                </Link>
+                ,{" "}
                 <Link href="/docs" className="text-bone underline decoration-signal underline-offset-4">
                   docs
                 </Link>{" "}

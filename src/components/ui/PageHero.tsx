@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { Reveal, StaggerWords } from "./Reveal";
 import { Container, Eyebrow } from "./Section";
+import { JsonLd, breadcrumbJsonLd } from "@/components/JsonLd";
 
 export function PageHero({
   eyebrow,
@@ -26,6 +27,7 @@ export function PageHero({
   return (
     <section className="relative isolate overflow-hidden border-b border-line pb-12 pt-[108px] sm:pb-24 sm:pt-[170px]">
       <div aria-hidden className="glow absolute -top-40 left-[10%] -z-10 h-[420px] w-[720px]" style={{ "--glow": "rgb(255 90 31 / 0.11)", "--soft": "120px" } as CSSProperties} />
+      {crumbs && !crumbs.some((c) => c.href === "#") && <JsonLd data={breadcrumbJsonLd(crumbs)} />}
       <Container>
         {crumbs && (
           <nav aria-label="Breadcrumb" className="mb-6 sm:mb-8">

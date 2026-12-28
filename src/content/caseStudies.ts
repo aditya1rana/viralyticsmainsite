@@ -17,6 +17,8 @@ export type CaseStudy = {
   approach?: string;
   videos?: number;
   summary: string;
+  /** Shorter version of the summary for search results, when it runs past about 155 characters. */
+  seoDescription?: string;
   screenshots?: { src: string; alt: string }[];
   /** Id of a clip in `reels.ts` from this campaign, shown beside the study (it plays on hover). */
   reel?: string;
@@ -110,6 +112,7 @@ export const caseStudies: CaseStudy[] = [
     period: "Live since 9 Dec 2026",
     asOf: "14 Dec 2026",
     reel: "london-blackjack",
+    seoDescription: "A creative clipping campaign that's live now. The first 4 approved clips reached 91,900 views by 14 December 2026, with 93 more in review.",
     summary:
       "A creative clipping campaign that is running now: clippers cut best plays, funny moments, reactions and highlights into short clips for their own pages. The first 4 approved clips have reached 91,900 views, with 93 more in review.",
   },

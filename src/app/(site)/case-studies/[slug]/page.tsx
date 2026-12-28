@@ -9,6 +9,8 @@ import { Reveal } from "@/components/ui/Reveal";
 import { Container } from "@/components/ui/Section";
 import { FinalCTA } from "@/components/home/Sections";
 import { getCaseStudy, publishedCaseStudies } from "@/content/caseStudies";
+import { JsonLd, articleJsonLd } from "@/components/JsonLd";
+import { pageMeta } from "@/lib/seo";
 
 // Every slug is prerendered from generateStaticParams, so a blocking navigation is instant in practice.
 export const instant = false;
@@ -21,11 +23,7 @@ export async function generateMetadata({ params }: PageProps<"/case-studies/[slu
   const { slug } = await params;
   const s = getCaseStudy(slug);
   if (!s) return {};
-  return {
-    title: `${s.client} case study`,
-    description: `${s.summary} ${s.metrics.map((m) => `${m.value} ${m.label}`).join(" · ")}`,
-    alternates: { canonical: `/case-studies/${s.slug}` },
-  };
+  return pageMeta({ title: `${s.client} clipping case study`, description: s.seoDescription ?? s.summary, path: `/case-studies/${s.slug}` });
 }
 
 export default async function CaseStudyPage({ params }: PageProps<"/case-studies/[slug]">) {
@@ -45,6 +43,7 @@ export default async function CaseStudyPage({ params }: PageProps<"/case-studies
 
   return (
     <>
+      <JsonLd data={articleJsonLd({ headline: s.title, description: s.summary, path: `/case-studies/${s.slug}` })} />
       <PageHero
         eyebrow="Case study"
         tc="CS"

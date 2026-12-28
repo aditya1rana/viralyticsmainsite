@@ -13,6 +13,9 @@ import { ProcessTimeline } from "@/components/home/ProcessTimeline";
 import { getSolution, solutions } from "@/content/solutions";
 import { getCampaign } from "@/content/campaigns";
 import { site } from "@/lib/site";
+import { pageMeta } from "@/lib/seo";
+import { JsonLd, serviceJsonLd } from "@/components/JsonLd";
+import { Answers } from "@/components/guides/Answers";
 
 // Every slug is prerendered from generateStaticParams, so a blocking navigation is instant in practice.
 export const instant = false;
@@ -25,11 +28,7 @@ export async function generateMetadata({ params }: PageProps<"/solutions/[slug]"
   const { slug } = await params;
   const s = getSolution(slug);
   if (!s) return {};
-  return {
-    title: `Clipping for ${s.title.toLowerCase()}`,
-    description: `${s.headline} ${s.short}`,
-    alternates: { canonical: `/solutions/${s.slug}` },
-  };
+  return pageMeta({ ...s.seo, path: `/solutions/${s.slug}` });
 }
 
 export default async function SolutionPage({ params }: PageProps<"/solutions/[slug]">) {
@@ -41,8 +40,9 @@ export default async function SolutionPage({ params }: PageProps<"/solutions/[sl
 
   return (
     <>
+      <JsonLd data={serviceJsonLd({ name: s.seo.title, type: "Video clipping", description: s.body, path: `/solutions/${s.slug}`, audience: s.title })} />
       <PageHero
-        eyebrow={`For ${s.title.toLowerCase()}`}
+        eyebrow={s.seo.title}
         title={s.headline}
         intro={s.body}
         crumbs={[
@@ -98,7 +98,7 @@ export default async function SolutionPage({ params }: PageProps<"/solutions/[sl
 
       <section className="border-y border-line bg-ink-2 py-14 sm:py-20 lg:py-28">
         <Container>
-          <SectionHeading tc="03" eyebrow="Our approach" title={`How we work with ${s.title.toLowerCase()}.`} />
+          <SectionHeading tc="03" eyebrow="Our approach" title={`How we work with ${s.who}.`} />
           <div className="mt-14 grid border-t border-line-2 md:grid-cols-3">
             {s.approach.map((a, i) => (
               <Reveal key={a.title} delay={i * 0.06} className={`border-b border-line py-9 md:border-b-0 md:pr-8 ${i ? "md:border-l md:pl-8" : ""}`}>
@@ -152,6 +152,8 @@ export default async function SolutionPage({ params }: PageProps<"/solutions/[sl
           </div>
         </Container>
       </section>
+
+      <Answers tc="06" title="Asked before you start." items={s.faq} guides={s.guides} />
 
       <FinalCTA />
     </>

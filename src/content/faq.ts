@@ -1,9 +1,14 @@
-export type Faq = { q: string; a: string };
+export type Faq = {
+  q: string;
+  a: string;
+  /** Where to read more, shown under the answer. */
+  link?: { href: string; label: string };
+};
 
 export const homeFaq: Faq[] = [
   {
     q: "What does Viralytics actually do?",
-    a: "We turn long-form content such as podcasts, interviews, YouTube videos and raw footage into short-form clips, then distribute them through a network of 1,000+ clippers across Instagram Reels, TikTok and YouTube Shorts, plus X where a campaign needs it.",
+    a: "Viralytics is a clipping agency. We turn long-form content such as podcasts, interviews, YouTube videos and raw footage into short-form clips, then distribute them through a network of 1,000+ clippers across Instagram Reels, TikTok and YouTube Shorts, plus X where a campaign needs it.",
   },
   {
     q: "What's the difference between reposting and creative clipping?",
@@ -16,6 +21,7 @@ export const homeFaq: Faq[] = [
   {
     q: "How much does a campaign cost?",
     a: "Every campaign is scoped individually. Budgets, CPM rates, minimum view requirements, maximum payouts and eligibility rules depend on the campaign model, platforms and goals. Book a strategy call and we'll walk you through what fits.",
+    link: { href: "/guides/clipping-campaign-cost", label: "Typical rates and a budget calculator" },
   },
   {
     q: "Do you guarantee views or virality?",
@@ -32,6 +38,7 @@ export const homeFaq: Faq[] = [
   {
     q: "I'm a clipper. How do I join?",
     a: "Join our Discord. Campaigns, briefs and updates are shared there, and each campaign sets out its own rules and payout terms.",
+    link: { href: "/guides/get-paid-to-clip-videos", label: "How to get paid to clip videos" },
   },
 ];
 
@@ -40,7 +47,7 @@ export const earnFaq: Faq[] = [
   { q: "Who can join?", a: "Anyone in the Viralytics Discord. Some campaigns ask for connected accounts, a minimum follower count or a certain niche; the brief says so up front." },
   { q: "How is my pay worked out?", a: "Each campaign sets a rate, usually per 1,000 views. Approved views on your clips are multiplied by that rate. Budgets are shared, so when a campaign's budget runs out it stops paying for new views. Views only count while a campaign is live: once it's paused or ended, views your clips get after that aren't paid." },
   { q: "Do I need a big following?", a: "Not for every campaign. Some are open to everyone; others ask for a minimum follower count or certain platforms. Each brief says so." },
-  { q: "How much can I earn?", a: "It depends on the campaign. Payout rates, minimum view requirements, maximum payouts and eligibility rules are set per campaign and shared in the brief. We don't publish a universal rate." },
+  { q: "How much can I earn?", a: "It depends on the campaign. Payout rates, minimum view requirements, maximum payouts and eligibility rules are set per campaign and shared in the brief. We don't publish a universal rate.", link: { href: "/guides/get-paid-to-clip-videos", label: "What clips really pay" } },
   { q: "Which platforms can I post on?", a: "Mainly Instagram Reels, TikTok and YouTube Shorts, plus X on some campaigns. Each campaign lists its eligible platforms." },
   { q: "What's the difference between reposting and creative campaigns?", a: "In a reposting campaign you post approved edits exactly as supplied. In a creative campaign you get source footage and make your own edits within the guidelines." },
   { q: "Why do I need a code in my bio?", a: "It proves the page is yours, so nobody can submit your videos. Once your account shows as verified you can take the code out of your bio." },

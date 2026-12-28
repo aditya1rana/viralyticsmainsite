@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { PageHero } from "@/components/ui/PageHero";
 import { Button } from "@/components/ui/Button";
 import { CaseStudyRow } from "@/components/reels/CaseStudyRow";
@@ -9,12 +8,13 @@ import { Container } from "@/components/ui/Section";
 import { FinalCTA } from "@/components/home/Sections";
 import { publishedCaseStudies } from "@/content/caseStudies";
 import { site } from "@/lib/site";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Case studies",
-  description: "Campaign results from Viralytics short-form clipping and distribution campaigns.",
-  alternates: { canonical: "/case-studies" },
-};
+export const metadata = pageMeta({
+  title: "Clipping case studies with real numbers",
+  description: "What our clipping campaigns did, with the clips, clippers and views for each: 15M+ views for Zarna Garg, 1.5M for a health app, and Duel, live now.",
+  path: "/case-studies",
+});
 
 export default function CaseStudiesPage() {
   return (

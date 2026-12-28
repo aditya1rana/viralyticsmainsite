@@ -18,6 +18,7 @@ export function DocPage({
   children,
   crumbs,
   related,
+  aside,
 }: {
   eyebrow: string;
   title: string;
@@ -27,6 +28,8 @@ export function DocPage({
   children: ReactNode;
   crumbs?: { label: string; href: string }[];
   related?: { label: string; href: string }[];
+  /** Shown beside the title (clips, for the guides). */
+  aside?: ReactNode;
 }) {
   return (
     <>
@@ -35,6 +38,7 @@ export function DocPage({
         title={title}
         intro={intro}
         crumbs={crumbs ?? [{ label: title, href: "#" }]}
+        aside={aside}
       />
       <Container className="py-16 sm:py-20">
         <div className="grid gap-12 lg:grid-cols-12">
@@ -78,7 +82,7 @@ export function DocPage({
               )}
             </div>
           </aside>
-          <article className="prose-vx max-w-3xl lg:col-span-8 lg:col-start-5">
+          <article className="prose-vx min-w-0 max-w-3xl lg:col-span-8 lg:col-start-5">
             {children}
             <div className="!mt-16 flex flex-col gap-4 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-between">
               <p className="!m-0 text-[0.95rem]">Questions about this page?</p>

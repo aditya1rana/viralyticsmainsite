@@ -1,16 +1,16 @@
-import type { Metadata } from "next";
 import { ArrowUpRight, LifeBuoy, ShieldCheck, Activity } from "lucide-react";
 import { PageHero } from "@/components/ui/PageHero";
 import { Reveal } from "@/components/ui/Reveal";
 import { Container } from "@/components/ui/Section";
 import { RowLink, RuleItem } from "@/components/ui/Open";
 import { docs } from "@/content/docs";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Docs",
-  description: "Guides to Viralytics campaigns: getting started, campaign models, content requirements, performance, verification and the clipper guide.",
-  alternates: { canonical: "/docs" },
-};
+export const metadata = pageMeta({
+  title: "Clipping campaign docs",
+  description: "How Viralytics campaigns work: getting started, campaign models, preparing footage, writing guidelines, how views are verified, and the clipper guide.",
+  path: "/docs",
+});
 
 export default function DocsIndex() {
   const categories = Array.from(new Set(docs.map((d) => d.category)));

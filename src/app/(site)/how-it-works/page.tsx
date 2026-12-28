@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { PageHero } from "@/components/ui/PageHero";
 import { Button } from "@/components/ui/Button";
 import { Container, SectionHeading } from "@/components/ui/Section";
@@ -6,12 +5,13 @@ import { ProcessTimeline } from "@/components/home/ProcessTimeline";
 import { CampaignSwitcher } from "@/components/home/CampaignSwitcher";
 import { FinalCTA } from "@/components/home/Sections";
 import { site } from "@/lib/site";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "How it works",
-  description: "Discovery, planning, content creation, distribution, performance tracking and optimization — how every Viralytics campaign runs.",
-  alternates: { canonical: "/how-it-works" },
-};
+export const metadata = pageMeta({
+  title: "How a clipping campaign works, step by step",
+  description: "The six steps of a clipping campaign: discovery, planning, content creation, distribution, tracking and optimization, and what happens in each.",
+  path: "/how-it-works",
+});
 
 export default function HowItWorksPage() {
   return (

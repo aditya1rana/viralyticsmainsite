@@ -22,7 +22,7 @@ export function Footer() {
               <span className="display text-xl">VIRALYTICS</span>
             </Link>
             <p className="mt-6 max-w-sm text-pretty leading-relaxed text-mute">
-              A creator-powered clipping and distribution company. We turn long-form video into short-form clips and
+              Viralytics is a creator-powered clipping agency. We turn long-form video into short-form clips and
               put them in front of new audiences through a network of {site.clippersLabel} clippers.
             </p>
             <div className="mt-6 flex flex-col text-[0.95rem]">

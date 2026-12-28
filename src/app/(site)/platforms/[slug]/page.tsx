@@ -10,6 +10,9 @@ import { ArrowLink } from "@/components/ui/Open";
 import { getPlatform, platforms } from "@/content/platforms";
 import { reels as allReels } from "@/content/reels";
 import { site } from "@/lib/site";
+import { pageMeta } from "@/lib/seo";
+import { JsonLd, serviceJsonLd } from "@/components/JsonLd";
+import { Answers } from "@/components/guides/Answers";
 
 // Every slug is prerendered from generateStaticParams, so a blocking navigation is instant in practice.
 export const instant = false;
@@ -22,7 +25,7 @@ export async function generateMetadata({ params }: PageProps<"/platforms/[slug]"
   const { slug } = await params;
   const p = getPlatform(slug);
   if (!p) return {};
-  return { title: `${p.name} clipping & distribution`, description: `${p.headline} ${p.short}`, alternates: { canonical: `/platforms/${p.slug}` } };
+  return pageMeta({ ...p.seo, path: `/platforms/${p.slug}` });
 }
 
 export default async function PlatformPage({ params }: PageProps<"/platforms/[slug]">) {
@@ -39,8 +42,9 @@ export default async function PlatformPage({ params }: PageProps<"/platforms/[sl
 
   return (
     <>
+      <JsonLd data={serviceJsonLd({ name: `${p.name} clipping`, type: "Video clipping", description: p.body, path: `/platforms/${p.slug}` })} />
       <PageHero
-        eyebrow={p.name}
+        eyebrow={p.seo.title}
         title={p.headline}
         intro={p.body}
         crumbs={[
@@ -80,6 +84,8 @@ export default async function PlatformPage({ params }: PageProps<"/platforms/[sl
           </div>
         </Container>
       </section>
+
+      <Answers tc="02" title={`Clipping on ${p.name}.`} items={p.faq} guides={p.guides} />
 
       <FinalCTA />
     </>

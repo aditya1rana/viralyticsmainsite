@@ -1,13 +1,13 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { DocPage } from "@/components/ui/DocPage";
 import { site } from "@/lib/site";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata = pageMeta({
   title: "Terms of service",
   description: "The terms that apply to using the Viralytics website and services.",
-  alternates: { canonical: "/terms" },
-};
+  path: "/terms",
+});
 
 const toc = [
   { id: "acceptance", label: "Acceptance" },

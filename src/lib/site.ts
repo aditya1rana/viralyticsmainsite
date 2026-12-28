@@ -18,7 +18,7 @@ export const site = {
   } as Record<string, { to: string; home: string }>,
   tagline: "Your content. Everywhere.",
   description:
-    "Viralytics turns long-form video into short-form clips and distributes them through a network of 1,000+ clippers across Instagram Reels, TikTok and YouTube Shorts.",
+    "Viralytics is a clipping agency. We turn long videos into short clips, posted by 1,000+ clippers on TikTok, Instagram Reels and YouTube Shorts.",
   founders: ["Aditya", "Parampreet"],
   // Fallback when the live Discord count is unavailable.
   clippers: 1000,
@@ -32,6 +32,9 @@ export const site = {
   bookingUrl: "https://cal.com/viralytics-oaw1jf",
   discordUrl: "https://discord.com/invite/gCgdjB86RP",
   discordInviteCode: "gCgdjB86RP",
+  // Public company profiles (LinkedIn, Instagram, X, Clutch, Crunchbase…). Add each full link here once it exists:
+  // search engines and AI assistants use them to tell this Viralytics from others with the same name.
+  profiles: [] as string[],
   // Last time the legal and policy pages were materially revised.
   policyUpdated: "7 December 2026",
 } as const;
@@ -81,6 +84,7 @@ export const footerNav: { title: string; items: (NavItem & { external?: boolean 
   {
     title: "Resources",
     items: [
+      { label: "Guides", href: "/guides" },
       { label: "Docs", href: "/docs" },
       { label: "Support", href: "/support" },
       { label: "System status", href: "/status" },

@@ -8,6 +8,8 @@ export type Doc = {
   category: "Getting started" | "Campaigns" | "Performance" | "Community" | "Reference";
   title: string;
   description: string;
+  /** Title and description in search results, when the ones on the page are too short to stand alone. */
+  seo?: { title: string; description: string };
   sections: DocSection[];
 };
 
@@ -17,6 +19,10 @@ export const docs: Doc[] = [
     category: "Getting started",
     title: "Getting started with Viralytics",
     description: "What happens from your first call to your campaign going live, and what to prepare.",
+    seo: {
+      title: "How to start a clipping campaign",
+      description: "The steps from first call to a live clipping campaign with Viralytics, and what to prepare: footage links, goals, platforms and brand guidelines.",
+    },
     sections: [
       {
         id: "overview",
@@ -82,6 +88,10 @@ export const docs: Doc[] = [
     category: "Campaigns",
     title: "Choosing a campaign model",
     description: "How reposting, creative clipping and end-to-end campaigns differ, and when to use each.",
+    seo: {
+      title: "Reposting vs creative vs end-to-end clipping",
+      description: "How reposting, creative clipping and end-to-end campaigns differ: who edits, how much control you keep, and when to use each one.",
+    },
     sections: [
       {
         id: "reposting",
@@ -178,6 +188,10 @@ export const docs: Doc[] = [
     category: "Campaigns",
     title: "Preparing your source content",
     description: "Formats, rights and practical tips for footage and clips you send us.",
+    seo: {
+      title: "How to prepare footage for clipping",
+      description: "What footage works best for clipping, how to deliver files, and the rights and permissions you need before clips are posted.",
+    },
     sections: [
       {
         id: "what-works",
@@ -219,6 +233,10 @@ export const docs: Doc[] = [
     category: "Campaigns",
     title: "Writing campaign guidelines",
     description: "How to brief the network so clips stay on-message.",
+    seo: {
+      title: "How to write a clipping campaign brief",
+      description: "What to put in a clipping brief so clips stay on-message: the message, required tags, off-limits topics, platforms, examples and disclosure.",
+    },
     sections: [
       {
         id: "include",
@@ -251,6 +269,10 @@ export const docs: Doc[] = [
     category: "Performance",
     title: "Performance, CPM and reporting",
     description: "How campaigns are measured, what eligible views are and how CPM pricing works.",
+    seo: {
+      title: "Clipping CPM, eligible views and reporting",
+      description: "How clipping campaigns are measured: what an eligible view is, how pricing per 1,000 views (CPM) works, and what is reported.",
+    },
     sections: [
       {
         id: "metrics",
@@ -294,6 +316,10 @@ export const docs: Doc[] = [
     category: "Performance",
     title: "How views are verified",
     description: "What makes a view eligible, and what doesn't count.",
+    seo: {
+      title: "How clipping views are verified",
+      description: "How Viralytics checks that views are real: link review, platform analytics, and the clips and views that never count, such as bought or bot traffic.",
+    },
     sections: [
       {
         id: "process",
@@ -327,6 +353,10 @@ export const docs: Doc[] = [
     category: "Community",
     title: "Clipper guide",
     description: "How to join the community, take part in campaigns and get paid.",
+    seo: {
+      title: "Clipper guide: campaigns, rules and payouts",
+      description: "How to join Viralytics as a clipper, take part in a campaign, submit your clips and get paid for eligible, verified views.",
+    },
     sections: [
       {
         id: "join",
@@ -377,6 +407,10 @@ export const docs: Doc[] = [
     category: "Reference",
     title: "Glossary",
     description: "Short definitions of the terms used across Viralytics campaigns.",
+    seo: {
+      title: "Clipping glossary: CPM, clipper, eligible views",
+      description: "Short definitions of clipping terms: clip, clipper, hook, reposting campaign, creative clipping, submission, eligible views and CPM.",
+    },
     sections: [
       {
         id: "terms",

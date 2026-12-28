@@ -9,6 +9,9 @@ import { FinalCTA } from "@/components/home/Sections";
 import { FanVisual, PipelineVisual, VariantsVisual } from "@/components/visual/ServiceVisuals";
 import { campaigns, getCampaign } from "@/content/campaigns";
 import { site } from "@/lib/site";
+import { pageMeta } from "@/lib/seo";
+import { JsonLd, serviceJsonLd } from "@/components/JsonLd";
+import { GuideRows } from "@/components/guides/Answers";
 
 // Every slug is prerendered from generateStaticParams, so a blocking navigation is instant in practice.
 export const instant = false;
@@ -21,11 +24,7 @@ export async function generateMetadata({ params }: PageProps<"/campaigns/[slug]"
   const { slug } = await params;
   const c = getCampaign(slug);
   if (!c) return {};
-  return {
-    title: c.name,
-    description: `${c.tagline} ${c.summary}`.slice(0, 300),
-    alternates: { canonical: `/campaigns/${c.slug}` },
-  };
+  return pageMeta({ ...c.seo, path: `/campaigns/${c.slug}` });
 }
 
 const visuals = {
@@ -43,6 +42,7 @@ export default async function CampaignPage({ params }: PageProps<"/campaigns/[sl
 
   return (
     <>
+      <JsonLd data={serviceJsonLd({ name: c.name, type: "Clipping campaign", description: `${c.summary} ${c.whyItWorks}`, path: `/campaigns/${c.slug}` })} />
       <PageHero
         eyebrow={`Campaign model ${c.code}`}
         tc={c.code}
@@ -151,7 +151,9 @@ export default async function CampaignPage({ params }: PageProps<"/campaigns/[sl
             </Note>
           </Reveal>
 
-          <div className="mt-14 flex flex-col gap-4 border-t border-line pt-8 sm:flex-row sm:items-center sm:justify-between">
+          <h2 className="label mt-16 text-dim">Read next</h2>
+          <GuideRows slugs={["clipping-campaign-cost", "how-to-choose-a-clipping-agency"]} className="mt-4" />
+          <div className="mt-10 flex flex-col gap-4 pt-4 sm:flex-row sm:items-center sm:justify-between">
             <ArrowLink href="/campaigns" tone="mute">
               All campaign models
             </ArrowLink>

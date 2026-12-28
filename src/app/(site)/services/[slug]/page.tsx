@@ -12,6 +12,9 @@ import { CutVisual, FanVisual, PipelineVisual, VariantsVisual } from "@/componen
 import { getService, services } from "@/content/services";
 import { campaigns } from "@/content/campaigns";
 import { site } from "@/lib/site";
+import { pageMeta } from "@/lib/seo";
+import { JsonLd, serviceJsonLd } from "@/components/JsonLd";
+import { GuideRows } from "@/components/guides/Answers";
 
 // Every slug is prerendered from generateStaticParams, so a blocking navigation is instant in practice.
 export const instant = false;
@@ -27,7 +30,7 @@ export async function generateMetadata({ params }: PageProps<"/services/[slug]">
   const { slug } = await params;
   const s = getService(slug);
   if (!s) return {};
-  return { title: s.title, description: `${s.lead} ${s.body}`.slice(0, 300), alternates: { canonical: s.href } };
+  return pageMeta({ title: s.seo?.title ?? s.title, description: s.seo?.description ?? s.lead, path: s.href });
 }
 
 export default async function ServicePage({ params }: PageProps<"/services/[slug]">) {
@@ -38,6 +41,7 @@ export default async function ServicePage({ params }: PageProps<"/services/[slug
 
   return (
     <>
+      <JsonLd data={serviceJsonLd({ name: s.title, type: "Video clipping", description: s.body, path: s.href })} />
       <PageHero
         eyebrow={`Service ${s.n}`}
         title={s.title}
@@ -115,7 +119,9 @@ export default async function ServicePage({ params }: PageProps<"/services/[slug
               </Reveal>
             ))}
           </div>
-          <div className="mt-14 flex flex-col gap-4 border-t border-line pt-8 sm:flex-row sm:items-center sm:justify-between">
+          <h2 className="label mt-16 text-dim">Read next</h2>
+          <GuideRows slugs={["what-is-a-clipping-agency", "clipping-campaign-cost"]} className="mt-4" />
+          <div className="mt-10 flex flex-col gap-4 pt-4 sm:flex-row sm:items-center sm:justify-between">
             <ArrowLink href="/services" tone="mute">
               All services
             </ArrowLink>

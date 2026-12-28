@@ -1,15 +1,15 @@
-import type { Metadata } from "next";
 import { PageHero } from "@/components/ui/PageHero";
 import { Reveal } from "@/components/ui/Reveal";
 import { Container, SectionHeading } from "@/components/ui/Section";
 import { RowLink } from "@/components/ui/Open";
 import { site } from "@/lib/site";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata = pageMeta({
   title: "Trust center",
   description: "How Viralytics operates: honest claims, verified views, rights and permissions, data handling and security.",
-  alternates: { canonical: "/trust" },
-};
+  path: "/trust",
+});
 
 const commitments = [
   { t: "No made-up numbers", d: "We only publish results that have been tracked and verified. No invented stats, testimonials or client logos." },

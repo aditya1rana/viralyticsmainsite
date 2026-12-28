@@ -71,7 +71,7 @@ export function Hero() {
             <p className="eyebrow flex items-center gap-3 text-mute">
               <span aria-hidden className="h-[2px] w-5 bg-signal" />
               <span>
-                Short-form clipping &amp; <span className="hidden sm:inline">creator-powered </span>distribution
+                Clipping agency for brands<span className="hidden sm:inline">, podcasters</span> &amp; creators
               </span>
             </p>
           </Reveal>

@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { PageHero } from "@/components/ui/PageHero";
@@ -8,12 +7,13 @@ import { FinalCTA } from "@/components/home/Sections";
 import { solutions } from "@/content/solutions";
 import { site } from "@/lib/site";
 import { Button } from "@/components/ui/Button";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Who we work with",
-  description: "Clipping and distribution for brands, podcasters, creators, AI startups and SaaS, artists and personal brands.",
-  alternates: { canonical: "/solutions" },
-};
+export const metadata = pageMeta({
+  title: "Clipping for brands, podcasts, music and SaaS",
+  description: "How clipping works for brands, podcasters, YouTubers, AI startups, artists and personal brands, and which campaign we'd start each of them with.",
+  path: "/solutions",
+});
 
 export default function SolutionsIndex() {
   return (

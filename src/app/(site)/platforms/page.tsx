@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { PageHero } from "@/components/ui/PageHero";
@@ -7,12 +6,13 @@ import { Container } from "@/components/ui/Section";
 import { FinalCTA } from "@/components/home/Sections";
 import { PlatformIcon } from "@/components/brand/PlatformIcon";
 import { platforms } from "@/content/platforms";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Platforms",
-  description: "Short-form distribution on Instagram Reels, TikTok and YouTube Shorts, with X when a campaign needs it.",
-  alternates: { canonical: "/platforms" },
-};
+export const metadata = pageMeta({
+  title: "Clipping on TikTok, Reels, Shorts and X",
+  description: "Where our clippers post your clips: Instagram Reels, TikTok and YouTube Shorts, with X when a campaign needs it. See how we plan for each one.",
+  path: "/platforms",
+});
 
 export default function PlatformsIndex() {
   return (

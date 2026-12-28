@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Check, Minus } from "lucide-react";
 import { PageHero } from "@/components/ui/PageHero";
@@ -11,13 +10,13 @@ import { CampaignFinder } from "@/components/campaigns/CampaignFinder";
 import { FinalCTA } from "@/components/home/Sections";
 import { campaigns } from "@/content/campaigns";
 import { site } from "@/lib/site";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Campaigns",
-  description:
-    "Reposting campaigns, creative clipping campaigns and end-to-end campaigns. Choose how much creative control you keep and how much we run for you.",
-  alternates: { canonical: "/campaigns" },
-};
+export const metadata = pageMeta({
+  title: "Clipping campaigns: three ways to run one",
+  description: "Approve every edit, let clippers cut their own, or hand us the whole campaign. Compare the three kinds of clipping campaign and find the one that fits.",
+  path: "/campaigns",
+});
 
 const compare: { label: string; values: (string | boolean)[] }[] = [
   { label: "Who edits the clips", values: ["You, or approved editors", "Clippers, within guidelines", "Viralytics, as scoped"] },

@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { PageHero } from "@/components/ui/PageHero";
 import { Button } from "@/components/ui/Button";
 import { ArrowLink, RowLink } from "@/components/ui/Open";
@@ -9,15 +8,15 @@ import { FinalCTA } from "@/components/home/Sections";
 import { CutVisual, FanVisual, PipelineVisual, VariantsVisual } from "@/components/visual/ServiceVisuals";
 import { site } from "@/lib/site";
 import { services } from "@/content/services";
+import { pageMeta } from "@/lib/seo";
 
 const visuals = { cut: <CutVisual />, fan: <FanVisual />, variants: <VariantsVisual />, pipeline: <PipelineVisual /> };
 
-export const metadata: Metadata = {
-  title: "Services",
-  description:
-    "Short-form content clipping, reposting and distribution, creative clipping and end-to-end campaigns — delivered through a network of 1,000+ clippers.",
-  alternates: { canonical: "/services" },
-};
+export const metadata = pageMeta({
+  title: "Clipping services: editing and distribution",
+  description: "Short-form clipping, reposting, creative clipping and full campaigns. We cut your videos into clips, and 1,000+ clippers post them on their own pages.",
+  path: "/services",
+});
 
 export default function ServicesPage() {
   return (

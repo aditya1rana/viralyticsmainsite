@@ -1,13 +1,13 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { DocPage } from "@/components/ui/DocPage";
 import { site } from "@/lib/site";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata = pageMeta({
   title: "Data deletion",
   description: "How to request deletion of your personal data held by Viralytics.",
-  alternates: { canonical: "/data-deletion" },
-};
+  path: "/data-deletion",
+});
 
 const mailto = `mailto:${site.email}?subject=${encodeURIComponent("Data deletion request")}&body=${encodeURIComponent(
   "Name:\nEmail address(es) you used with Viralytics:\nDiscord username (if any):\nWhat you'd like deleted (everything, or specific data):\n",

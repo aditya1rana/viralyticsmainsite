@@ -3,6 +3,8 @@
 export type Service = {
   id: string;
   n: string;
+  /** Title and description in search results. */
+  seo?: { title: string; description: string };
   title: string;
   lead: string;
   body: string;
@@ -20,6 +22,10 @@ export const services: Service[] = [
     href: "/services/short-form-clipping",
     n: "01",
     title: "Short-form content clipping",
+    seo: {
+      title: "Short-form video clipping service",
+      description: "We find the strongest moments in your podcasts, interviews and videos and cut them into captioned clips for TikTok, Instagram Reels and YouTube Shorts.",
+    },
     lead: "Long-form in. Short-form that holds attention out.",
     body: "We transform podcasts, interviews, YouTube videos, creator and brand content, promotional and educational videos, and raw footage into short-form videos for Instagram Reels, TikTok and YouTube Shorts. The job is to find the moments worth watching, open with a hook and cut each piece for the platform it's going to. Depending on the campaign, editors follow your guidelines exactly or work with creative freedom.",
     get: ["Short-form video editing", "Multiple content variations", "Captions and subtitles", "Engaging hooks", "Platform-specific editing", "Scalable content production"],
@@ -32,6 +38,10 @@ export const services: Service[] = [
     href: "/services/content-distribution",
     n: "02",
     title: "Reposting & distribution",
+    seo: {
+      title: "Clip distribution on 1,000+ creator pages",
+      description: "Your approved clips, posted exactly as supplied by 1,000+ clippers on their own TikTok, Instagram Reels and YouTube Shorts pages, with views tracked.",
+    },
     lead: "Your approved clips, published across a thousand pages.",
     body: "Rather than publishing only on your own accounts, your content goes out through our network of 1,000+ independent clippers. In a reposting campaign, clippers publish ready-made edits exactly as supplied, so every clip that goes live is one you've already approved and your brand identity stays consistent.",
     get: ["Access to 1,000+ clippers", "Multi-platform distribution", "Wider opportunities for organic reach", "Scalable campaigns", "Campaign coordination", "View and performance tracking"],

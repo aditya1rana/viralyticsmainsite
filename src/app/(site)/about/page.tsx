@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { PageHero } from "@/components/ui/PageHero";
 import { Button } from "@/components/ui/Button";
 import { Reveal } from "@/components/ui/Reveal";
@@ -7,13 +6,14 @@ import { Manifesto } from "@/components/home/Manifesto";
 import { FinalCTA } from "@/components/home/Sections";
 import { DiscordLive, LiveClipperCount } from "@/components/DiscordLive";
 import { site } from "@/lib/site";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "About us",
-  description:
-    "Viralytics is a creator-powered short-form clipping and distribution company founded by Aditya and Parampreet.",
-  alternates: { canonical: "/about" },
-};
+export const metadata = pageMeta({
+  title: "About Viralytics, the clipping agency",
+  description: "Viralytics is a clipping agency founded by Aditya and Parampreet. 1,000+ clippers, 50,000+ posts published and 4,000+ accounts on TikTok, Reels and Shorts.",
+  path: "/about",
+  absolute: true,
+});
 
 const principles = [
   {
@@ -42,7 +42,7 @@ export default function AboutPage() {
         tc="ABT"
         title="We help content travel further."
         accent={["further."]}
-        intro="Viralytics is a creator-powered short-form clipping and distribution platform that helps brands, creators, businesses, artists, podcasters and startups expand their online presence."
+        intro="Viralytics is a creator-powered clipping agency. We cut long videos into short clips and distribute them, to help brands, creators, businesses, artists, podcasters and startups expand their online presence."
         crumbs={[{ label: "About", href: "/about" }]}
       />
 
@@ -172,6 +172,24 @@ export default function AboutPage() {
                 </div>
               </Reveal>
             ))}
+          </div>
+        </Container>
+      </section>
+
+      {/* Several unrelated things are called Viralytics; people and search engines mix them up. */}
+      <section className="border-t border-line py-14 sm:py-20">
+        <Container>
+          <div className="grid gap-6 lg:grid-cols-12">
+            <Reveal className="lg:col-span-4">
+              <Eyebrow tc="06">The name</Eyebrow>
+            </Reveal>
+            <Reveal delay={0.08} className="lg:col-span-8">
+              <h2 className="wide text-2xl font-bold tracking-[-0.02em] sm:text-3xl">Looking for a different Viralytics?</h2>
+              <p className="mt-4 max-w-2xl text-pretty text-lg leading-relaxed text-mute">
+                We&apos;re the clipping agency at www.viralytics.online. We&apos;re not connected to Viralytics Limited, the
+                Australian biotechnology company that Merck acquired in 2018, or to other apps and tools that use the name.
+              </p>
+            </Reveal>
           </div>
         </Container>
       </section>

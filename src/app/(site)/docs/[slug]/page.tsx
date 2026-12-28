@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { DocPage } from "@/components/ui/DocPage";
 import { docs, getDoc } from "@/content/docs";
+import { pageMeta } from "@/lib/seo";
 
 // Every slug is prerendered from generateStaticParams, so a blocking navigation is instant in practice.
 export const instant = false;
@@ -16,7 +17,7 @@ export async function generateMetadata({ params }: PageProps<"/docs/[slug]">): P
   const { slug } = await params;
   const d = getDoc(slug);
   if (!d) return {};
-  return { title: d.title, description: d.description, alternates: { canonical: `/docs/${d.slug}` } };
+  return pageMeta({ title: d.seo?.title ?? d.title, description: d.seo?.description ?? d.description, path: `/docs/${d.slug}` });
 }
 
 export default async function DocArticle({ params }: PageProps<"/docs/[slug]">) {

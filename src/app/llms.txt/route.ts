@@ -1,6 +1,8 @@
 import { campaigns } from "@/content/campaigns";
+import { publishedCaseStudies } from "@/content/caseStudies";
 import { earnFaq, homeFaq } from "@/content/faq";
 import { docs } from "@/content/docs";
+import { guides } from "@/content/guides";
 import { platforms } from "@/content/platforms";
 import { services } from "@/content/services";
 import { solutions } from "@/content/solutions";
@@ -15,7 +17,22 @@ export function GET() {
     "",
     `> ${site.description}`,
     "",
-    `${site.name} is a short-form clipping and distribution agency. Brands, podcasters and creators send long-form video; a network of ${site.clippersLabel} clippers cuts it into short clips and posts them on their own TikTok, Instagram Reels and YouTube Shorts pages. ${site.postsPublishedLabel} posts have been published across ${site.accountsLabel} accounts. Clippers who want to earn from clipping join at ${site.earnUrl}.`,
+    `Brands, podcasters and creators send long-form video; a network of ${site.clippersLabel} clippers cuts it into short clips and posts them on their own TikTok, Instagram Reels and YouTube Shorts pages. ${site.postsPublishedLabel} posts have been published across ${site.accountsLabel} accounts. Clippers who want to earn from clipping join at ${site.earnUrl}.`,
+    "",
+    "## Facts",
+    `- What it is: a clipping agency (short-form video clipping and distribution)`,
+    `- Founders: ${site.founders.join(" and ")}`,
+    `- Network: ${site.clippersLabel} clippers, ${site.accountsLabel} accounts, ${site.postsPublishedLabel} posts published`,
+    "- Platforms: Instagram Reels, TikTok and YouTube Shorts, plus X on some campaigns",
+    "- Pricing: quoted per campaign; budget, rate per 1,000 views, minimum views and maximum payout are agreed before launch",
+    "- Guarantees: none on views or virality",
+    "- Name: not connected to Viralytics Limited (the biotechnology company Merck acquired in 2018) or to other apps and tools called Viralytics",
+    "",
+    "## Case studies",
+    ...publishedCaseStudies.map((c) => `- [${c.title}](${u(`/case-studies/${c.slug}`)}): ${c.summary}${c.period ? ` ${c.period}.` : ""}${c.asOf ? ` Figures as of ${c.asOf}.` : ""}`),
+    "",
+    "## Guides",
+    ...guides.map((g) => `- [${g.title}](${u(`/guides/${g.slug}`)}): ${g.answer}`),
     "",
     "## Services",
     ...services.map((s) => `- [${s.title}](${u(s.href)}): ${s.lead}`),

@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { Activity, ArrowUpRight, BookOpenText, CalendarClock, Mail } from "lucide-react";
 import { PageHero } from "@/components/ui/PageHero";
 import { Reveal } from "@/components/ui/Reveal";
@@ -8,12 +7,13 @@ import { RuleItem } from "@/components/ui/Open";
 import { InquiryForm } from "@/components/forms/InquiryForm";
 import { PlatformIcon } from "@/components/brand/PlatformIcon";
 import { site } from "@/lib/site";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata = pageMeta({
   title: "Support",
   description: "Get help with a Viralytics campaign, a clipper question, or a data request.",
-  alternates: { canonical: "/support" },
-};
+  path: "/support",
+});
 
 const faq = [
   { q: "How do I start a new campaign?", a: "Book a strategy call or send an inquiry from the contact page. We'll scope the campaign with you." },

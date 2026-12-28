@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { PageHero } from "@/components/ui/PageHero";
 import { Counter } from "@/components/ui/Counter";
 import { Reveal } from "@/components/ui/Reveal";
@@ -10,12 +9,13 @@ import { LiveClipperCount } from "@/components/DiscordLive";
 import { reels } from "@/content/reels";
 import { publishedCaseStudies } from "@/content/caseStudies";
 import { site } from "@/lib/site";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Portfolio",
-  description: "Our portfolio: real short-form posts published by Viralytics clippers across Instagram Reels, TikTok and YouTube Shorts.",
-  alternates: { canonical: "/work" },
-};
+export const metadata = pageMeta({
+  title: "Clipping portfolio: real clips we've run",
+  description: "Real clips from Viralytics campaigns, posted by our clippers on their own Instagram Reels, TikTok and YouTube Shorts pages.",
+  path: "/work",
+});
 
 export default function WorkPage() {
   return (

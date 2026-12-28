@@ -1,5 +1,4 @@
 import type { CSSProperties } from "react";
-import type { Metadata } from "next";
 import { ArrowUpRight, CalendarClock, Mail } from "lucide-react";
 import { PageHero } from "@/components/ui/PageHero";
 import { Reveal } from "@/components/ui/Reveal";
@@ -9,12 +8,13 @@ import { InquiryForm } from "@/components/forms/InquiryForm";
 import { PlatformIcon } from "@/components/brand/PlatformIcon";
 import { DiscordLive } from "@/components/DiscordLive";
 import { site } from "@/lib/site";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Contact & book a call",
-  description: "Book a strategy call with Viralytics or send a business inquiry about clipping and distribution campaigns.",
-  alternates: { canonical: "/contact" },
-};
+export const metadata = pageMeta({
+  title: "Contact us or book a clipping strategy call",
+  description: "Tell us about your footage, platforms, goals and budget, or book a strategy call. We'll tell you which clipping campaign fits.",
+  path: "/contact",
+});
 
 export default function ContactPage() {
   return (

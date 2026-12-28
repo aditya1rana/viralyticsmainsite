@@ -16,16 +16,15 @@ import { StepsPlayer } from "@/components/earn/landing/StepsPlayer";
 import { ViewsToMoney } from "@/components/earn/landing/ViewsToMoney";
 import { earnFaq } from "@/content/faq";
 import { reels } from "@/content/reels";
-import { JsonLd, faqJsonLd } from "@/components/JsonLd";
+import { JsonLd, ORG_ID, faqJsonLd } from "@/components/JsonLd";
 import { getViewer } from "@/lib/server/auth";
 import { getLiveCampaigns } from "@/lib/server/campaigns";
 import { site } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: { absolute: "Viralytics Earn: get paid to clip videos for TikTok, Reels and Shorts" },
+  title: { absolute: "Get paid to clip videos: TikTok, Reels, Shorts · Viralytics" },
   description:
-    "Viralytics Earn is a clipping platform: join paid campaigns, post short clips on your own TikTok, Instagram Reels and YouTube Shorts pages, and get paid for the views. Free to join.",
-  keywords: ["get paid to clip", "clipping jobs", "clipping platform", "paid clipping campaigns", "content clipping", "clipper", "make money clipping", "TikTok clipping", "YouTube Shorts clipping", "Instagram Reels clipping"],
+    "Join paid clipping campaigns, post short clips on your own TikTok, Reels and Shorts pages, and get paid for every 1,000 approved views. Free to join.",
   alternates: { canonical: "/earn" },
 };
 
@@ -35,7 +34,7 @@ const earnJsonLd = {
   name: "Viralytics Earn",
   url: site.earnUrl,
   description: "A clipping platform where clippers join paid campaigns, post short clips on their own TikTok, Instagram Reels and YouTube Shorts pages, and get paid for the views.",
-  publisher: { "@type": "Organization", name: site.name, url: site.url },
+  publisher: { "@id": ORG_ID },
 };
 
 const PLATFORMS: Platform[] = ["instagram", "tiktok", "shorts"];
@@ -222,7 +221,12 @@ export default function EarnPage() {
 
       <section id="questions" className="scroll-mt-16 border-t border-line py-16 sm:py-24">
         <Container className="grid grid-cols-1 gap-10 lg:grid-cols-12">
-          <h2 className="display text-[clamp(2.4rem,6vw,4.4rem)] lg:col-span-4">Questions</h2>
+          <div className="lg:col-span-4">
+            <h2 className="display text-[clamp(2.4rem,6vw,4.4rem)]">Questions</h2>
+            <ArrowLink href="/guides/get-paid-to-clip-videos" tone="mute" className="mt-5">
+              New to clipping? Start here
+            </ArrowLink>
+          </div>
           <div className="lg:col-span-8">
             <Accordion items={earnFaq} defaultOpen={null} />
           </div>

@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { ArrowUpRight } from "lucide-react";
@@ -7,12 +6,13 @@ import { Container } from "@/components/ui/Section";
 import { Note } from "@/components/ui/Open";
 import { getStatusReport, type ServiceCheck } from "@/lib/status";
 import { site } from "@/lib/site";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata = pageMeta({
   title: "System status",
   description: "Live status checks for the Viralytics website, booking, Discord community and inquiry forms.",
-  alternates: { canonical: "/status" },
-};
+  path: "/status",
+});
 
 const stateUi: Record<ServiceCheck["state"], { label: string; dot: string; text: string }> = {
   operational: { label: "Operational", dot: "bg-[#3ddc84]", text: "text-[#3ddc84]" },

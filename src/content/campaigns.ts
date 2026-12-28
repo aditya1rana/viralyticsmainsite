@@ -2,6 +2,8 @@ export type CampaignModel = {
   slug: "reposting" | "creative-clipping" | "end-to-end";
   code: string;
   name: string;
+  /** Title and description in search results. */
+  seo: { title: string; description: string };
   short: string;
   tagline: string;
   summary: string;
@@ -24,6 +26,10 @@ export const campaigns: CampaignModel[] = [
     slug: "reposting",
     code: "A",
     name: "Reposting campaigns",
+    seo: {
+      title: "Reposting campaigns for approved clips",
+      description: "You approve every edit, and our clippers post it exactly as supplied on their own pages. How a reposting campaign works and when to choose one.",
+    },
     short: "Reposting",
     tagline: "Your approved edits. A thousand more places to live.",
     summary:
@@ -68,6 +74,10 @@ export const campaigns: CampaignModel[] = [
     slug: "creative-clipping",
     code: "B",
     name: "Creative clipping campaigns",
+    seo: {
+      title: "Creative clipping campaigns",
+      description: "Send footage and guidelines. Clippers cut their own versions with different hooks and formats, and we review what they submit. See how it works.",
+    },
     short: "Creative clipping",
     tagline: "Raw footage in. A thousand different takes out.",
     summary:
@@ -111,6 +121,10 @@ export const campaigns: CampaignModel[] = [
     slug: "end-to-end",
     code: "C",
     name: "End-to-end campaigns",
+    seo: {
+      title: "End-to-end clipping campaigns",
+      description: "We collect your footage, make the clips, run the clippers and report back. One team for the whole clipping campaign, from first call to final report.",
+    },
     short: "End-to-end",
     tagline: "Hand us the content. We run the whole thing.",
     summary:
