@@ -6,6 +6,7 @@
 //   X: Apify (xquik~x-profile-scraper). The bot can't connect X accounts yet; this is the site's own.
 import "server-only";
 import type { ConnectableKey as ConnectablePlatform } from "@/lib/platforms";
+import { withApifyKey } from "./apifyBudget";
 
 export interface ProfileInfo {
   found: boolean;
@@ -45,16 +46,17 @@ async function withSlot<T>(fn: () => Promise<T>): Promise<T> {
 }
 
 async function runApify(actor: string, input: unknown): Promise<any[]> {
-  const token = String(process.env.APIFY_TOKEN || "").trim();
-  if (!token) throw new Error("APIFY_TOKEN is not set");
-  const res = await fetchWithTimeout(
-    `https://api.apify.com/v2/acts/${actor}/run-sync-get-dataset-items?timeout=90&token=${token}`,
-    { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input) },
-    100_000,
-  );
-  const body: any = await res.json().catch(() => null);
-  if (!res.ok) throw new Error(`Apify ${actor}: ${body?.error?.message || `HTTP ${res.status}`}`);
-  return Array.isArray(body) ? body : [];
+  const res = await withApifyKey("check", async (token) => {
+    const r = await fetchWithTimeout(
+      `https://api.apify.com/v2/acts/${actor}/run-sync-get-dataset-items?timeout=90&token=${token}`,
+      { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input) },
+      100_000,
+    );
+    const body: any = await r.json().catch(() => null);
+    return { ok: r.ok, status: r.status, body };
+  });
+  if (!res.ok) throw new Error(`Apify ${actor}: ${res.body?.error?.message || `HTTP ${res.status}`}`);
+  return Array.isArray(res.body) ? res.body : [];
 }
 
 async function lookupInstagram(handle: string): Promise<ProfileInfo> {

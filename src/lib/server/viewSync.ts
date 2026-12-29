@@ -18,7 +18,7 @@ import type { Platform } from "@prisma/client";
 import { db } from "./db";
 import { UserError } from "./result";
 import { instagramShortcode } from "./profileLookup";
-import { apifyAllows, apifyStopNote } from "./apifyBudget";
+import { apifyAllows, apifyStopNote, apifyTokens, withApifyKey } from "./apifyBudget";
 
 const APIFY = "https://api.apify.com/v2";
 const IG_ACTOR = "apify~instagram-reel-scraper";
@@ -51,8 +51,6 @@ export type RunCheck = { state: "running" } | { state: "done"; updated: number; 
 
 type Sub = { id: string; originalUrl: string; platform: Platform; viewsCount: number; uncountedViews: number };
 
-const token = () => String(process.env.APIFY_TOKEN || "").trim();
-
 async function fetchJson(url: string, init: RequestInit = {}, ms = 20_000): Promise<{ ok: boolean; status: number; body: any }> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), ms);
@@ -67,7 +65,7 @@ async function fetchJson(url: string, init: RequestInit = {}, ms = 20_000): Prom
 /** Apify's own wording for a refused request, turned into something staff can act on. */
 function apifyProblem(status: number, body: any): Error {
   const msg = String(body?.error?.message || `HTTP ${status}`);
-  if (status === 401) return new UserError("Apify rejected the API key. Check APIFY_TOKEN in Vercel.");
+  if (status === 401) return new UserError("Apify rejected the API key. Check APIFY_TOKEN and APIFY_TOKEN_2 in Vercel.");
   if (status === 402 || /usage|credit|limit/i.test(msg)) return new UserError(`Apify refused the run: ${msg}. Check the Apify plan's monthly credit.`);
   return new Error(`Apify: ${msg}`);
 }
@@ -224,11 +222,13 @@ async function startRun(platform: ApifyPlatform, subs: Sub[]): Promise<SyncRun> 
         ? { tweetIds: subs.map((s) => xPostId(s.originalUrl)), maxItems: subs.length }
         : { postURLs: subs.map((s) => s.originalUrl), resultsPerPage: subs.length, shouldDownloadVideos: false, shouldDownloadCovers: false };
   const actor = platform === "INSTAGRAM_REELS" ? IG_ACTOR : platform === "X_VIDEOS" ? X_ACTOR : TT_ACTOR;
-  const res = await fetchJson(`${APIFY}/acts/${actor}/runs?token=${token()}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(input),
-  });
+  const res = await withApifyKey("sync", (token) =>
+    fetchJson(`${APIFY}/acts/${actor}/runs?token=${token}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+    }),
+  );
   if (!res.ok || !res.body?.data?.id) throw apifyProblem(res.status, res.body);
   return { platform, runId: String(res.body.data.id), ids: subs.map((s) => s.id) };
 }
@@ -284,7 +284,7 @@ export async function startViewSync(campaignId: string, mode: SyncMode, ids?: st
     ["X_VIDEOS", xs],
   ] as const;
   let needsApify = ig.length + tt.length + xs.length > 0;
-  if (needsApify && !token()) {
+  if (needsApify && !apifyTokens().length) {
     out.failed += ig.length + tt.length + xs.length;
     out.notes.push("APIFY_TOKEN isn't set in Vercel, so Instagram, TikTok and X views can't be refreshed.");
   } else if (needsApify) {
@@ -297,7 +297,7 @@ export async function startViewSync(campaignId: string, mode: SyncMode, ids?: st
   }
   await Promise.all([
     syncYouTube(campaignId, yt, out),
-    ...(needsApify && token()
+    ...(needsApify && apifyTokens().length
       ? apify.map(async ([platform, list]) => {
           for (let i = 0; i < list.length; i += MAX_PER_RUN) out.runs.push(await startRun(platform, list.slice(i, i + MAX_PER_RUN)));
         })
@@ -309,14 +309,20 @@ export async function startViewSync(campaignId: string, mode: SyncMode, ids?: st
 /** Whether a started Apify run has finished; when it has, saves the views it found. */
 export async function checkViewSyncRun(campaignId: string, run: SyncRun): Promise<RunCheck> {
   if (!/^[A-Za-z0-9]{8,40}$/.test(run.runId)) throw new UserError("That refresh can't be found.");
-  const status = await fetchJson(`${APIFY}/actor-runs/${run.runId}?token=${token()}`);
+  // A run can only be read with the key of the account that started it, so try each in turn.
+  let token = "";
+  let status: Awaited<ReturnType<typeof fetchJson>> = { ok: false, status: 401, body: null };
+  for (token of apifyTokens()) {
+    status = await fetchJson(`${APIFY}/actor-runs/${run.runId}?token=${token}`);
+    if (status.ok) break;
+  }
   if (!status.ok) throw apifyProblem(status.status, status.body);
   const state = String(status.body?.data?.status ?? "");
   if (state === "READY" || state === "RUNNING" || state === "TIMING-OUT" || state === "ABORTING") return { state: "running" };
 
   // Finished, failed, timed out or aborted: save whatever the run collected.
   const datasetId = String(status.body?.data?.defaultDatasetId ?? "");
-  const data = datasetId ? await fetchJson(`${APIFY}/datasets/${datasetId}/items?clean=true&token=${token()}`, {}, 30_000) : null;
+  const data = datasetId ? await fetchJson(`${APIFY}/datasets/${datasetId}/items?clean=true&token=${token}`, {}, 30_000) : null;
   const items: any[] = Array.isArray(data?.body) ? data.body : [];
   const subs: Sub[] = await db.submission.findMany({
     where: { campaignId, id: { in: run.ids.slice(0, MAX_PER_RUN) } },
